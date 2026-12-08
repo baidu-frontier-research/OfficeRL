@@ -1,0 +1,122 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_embedded_object",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "relationship_target": {
+            "type": "string",
+            "description": "Not checked: the embedded part's name is invisible, and LibreOffice renames it and rewrites the embedded bytes. Do not generate it."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select an object in the paragraph containing this text."
+          },
+          "after_text": {
+            "type": "string",
+            "description": "Select objects at or after the paragraph containing this text."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "One-based paragraph occurrence. Entries of a table of contents, index or table of figures are not counted. If more paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "object_index": {
+            "type": "integer",
+            "description": "One-based structural OLE object index after scope filters."
+          },
+          "program_id": {
+            "type": "string",
+            "description": "Value required in the OLE ProgID attribute."
+          },
+          "draw_aspect": {
+            "type": "string",
+            "description": "Value required in the OLE DrawAspect attribute."
+          },
+          "object_type": {
+            "type": "string",
+            "description": "Value required in the OLE Type attribute."
+          },
+          "visible_text": {
+            "type": "string",
+            "description": "Visible text required in the containing paragraph."
+          },
+          "expected_width": {
+            "type": "number",
+            "description": "Expected object width in centimeters."
+          },
+          "expected_height": {
+            "type": "number",
+            "description": "Expected object height in centimeters."
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "relationship_target"
+            ]
+          },
+          {
+            "required": [
+              "text"
+            ]
+          },
+          {
+            "required": [
+              "after_text"
+            ]
+          },
+          {
+            "required": [
+              "object_index"
+            ]
+          },
+          {
+            "required": [
+              "program_id"
+            ]
+          },
+          {
+            "required": [
+              "draw_aspect"
+            ]
+          },
+          {
+            "required": [
+              "object_type"
+            ]
+          },
+          {
+            "required": [
+              "visible_text"
+            ]
+          },
+          {
+            "required": [
+              "expected_width"
+            ]
+          },
+          {
+            "required": [
+              "expected_height"
+            ]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "Selects structural OLE containers and optionally scopes them to one paragraph or to document order after an anchor paragraph.",
+        "assertion": "The same selected object satisfies every attribute, text, and dimension requirement.",
+        "edge_cases": [
+          "Element and attribute names are never treated as object values.",
+          "Paragraph scope has no fixed look-ahead window.",
+          "A VML w:object counts only when its o:OLEObject's shape (named by ShapeID, or the object's shape when there is no ShapeID) carries a v:imagedata image that exists; a text-box shape is no embedded object.",
+          "An OLE object counts only when its o:OLEObject reaches the file it holds: for Type Embed (the default) its r:id names an oleObject or package relationship to a part the package has; for Type Link, an external one. A preview picture wrapped in w:object with an OLEObject embedding nothing is a plain picture, as LibreOffice reads and saves it."
+        ]
+      }
+    }
+  ]
+}

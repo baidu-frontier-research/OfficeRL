@@ -1,0 +1,222 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_slide_background_image",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "source_file": {
+            "type": "string",
+            "description": "Image file the background must use, named as the file the task ships or its seed holds. Omit to require only that the background is a picture."
+          }
+        },
+        "required": [
+          "slide"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Takes the nearest part that sets a background of its own: the slide, else the layout it applies, else the master behind that layout.",
+        "assertion": "That part's background is a picture: its p:bg/p:bgPr holds an a:blipFill, or its p:bg/p:bgRef selects a theme fill style that is one - idx 1001 and above the theme's bgFillStyleLst entry idx-1001, 1 to 999 its fillStyleLst entry idx-1, with the image related from the theme part. With source_file, that image has the same bytes as the file the task ships, or, when it ships none, the media its seed holds as that file: a media part named as the file, or the media an object the seed labels with the file's whole name or stem draws or plays; an SVG background is also the SVG its asvg:svgBlip names, and a linked one is the file only when the file its External relationship names can be read and has the same bytes.",
+        "edge_cases": [
+          "A background from the Background Styles gallery, or a master whose p:bgRef points into a theme picture fill, is a picture: LibreOffice and PowerPoint both draw it.", "A background inherited from a layout or a master is the background the audience sees, so it counts.",
+          "Without the source file in the task, only the bytes could identify the image, so the rule cannot confirm which picture it is and fails.",
+          "A solid or gradient background is not a picture and fails."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slides_share_background_image",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "first_slide": {
+            "type": "integer",
+            "description": "One-based position of the first slide."
+          },
+          "second_slide": {
+            "type": "integer",
+            "description": "One-based position of the second slide."
+          }
+        },
+        "required": [
+          "first_slide",
+          "second_slide"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves each slide's background the same way, through the slide, its layout, and its master.",
+        "assertion": "Both backgrounds are pictures, read as ppt_slide_background_image reads them (a p:bgRef into a theme picture fill included), and show the same image: their image parts have the same bytes, or, for linked pictures, they link to the same file.",
+        "edge_cases": [
+          "The same image file inserted separately on each slide is two parts with the same bytes and passes: the audience sees one background either way.",
+          "Two slides inheriting one layout background trivially share it."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_background_transparency",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "expected_percent": {
+            "type": "number",
+            "description": "Expected transparency as a percentage, so 35 means 35% transparent. Omit to require only that the picture is drawn transparent at all."
+          }
+        },
+        "required": [
+          "slide"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Takes the nearest part that sets a background of its own: the slide, else its layout, else its master.",
+        "assertion": "The background picture's a:blip - the one its p:bgPr states, or the theme picture fill its p:bgRef selects - is drawn at a transparency equal to expected_percent within 0.0005 percentage point, or, without expected_percent, at a transparency above 0. DrawingML stores the surviving opacity in a:alphaModFix@amt as thousandths of one percent, so a picture at 35% transparency carries amt=\"65000\".",
+        "edge_cases": [
+          "A picture with no a:alphaModFix, or with one leaving amt to its schema default of full opacity, is 0 percent transparent: it meets expected_percent 0 (LibreOffice writes no a:alphaModFix for an opaque picture), and fails a rule stating no expected_percent, which asks for a picture drawn transparent.",
+          "The percentage is transparency, not the opacity the file stores."
+        ]
+      }
+    },
+    {
+      "name": "ppt_layout_picture_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Selects the layout that slide applies."
+          },
+          "layout_name": {
+            "type": "string",
+            "description": "Alternative selector: name of the layout, as its whole name or a built-in layout key such as titleAndContent."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "slide selects the layout that slide applies; layout_name selects every layout that is the named layout, among the layouts the presentation's slide masters own (each master listed in p:sldMasterIdLst and every slideLayout it relates): by its whole p:cSld@name, or a built-in layout's key or p:sldLayout@type.",
+        "assertion": "One addressed layout draws a picture of its own, groups' members included: a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "edge_cases": [
+          "The layout is matched as a whole name, ignoring case, spacing, punctuation and a leading \"N_\" copy prefix, or as a built-in key (titleSlide, titleAndContent, sectionHeader, twoContent, comparison, titleOnly, blank, contentWithCaption, pictureWithCaption) that also accepts that layout's English, Chinese and LibreOffice names. A fragment such as \"Title\" does not match \"Title and Content\".", "A logo repeated on every slide belongs on the layout, so a picture on the slides themselves does not satisfy the rule.",
+          "A picture the master places is the master's, not the layout's.",
+          "A layout part no listed master relates is left over in the package, offered nowhere and used by no slide, so a copy of a layout carrying a picture there is no layout of the deck.",
+          "Neither selector addresses any layout and the rule fails.",
+          "LibreOffice copies a picture the master places onto every layout when it saves, so the seed's master places no picture."
+        ]
+      }
+    },
+    {
+      "name": "ppt_layout_picture_transparency",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "layout_name": {
+            "type": "string",
+            "description": "Name of the layout, as its whole name or a built-in layout key such as titleAndContent."
+          },
+          "slide": {
+            "type": "integer",
+            "description": "Alternative selector: the layout the given slide applies."
+          },
+          "expected_percent": {
+            "type": "number",
+            "description": "Expected transparency as a percentage, so 35 means 35% transparent. Omit to require only that the picture is drawn transparent at all."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "slide selects the layout that slide applies; layout_name selects every layout that is the named layout, among the layouts the presentation's slide masters own (each master listed in p:sldMasterIdLst and every slideLayout it relates; a layout part no listed master relates is no layout of the deck): by its whole p:cSld@name, or a built-in layout's key or p:sldLayout@type. Reads the pictures those layouts draw, groups' members included.",
+        "assertion": "One of those pictures fills itself from an a:blip drawn at a transparency equal to expected_percent within 0.0005 percentage point, or, without expected_percent, at a transparency above 0. DrawingML stores the surviving opacity in a:alphaModFix@amt as thousandths of one percent, so a picture at 35% transparency carries amt=\"65000\".",
+        "edge_cases": [
+          "The layout is matched as a whole name, ignoring case, spacing, punctuation and a leading \"N_\" copy prefix, or as a built-in key (titleSlide, titleAndContent, sectionHeader, twoContent, comparison, titleOnly, blank, contentWithCaption, pictureWithCaption) that also accepts that layout's English, Chinese and LibreOffice names. A fragment such as \"Title\" does not match \"Title and Content\".", "A full-slide picture on a layout is how a background image is usually built, and it is a picture rather than a p:bg.",
+          "A picture with no a:alphaModFix, or with one leaving amt to its schema default of full opacity, is 0 percent transparent: it meets expected_percent 0 (LibreOffice writes no a:alphaModFix for an opaque picture), and fails a rule stating no expected_percent, which asks for a picture drawn transparent.",
+          "LibreOffice copies a picture the master places onto every layout when it saves, so the seed's master places no picture."
+        ]
+      }
+    },
+    {
+      "name": "ppt_layout_picture_position",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "horizontal": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right"
+            ],
+            "description": "The half of the slide the picture must sit in horizontally."
+          },
+          "vertical": {
+            "type": "string",
+            "enum": [
+              "top",
+              "bottom"
+            ],
+            "description": "The half of the slide the picture must sit in vertically."
+          }
+        },
+        "required": [
+          "slide"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Takes the first picture the slide's layout draws, groups' members included, or the master's when the layout draws none, because a slide shows both: the layout's only when the slide does not state showMasterSp false (Hide background graphics), and the master's only when neither the slide nor the layout states it. A grouped picture is where its group draws it.",
+        "assertion": "The picture's centre falls in each half stated. At least one of horizontal and vertical has to be given.",
+        "edge_cases": [
+          "The centre decides, so a picture wider than half the slide is judged where the audience sees it rather than by which edge it starts at.",
+          "Stating both halves asks for a corner.",
+          "A layout and master that place no picture fail.",
+          "A slide hiding background graphics draws neither its layout's nor its master's pictures, and a layout hiding them draws none of the master's, so a picture they hide is behind no slide and the rule fails for every half.",
+          "LibreOffice copies a picture the master places onto every layout when it saves, so the seed's master places no picture."
+        ]
+      }
+    },
+    {
+      "name": "ppt_master_picture_shown",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "expected_shown": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether the slides must show the master's picture; false asks that they hide it."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "For each addressed slide, reads the master behind the layout it applies and the pictures that master draws, groups' members included; the logo is the image those pictures show, or, when the master draws none, the image the seed's master drew there.",
+        "assertion": "Every addressed slide's master places a picture, or the seed's master at that slide did, and every such slide shows the logo when expected_shown is true, or hides it when false. A slide shows the logo when a picture it shows has the logo's image bytes: its own pictures, its layout's non-placeholder pictures unless the slide states showMasterSp false, and its master's unless the slide or the layout states it.",
+        "edge_cases": [
+          "A layout stating showMasterSp=\"0\" hides the master's picture on every slide using it, and a slide stating it (Hide background graphics) hides it on that slide.",
+          "Deleting the logo from the master hides it: the seed the task started from shows that the master placed a picture the submission's master no longer places. Without the seed, or when the seed's master placed no picture either, such a slide fails both ways.",
+          "Moving the logo from the master onto the layout, or grouping it on the master, leaves it shown, and so does a copy of it the slide or its layout still shows; a different picture on the layout does not show the logo."
+        ]
+      }
+    }
+  ]
+}

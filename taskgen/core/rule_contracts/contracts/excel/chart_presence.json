@@ -1,0 +1,63 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_chart_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."},
+          "expected_count": {"type": "integer", "description": "How many charts the sheet should carry."},
+          "count_comparison": {"type": "string", "description": "How the number found must relate to expected_count. Omitted, it is greater_or_equal, except that an expected_count of 0 stated alone asks for none (equals).", "enum": ["equals", "not_equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal"], "default": "greater_or_equal"}
+        },
+        "required": ["expected_count"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted.",
+        "assertion": "The number of chart parts found must relate to expected_count as count_comparison says.",
+        "edge_cases": ["A negative expected_count fails, because a count is never negative.", "A sheet the rule names that this workbook does not have, under any spelling sheet offers, fails every count, zero included: renaming the sheet, or removing it with its chart, is not taking the chart off it.", "Charts are those a visible graphic frame of the sheet's drawing places, chartEx charts included, counted once per chart; the sheet's drawing is the one its drawing element names by r:id, and a drawing relationship no such element names is shown by neither Excel nor LibreOffice. Chart style, colour and user-shape parts, chart parts no frame places and hidden frames are not charts.", "An omitted count_comparison asks for at least expected_count, the stated default; an expected_count of 0 with no count_comparison asks for none, since at least none asks nothing. A count_comparison outside the enum fails."]
+      }
+    },
+    {
+      "name": "excel_chart_type",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."},
+          "chart_type": {"type": "string", "description": "The shape the chart plots.", "enum": ["bar", "line", "pie", "doughnut", "scatter", "area"]},
+          "bar_direction": {"type": "string", "description": "Which way a bar chart's bars run: up as columns or across as bars. Omit when the task does not say.", "enum": ["column", "bar"]},
+          "grouping": {"type": "string", "description": "How the plot combines its series, or for a scatter chart how it joins its points. Omit when the task does not say.", "enum": ["clustered", "stacked", "percent_stacked", "standard", "line", "line_marker", "marker", "smooth", "smooth_marker"]},
+          "markers": {"type": "boolean", "description": "Whether the plot draws a marker at each of its points. Omit when the task does not say."},
+          "expected_count": {"type": "integer", "description": "How many such charts the sheet should carry; zero asks that it carry none."},
+          "count_comparison": {"type": "string", "description": "How the number found must relate to expected_count. Omitted, it is greater_or_equal, except that an expected_count of 0 stated alone asks for none (equals).", "enum": ["equals", "not_equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal"], "default": "greater_or_equal"}
+        },
+        "required": ["chart_type", "expected_count"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Each chart is counted once, as matching when one of its typed plot elements is chart_type with every variation the rule names.",
+        "assertion": "The number of charts matching chart_type and every variation stated must relate to expected_count as count_comparison says.",
+        "edge_cases": ["A sheet the rule names that this workbook does not have, under any spelling sheet offers, fails every count, zero included: renaming the sheet, or removing it with its chart, is not taking the chart off it.", "A chart splitting its series over several plots is one chart: a column chart with a series on a secondary axis is two c:barChart plots but counts once, and a combination chart counts as a chart of each type one of its plots draws.", "A bar or line chart that states no grouping is counted as clustered and as standard, which is what it draws.", "A three-dimensional plot (bar3DChart and the like) counts as its two-dimensional type.", "The scatter groupings line, line_marker, marker, smooth and smooth_marker are judged from every series as drawn: its line (a:ln noFill hides it), its marker (absent means automatic) and c:smooth. A stated c:smooth is read as stated (without val it is on); one left out is a straight line in a workbook whose docProps/app.xml claims Excel 2007 (Application beginning \"Microsoft\" and AppVersion beginning \"12.\", as xlsxwriter writes), where Excel and LibreOffice both draw it so, and cannot be told in any other, where LibreOffice smooths the line and Excel does not, so the series is neither straight nor smoothed; c:smooth without val cannot be told in a workbook claiming Excel 2007 either. c:scatterStyle is not read.","An omitted count_comparison asks for at least expected_count, the stated default; an expected_count of 0 with no count_comparison asks for none, since at least none asks nothing. A count_comparison outside the enum fails.", "A chart whose match cannot be told - no plot of it matches for sure and one is a scatter plot whose series c:smooth cannot be told, when the grouping asked about depends on it - may or may not be counted, so the count has to satisfy count_comparison whichever way each such chart reads: expected_count 0, less_than or equals fails while one may match.", "markers is judged from every series of a two-dimensional line, scatter, radar or stock plot: a series stating no marker symbol draws the automatic marker, even when a line plot's own c:marker is off, as LibreOffice draws it; only the symbol none draws no marker. Other plots draw no markers, a three-dimensional line plot included, which draws each series as a ribbon.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_style_id",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."},
+          "expected_style_ids": {"type": "array", "description": "The built-in style numbers the chart may use; naming several accepts any of them.", "items": {"type": "string"}},
+          "relation": {"type": "string", "description": "Whether the chart's style number must equal one of the expected numbers or merely contain it.", "enum": ["equals", "contains"], "default": "equals"}
+        },
+        "required": ["expected_style_ids"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Reads c:style on the chartSpace root, or, as Excel 2010 and later write it, inside mc:AlternateContent: c14:style in mc:Choice holding the number plus 100, or c:style in mc:Fallback.",
+        "assertion": "One chart's style number must relate to one of expected_style_ids as relation says.",
+        "edge_cases": ["c:style is the number Excel's own style gallery counts from, which is what a task means by \"chart style 11\" and by the colour entries of the same gallery.", "A chart that states no style number fails.", "A \"contains\" expectation matches a whole-token fragment: it may cross whitespace but may not end inside a longer ASCII word, number or cell address, so \"A1\" is not in \"A10\" and \"80\" is not in \"800\". A generated fragment should be a whole word, number or reference.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    }
+  ]
+}

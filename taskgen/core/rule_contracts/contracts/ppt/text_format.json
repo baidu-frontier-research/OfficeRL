@@ -1,0 +1,526 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_text_font",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the runs rendering this text, compared with whitespace removed and letter case folded. Omit to ask about every run on the slide."
+          },
+          "expected_fonts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The typefaces any one of which the text may be set in."
+          },
+          "script": {
+            "type": "string",
+            "enum": [
+              "east_asian",
+              "latin"
+            ],
+            "description": "Which of a run's two faces the rule reads. Omit to read the face of the script the text is written in."
+          }
+        },
+        "required": [
+          "expected_fonts"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the shapes showing text and, inside them, the runs whose text overlaps it, then resolves each run's typeface through its own properties, its shape's list style, the same placeholder on the layout and the master, the theme font its shape style's a:fontRef names, the master's text style for that kind of placeholder (the presentation's p:defaultTextStyle for a shape that fills no placeholder), and the theme's font scheme.",
+        "assertion": "Every run drawing one place the text is shown resolves, for every script its text is written in (for script alone, where it is stated), to a typeface matching one of expected_fonts, compared through the font aliases that spell one face two ways.",
+        "edge_cases": [
+          "Each script resolves on its own: Chinese text in a run stating only a:latin is set in the East Asian face it inherits, not in that Latin face.",
+          "A run mixing scripts is set in a face only when each of its scripts is: in 2026年度工作总结 with only a:latin set to 微软雅黑, the digits are drawn in 微软雅黑 and the Chinese characters in the East Asian face the run inherits, so without script, asked about 2026年度工作总结, the run matches neither face. A script whose face nothing names (a theme slot left empty with no a:font for the script, as LibreOffice writes its themes) cannot be told and fails the run.",
+          "A face spelled +mj-ea or +mn-lt names that slot of the theme's font scheme, whatever placeholder the run is in. The slot's own face (a:ea or a:cs typeface) decides when it names one: LibreOffice draws the text in it and never reads the per-script list. Only a slot left empty, as Office themes leave a:ea, sets East Asian and complex-script text in the face the scheme lists for its script (a:font script=\"Hans\"), read from the run's lang or altLang and taken as simplified Chinese when neither names an East Asian language.",
+          "Without script, the faces of the scripts the characters drawing the phrase are drawn in answer, so the rest of a run holding the phrase and more asks nothing: 年度工作总结 inside one run 2026年度工作总结 asks the East Asian face alone. Chinese characters and full-width punctuation read the East Asian face; a character of no script of its own -- white space, and the punctuation and symbols from General Punctuation to Miscellaneous Symbols and Arrows and Supplemental Punctuation, such as “ ” —— …… -- the face of the text before it in its paragraph, or at the paragraph's start of the text after it, as LibreOffice draws them, and Latin in a paragraph with no letters; everything else, digits and the Latin-1 middle dot · included, the Latin face.",
+          "Text the slide does not show fails, because no run is selected.",
+          "A positive state has to hold for every run that draws one place the text is shown: the runs whose text overlaps that occurrence of the phrase, a run holding the phrase and more included, and not a run elsewhere that says a fragment of it. A negative or neutral state has to hold for every run anywhere the text is shown, a place drawing it with a letter swapped for a look-alike (a Cyrillic о for an o) included, since it shows the text all the same. Without text, all of a slide's runs are asked together.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_text_font_differs",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the runs rendering this text, compared with whitespace removed and letter case folded. Omit to ask about every run on the slide."
+          },
+          "expected_fonts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The typefaces the text must no longer be set in."
+          },
+          "script": {
+            "type": "string",
+            "enum": [
+              "east_asian",
+              "latin"
+            ],
+            "description": "Which of a run's two faces the rule reads. Omit to read the face of the script the text is written in."
+          }
+        },
+        "required": [
+          "expected_fonts"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the typeface of every run rendering the text the same way ppt_text_font does.",
+        "assertion": "Every selected run resolves to a typeface, and none of them matches any of expected_fonts.",
+        "edge_cases": [
+          "Every run has to answer: text with one run left in the typeface a task asked the author to leave behind has not left it behind.",
+          "Text the slide does not show fails, because no run is selected.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers.",
+          "Each run answers for the faces of the characters drawing the phrase, read as ppt_text_font reads them."
+        ]
+      }
+    },
+    {
+      "name": "ppt_text_font_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the runs rendering this text, compared with whitespace removed and letter case folded. Omit to ask about every run on the slide."
+          },
+          "expected_size_pt": {
+            "type": "number",
+            "description": "The size the text must be set at, in points."
+          },
+          "size_comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "greater_than",
+              "less_or_equal",
+              "less_than"
+            ],
+            "description": "How the size must relate to expected_size_pt.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "expected_size_pt"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the runs rendering the text and reads the nearest size their properties state, a:rPr@sz in hundredths of a point.",
+        "assertion": "Every run drawing one place the text is shown has a size relating to expected_size_pt as size_comparison states, within a twentieth of a point; a negative comparison has to hold for every run anywhere the text is shown.",
+        "edge_cases": [
+          "A run stating no size takes the size of the list style it inherits, so a size set once on the master still answers.",
+          "Text nothing in its chain of properties sizes is 18 points, so a placeholder whose master text style states no size is 18 points.",
+          "A positive state has to hold for every run that draws one place the text is shown: the runs whose text overlaps that occurrence of the phrase, a run holding the phrase and more included, and not a run elsewhere that says a fragment of it. A negative or neutral state has to hold for every run anywhere the text is shown, a place drawing it with a letter swapped for a look-alike (a Cyrillic о for an o) included, since it shows the text all the same. Without text, all of a slide's runs are asked together.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_text_bold",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the runs rendering this text, compared with whitespace removed and letter case folded. Omit to ask about every run on the slide."
+          },
+          "expected_bold": {
+            "type": "boolean",
+            "description": "Whether the text must be bold or must not be.",
+            "default": true
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the runs rendering the text and reads the nearest weight their properties state.",
+        "assertion": "With expected_bold true every run drawing one place the text is shown is bold; with it false no run anywhere the text is shown is.",
+        "edge_cases": [
+          "A negative assertion has to hold for every run, because one run left bold still reads as bold on the slide.",
+          "A run whose properties state no weight is not bold, and neither is one that inherits none.",
+          "A positive state has to hold for every run that draws one place the text is shown: the runs whose text overlaps that occurrence of the phrase, a run holding the phrase and more included, and not a run elsewhere that says a fragment of it. A negative or neutral state has to hold for every run anywhere the text is shown, a place drawing it with a letter swapped for a look-alike (a Cyrillic о for an o) included, since it shows the text all the same. Without text, all of a slide's runs are asked together.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_text_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the runs rendering this text, compared with whitespace removed and letter case folded. Omit to ask about every run on the slide."
+          },
+          "expected_color": {
+            "type": "string",
+            "description": "The colour the text must render in, as an sRGB value, a colour name (English such as red, or Chinese such as 白色), or a theme slot (accent1, \"Text 1\", or Chinese 背景1), which is the colour it paints on the slide."
+          }
+        },
+        "required": [
+          "expected_color"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the runs rendering the text and reads the fill of the nearest run properties that state one: the run's own, its paragraph's, its shape's list style and the placeholders it fills, the colour its shape style's a:fontRef names, then the master's text style (the presentation's p:defaultTextStyle for a shape that fills no placeholder).",
+        "assertion": "Every run drawing one place the text is shown renders, within two units per channel, the sRGB expected_color paints on the slide; expected_color is resolved to that sRGB through the slide's colour map and master theme, and the run's colour likewise.",
+        "edge_cases": [
+          "A run that inherits its colour answers with the colour it inherits, and one whose nearest fill is a different colour does not.",
+          "A run nothing along its chain gives a fill renders in the theme's text colour tx1, through the slide's colour map (black under the usual map), as both applications draw it and LibreOffice writes it on the run when it saves.",
+          "The nearest fill of any kind decides: a run whose nearest fill is a:gradFill, a:noFill, a:blipFill, a:pattFill or a:grpFill paints no one solid colour and fails, whatever solid colour is stated further off.",
+          "The comparison is of rendered sRGB, so a theme slot (accent1, tx1 or \"Text 1\", bg1 or \"Background 1\") also answers to a run painted the hex it renders, and the hex also answers to a run painted that slot; a darker or lighter swatch renders a different sRGB and answers neither the bare slot nor the base hex.",
+          "A positive state has to hold for every run that draws one place the text is shown: the runs whose text overlaps that occurrence of the phrase, a run holding the phrase and more included, and not a run elsewhere that says a fragment of it. A negative or neutral state has to hold for every run anywhere the text is shown, a place drawing it with a letter swapped for a look-alike (a Cyrillic о for an o) included, since it shows the text all the same. Without text, all of a slide's runs are asked together.",
+          "A run painted the scheme slot the slide's colour map sends the named slot to answers: schemeClr lt1 answers \"bg1\", \"背景1\" and white under the usual light-background map, and schemeClr dk1 answers \"tx1\", \"文字1\" and black.",
+          "An inserted shape's style paints its text: PowerPoint's default a:fontRef colour lt1 is white text, and a colour stated on the text outranks it.",
+          "bg1, tx1, bg2 and tx2 go through the slide's p:clrMapOvr/a:overrideClrMapping when it states one, else the layout's when it does (LibreOffice writes the deck's map onto the layout on resave; this follows documented practice, as no renderer is available here to confirm it), and through the master's p:clrMap otherwise.",
+          "A link -- a run whose own a:rPr carries an a:hlinkClick or a:hlinkMouseOver stating an action or a relationship -- is drawn in the theme's hlink colour whatever the run states, as both applications draw it and LibreOffice writes it on saving; only a link marked ahyp:hlinkClr val=\"tx\" keeps the run's own colour.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_text_vertical",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the shape showing this text, compared with whitespace removed and letter case folded. Omit to ask about every shape on the slide."
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the text boxes showing the text and reads a:bodyPr@vert.",
+        "assertion": "One selected text box states one of the vertical writing directions.",
+        "edge_cases": [
+          "A text box that states no direction reads across, which fails.",
+          "Stacked text (wordArtVert) is vertical, as are the rotated and East Asian directions.",
+          "A placeholder that states no value inherits it from the same placeholder on its layout, then on its master; the schema default applies only when none of them states one.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more text boxes on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which box the task means cannot be told, so the rule and its negation both fail. A box the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two boxes. Boxes are counted as the rule reads them; without the seed every box answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_shape_shadow",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the object by the text it shows, by the name the file records for it, or by its alternative text, compared with whitespace removed and letter case folded."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the objects answering to the text and reads the effects each is drawn with: the a:effectLst (or a:effectDag) of its own p:spPr, or p:grpSpPr for a group, and when it states none, the theme effect style its p:style/a:effectRef selects; a placeholder stating neither takes them, the same way, from the placeholder it fills on the layout, then on the master.",
+        "assertion": "One selected object is drawn with an outer, inner, or preset shadow that shows.",
+        "edge_cases": [
+          "Without text, any object on the slide answers, which is what a task asking for a shadow somewhere on the page means.",
+          "An empty a:effectLst of the object's own is No Shadow, whatever its style would draw; a:effectRef idx counts the theme's a:effectStyleLst from one, and 0 selects none.",
+          "A shadow on the object's text (a:rPr/a:effectLst) is a shadow on the letters, not on the object.",
+          "A shadow that draws nothing is no shadow: one in a fully transparent colour (a:alpha val=\"0\"), or an outer or inner shadow with no blur and no distance (an outer one also no scaling or skew), which lies exactly under the object, as a bare <a:outerShdw/> does. A blur or distance has to reach half a point to show: one of a few EMUs draws nothing anyone sees.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "A \"|\" in the label is part of it, not a separator: \"Lumen/Sonic | Field Notes\" selects only an object showing, or named, that whole phrase, never one showing only \"Lumen/Sonic\".",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from has an object answering to text on the parts the rule reads, and more objects stand for it on the submission's parts than on the parts of the seed's slides now at those positions -- a copy of the label tucked in a corner, one saying it exactly while the original says it inside more included, or the original renamed beside a copy under its name -- which object the task means cannot be told, so the rule fails, as any rule asking the opposite of it does. An object stands for the seed's when it answers as closely, or when it can be the seed's object kept although it no longer answers: of its kind and drawing the same image, saying nearly what it said (renamed, which nobody sees, or a letter swapped for a look-alike), or, saying nothing or nearly the same, drawn where it was; an object counts for the seed object it resembles most, so another object of its kind that the task moved into the place one left is that object moved, not this one kept. Without the seed every object answering answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_text_italic",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "text": {"type": "string", "description": "Select the runs rendering this text, compared with whitespace removed and letter case folded. Omit to ask about every run on the slide."},
+          "expected_italic": {"type": "boolean", "description": "Whether the text must be slanted or must not be.", "default": true}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the runs rendering the text and reads the nearest slant their properties state.",
+        "assertion": "With expected_italic true every run drawing one place the text is shown is italic; with it false no run anywhere the text is shown is.",
+        "edge_cases": [
+          "A negative assertion has to hold for every run, because one run left italic still reads as italic on the slide.",
+          "A run whose properties state no slant is not italic, and neither is one that inherits none.",
+          "A positive state has to hold for every run that draws one place the text is shown: the runs whose text overlaps that occurrence of the phrase, a run holding the phrase and more included, and not a run elsewhere that says a fragment of it. A negative or neutral state has to hold for every run anywhere the text is shown, a place drawing it with a letter swapped for a look-alike (a Cyrillic о for an o) included, since it shows the text all the same. Without text, all of a slide's runs are asked together.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_text_underline",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "text": {"type": "string", "description": "Select the runs rendering this text, compared with whitespace removed and letter case folded. Omit to ask about every run on the slide."},
+          "expected_underline": {"type": "string", "enum": ["none", "sng", "dbl"], "description": "Which line the text is underlined with, or \"none\" for no underline at all."}
+        },
+        "required": ["expected_underline"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the runs rendering the text and reads the nearest underline their properties state; a link reads the underline its own a:rPr states, single when it states none.",
+        "assertion": "Asking for a line, every run drawing one place the text is shown carries it; asking for none, no run anywhere the text is shown carries any.",
+        "edge_cases": [
+          "An underline is not a switch: the attribute names the line, and a run stating nothing is not underlined.",
+          "A link -- a run whose own a:rPr carries an a:hlinkClick or a:hlinkMouseOver stating an action or a relationship -- is drawn underlined: with the line its own a:rPr names, and with a single line (sng) when it names none, as both applications draw it.",
+          "A link whose own a:rPr states u=\"none\" cannot be told and fails both \"none\" and every line: LibreOffice draws it bare, while PowerPoint underlines every link.",
+          "\"none\" has to hold for every run, because one run left underlined still reads as underlined on the slide.",
+          "The line is compared as the format spells it, so a double underline is \"dbl\" rather than \"double\".",
+          "A positive state has to hold for every run that draws one place the text is shown: the runs whose text overlaps that occurrence of the phrase, a run holding the phrase and more included, and not a run elsewhere that says a fragment of it. A negative or neutral state has to hold for every run anywhere the text is shown, a place drawing it with a letter swapped for a look-alike (a Cyrillic о for an o) included, since it shows the text all the same. Without text, all of a slide's runs are asked together.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_text_strike",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "text": {"type": "string", "description": "Select the runs rendering this text, compared with whitespace removed and letter case folded. Omit to ask about every run on the slide."},
+          "expected_strike": {"type": "string", "enum": ["noStrike", "sngStrike", "dblStrike"], "description": "Whether the text is struck through, and with one line (sngStrike, Strikethrough) or two (dblStrike, Double Strikethrough)."}
+        },
+        "required": ["expected_strike"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the runs rendering the text and reads the nearest strike their properties state.",
+        "assertion": "Asking for a strike, every run drawing one place the text is shown carries it; asking for noStrike, no run anywhere the text is shown is struck through.",
+        "edge_cases": [
+          "A run stating nothing is not struck through, which is what noStrike means.",
+          "\"noStrike\" has to hold for every run, because one run left struck through still reads as struck through on the slide.",
+          "A positive state has to hold for every run that draws one place the text is shown: the runs whose text overlaps that occurrence of the phrase, a run holding the phrase and more included, and not a run elsewhere that says a fragment of it. A negative or neutral state has to hold for every run anywhere the text is shown, a place drawing it with a letter swapped for a look-alike (a Cyrillic о for an o) included, since it shows the text all the same. Without text, all of a slide's runs are asked together.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_text_baseline",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "text": {"type": "string", "description": "Select the runs rendering this text, compared with whitespace removed and letter case folded. Omit to ask about every run on the slide."},
+          "expected_baseline": {"type": "string", "enum": ["superscript", "subscript", "baseline"], "description": "Where the text sits against the baseline."}
+        },
+        "required": ["text", "expected_baseline"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the runs rendering the text and reads the nearest baseline shift their properties state.",
+        "assertion": "Asking for a shift, every run drawing one place the text is shown carries it in that direction; asking for baseline, no run anywhere the text is shown is shifted.",
+        "edge_cases": [
+          "The format states no two words here: it stores how far the text is moved, as a signed percentage, so any raise is a superscript and any drop a subscript.",
+          "A run stating no shift, or stating a shift of zero, sits on the baseline.",
+          "\"baseline\" has to hold for every run, because one raised run still reads as a superscript on the slide.",
+          "A positive state has to hold for every run that draws one place the text is shown: the runs whose text overlaps that occurrence of the phrase, a run holding the phrase and more included, and not a run elsewhere that says a fragment of it. A negative or neutral state has to hold for every run anywhere the text is shown, a place drawing it with a letter swapped for a look-alike (a Cyrillic о for an o) included, since it shows the text all the same. Without text, all of a slide's runs are asked together.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_text_spacing",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "text": {"type": "string", "description": "Select the runs rendering this text, compared with whitespace removed and letter case folded. Omit to ask about every run on the slide."},
+          "expected_points": {"type": "number", "description": "How far apart the characters are set, in points, as an adjustment either side of the typeface's own spacing."},
+          "spacing_comparison": {"type": "string", "enum": ["equals", "greater_or_equal", "greater_than", "less_or_equal", "less_than"], "description": "How the stored spacing is compared with the one the task states.", "default": "equals"}
+        },
+        "required": ["expected_points"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the runs rendering the text and reads the nearest spacing their properties state.",
+        "assertion": "Every run drawing one place the text is shown has to be set at that spacing, to within a twentieth of a point.",
+        "edge_cases": [
+          "The value is an adjustment either side of the typeface's own spacing, so a negative number tightens the text.",
+          "A run stating nothing is set at the typeface's spacing, which the rule reads as zero. Asking for exactly zero, the typeface's own spacing, is a neutral state and has to hold everywhere the text is shown: one place left spaced out still shows it.",
+          "The format stores hundredths of a point, so 1.5 pt is written 150.",
+          "A positive state has to hold for every run that draws one place the text is shown: the runs whose text overlaps that occurrence of the phrase, a run holding the phrase and more included, and not a run elsewhere that says a fragment of it. A negative or neutral state has to hold for every run anywhere the text is shown, a place drawing it with a letter swapped for a look-alike (a Cyrillic о for an o) included, since it shows the text all the same. Without text, all of a slide's runs are asked together.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_text_highlight",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "text": {"type": "string", "description": "Select the runs rendering this text, compared with whitespace removed and letter case folded. Omit to ask about every run on the slide."},
+          "expected_color": {"type": "string", "description": "The colour behind the text, as a hex value or a named colour."}
+        },
+        "required": ["expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the runs rendering the text and reads the highlight their own properties state.",
+        "assertion": "Every run drawing one place the text is shown has to be highlighted in the stated colour.",
+        "edge_cases": [
+          "Highlighting is a fill behind the run, not the run's own colour, so a run painted in red text is not highlighted red.",
+          "Only the run's own properties are read: a highlight is direct formatting and is not inherited from a layout or a master.",
+          "A theme slot named in expected_color by any of its names (accent1 or \"Accent 1\", tx1, \"Text 1\" or 文字1, bg1, \"Background 1\" or 背景1, dk1, lt1, dk2, lt2, hlink, folHlink) matches the unmodified slot and the colour that slot renders through the slide's colour map and theme, which is how LibreOffice saves it; a darker or lighter swatch of it renders another colour and has to be stated as the hex colour it renders as.",
+          "A positive state has to hold for every run that draws one place the text is shown: the runs whose text overlaps that occurrence of the phrase, a run holding the phrase and more included, and not a run elsewhere that says a fragment of it. A negative or neutral state has to hold for every run anywhere the text is shown, a place drawing it with a letter swapped for a look-alike (a Cyrillic о for an o) included, since it shows the text all the same. Without text, all of a slide's runs are asked together.",
+          "A colour given as the hex a theme slot renders as matches a run painted with that schemeClr.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_text_caps",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "text": {"type": "string", "description": "Select the runs rendering this text, compared with whitespace removed and letter case folded. Omit to ask about every run on the slide."},
+          "expected_caps": {"type": "string", "enum": ["none", "all"], "description": "How the letters are drawn."}
+        },
+        "required": ["expected_caps"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the runs rendering the text and reads each letter as typed together with the nearest casing its run's properties state.",
+        "assertion": "Asking for capitals, every letter of one place the text is shown is drawn as a capital; asking for none, every place the text is shown draws its letters as typed, with lower case among them.",
+        "edge_cases": [
+          "What the slide shows decides: letters typed as capitals, as Format > Text > UPPERCASE rewrites them, are drawn in capitals as much as letters the run's cap attribute sets in them, so text whose every cased letter is upper case answers \"all\" and never \"none\", whatever its runs state. A run stating no casing is drawn as typed.",
+          "Each place the text is shown is read as a whole, and only its own letters -- not the rest of a run holding it and more -- so one capital letter typed in a sentence, or an acronym among lower-case words, does not put the text in capitals, and a phrase typed in capitals inside a run of lower-case words is in capitals.",
+          "Letters without case, such as digits and Chinese characters, look the same however they are cased and decide nothing; a place showing no cased letter answers neither value.",
+          "\"none\" has to hold for every place the text is shown, because one place left in capitals still reads as capitals on the slide.",
+          "A positive state has to hold for every run that draws one place the text is shown: the runs whose text overlaps that occurrence of the phrase, a run holding the phrase and more included, and not a run elsewhere that says a fragment of it. A negative or neutral state has to hold for every run anywhere the text is shown, a place drawing it with a letter swapped for a look-alike (a Cyrillic о for an o) included, since it shows the text all the same. Without text, all of a slide's runs are asked together.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_format_matches_reference",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the runs rendering this text, compared with whitespace removed and letter case folded."
+          },
+          "reference_text": {
+            "type": "string",
+            "description": "The text whose formatting the first must match; its first run is the reference."
+          },
+          "properties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "font",
+                "size",
+                "bold",
+                "italic",
+                "underline",
+                "color",
+                "alignment",
+                "bullet",
+                "indent"
+              ]
+            },
+            "description": "Which properties must match."
+          },
+          "reference_slide": {
+            "type": "integer",
+            "description": "The one-based slide the reference text is on. Omit when it is on the same slide."
+          }
+        },
+        "required": [
+          "slide",
+          "text",
+          "reference_text",
+          "properties"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the runs rendering text on the slide and the first run rendering reference_text, and resolves each property through the run's a:rPr, the paragraph's a:pPr, the shape's list style, the same placeholder on the layout and master, the shape style's a:fontRef, the master's text style (the presentation's p:defaultTextStyle for a shape that fills no placeholder) and the theme.",
+        "assertion": "Every selected run renders each named property the same as the reference run: its typefaces, size, weight, slant, underline and sRGB colour (within two units per channel), and its paragraph's alignment, bullet and outline level with left indent.",
+        "edge_cases": [
+          "Every run rendering the text has to match, because one run left in its old formatting still looks inconsistent.",
+          "Text nothing sizes renders at 18 points, so a run stating 18 points matches one stating nothing.",
+          "A reference run inside the selected text is not compared with itself.",
+          "The colour is that of the nearest fill of any kind; letters set to a gradient, a pattern or No Fill match only a run stating the same kind of fill in the same colours, and letters nothing gives a fill are drawn in the theme's text colour tx1.",
+          "Colours match within two units per channel, as every colour rule compares them: a theme swatch matches the hex it shows, though the two are rounded apart (tx1 lightened 50% renders 808080, which PowerPoint lists as 7F7F7F).",
+          "A link is drawn in the theme's hlink colour and underlined, as ppt_text_color and ppt_text_underline read it.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    }
+  ]
+}

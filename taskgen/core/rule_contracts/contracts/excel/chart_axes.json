@@ -1,0 +1,329 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_chart_axis_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "axis": {
+            "type": "string",
+            "description": "Which axis: the one the categories run along, or the one the numbers are measured on. Omit to ask about every axis.",
+            "enum": ["category", "value"]
+          },
+          "expected_present": {
+            "type": "boolean",
+            "description": "Whether the chart should show the axis.",
+            "default": true
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart takes the axis elements of the plot area, narrowed by axis. An axis's role comes from the plot that lists it: c:catAx or c:dateAx is the category axis and c:valAx the value axis, except that for a scatter or bubble plot the first c:valAx it lists is the category (X) axis. c:axPos settles only axes no plot lists.",
+        "assertion": "The axis role is present when one of its axes is drawn, as expected_present says; when none is drawn and one may or may not be, the rule fails either expectation.",
+        "edge_cases": ["An axis is removed when it states c:delete, which is how a chart records an axis the reader does not see.", "An axis stating no c:delete is drawn in a workbook whose docProps/app.xml claims Excel 2007 (Application beginning \"Microsoft\" and AppVersion beginning \"12.\"), where both applications read the switch left out as off, as xlsxwriter writes every axis it shows; in any other workbook, as openpyxl 3.1 writes every axis, it is hidden by Excel and drawn by LibreOffice, so it cannot be told whether it is drawn. Both applications write the switch on every save. A c:delete without val deletes the axis, except in a workbook whose docProps/app.xml claims Excel 2007, where LibreOffice keeps it and so that cannot be told either.", "The role is present when at least one of its axes is drawn; a combo chart's hidden secondary axis beside a drawn one does not make it removed, and a lone drawn axis does not make it present after the other was deleted.", "A chart with no axis in scope fails either expectation.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_axis_scale",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "axis": {
+            "type": "string",
+            "description": "Which axis: the one the categories run along, or the one the numbers are measured on. Omit to ask about every axis.",
+            "enum": ["category", "value"]
+          },
+          "axis_property": {
+            "type": "string",
+            "description": "Which scale property: a bound of the axis or the step between its ticks.",
+            "enum": ["minimum", "maximum", "major_unit"]
+          },
+          "expected_value": {
+            "type": "number",
+            "description": "The expected value, in the units the axis plots."
+          },
+          "number_comparison": {
+            "type": "string",
+            "description": "How the measured value must relate to the expected one.",
+            "enum": ["equals", "not_equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal"],
+            "default": "equals"
+          }
+        },
+        "required": ["axis_property", "expected_value"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart takes the axis elements of the plot area, narrowed by axis. An axis's role comes from the plot that lists it: c:catAx or c:dateAx is the category axis and c:valAx the value axis, except that for a scatter or bubble plot the first c:valAx it lists is the category (X) axis. c:axPos settles only axes no plot lists. A bound is read from c:scaling and a tick unit directly from the axis.",
+        "assertion": "One axis's stated property must relate to expected_value as number_comparison says.",
+        "edge_cases": ["An axis that states no such property fails, because a chart that scales itself has no value to compare.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_axis_tick_mark",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "axis": {
+            "type": "string",
+            "description": "Which axis: the one the categories run along, or the one the numbers are measured on. Omit to ask about every axis.",
+            "enum": ["category", "value"]
+          },
+          "tick_kind": {
+            "type": "string",
+            "description": "Which tick marks: the major ones or the minor ones.",
+            "enum": ["major"]
+          },
+          "expected_position": {
+            "type": "string",
+            "description": "Where the tick marks should sit relative to the axis line, or that there should be none.",
+            "enum": ["out", "in", "none"]
+          }
+        },
+        "required": ["tick_kind", "expected_position"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart takes the axis elements of the plot area, narrowed by axis. An axis's role comes from the plot that lists it: c:catAx or c:dateAx is the category axis and c:valAx the value axis, except that for a scatter or bubble plot the first c:valAx it lists is the category (X) axis. c:axPos settles only axes no plot lists.",
+        "assertion": "With expected_position none every selected axis must draw no tick marks of that kind; with any other position one selected axis must draw them there. A deleted axis (c:delete on) draws none, whatever it states.",
+        "edge_cases": ["Drawing no tick marks asks it of every axis of the role, so a combo chart's secondary axis stating none does not answer for the primary axis still drawing them.", "An axis that states no tick mark draws its major ticks out and no minor ticks in Excel, and LibreOffice reads it so in a workbook whose docProps/app.xml claims Excel 2007 (Application beginning \"Microsoft\" and AppVersion beginning \"12.\", as xlsxwriter writes); in any other workbook LibreOffice crosses them, so an omitted element cannot be told and answers no position.", "A tick mark stated without val crosses the line by the schema, except in a workbook claiming Excel 2007, where LibreOffice reads Excel's default for it and the position cannot be told.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule.", "An axis that may or may not be drawn (no c:delete outside a workbook claiming Excel 2007, or a c:delete without val inside one) shows its stated tick marks only if it is drawn, so it answers only none, and only when it states none."]
+      }
+    },
+    {
+      "name": "excel_chart_axis_title",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "axis": {
+            "type": "string",
+            "description": "Which axis: the one the categories run along, or the one the numbers are measured on. Omit to ask about every axis.",
+            "enum": ["category", "value"]
+          },
+          "expected_texts": {
+            "type": "array",
+            "description": "The phrases asserted about the axis title.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "relation": {
+            "type": "string",
+            "description": "How the text found must relate to the expected texts.",
+            "enum": ["contains_any", "contains_all", "equals", "absent"],
+            "default": "contains_any"
+          }
+        },
+        "required": ["expected_texts"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart takes the axis elements of the plot area, narrowed by axis. An axis's role comes from the plot that lists it: c:catAx or c:dateAx is the category axis and c:valAx the value axis, except that for a scatter or bubble plot the first c:valAx it lists is the category (X) axis. c:axPos settles only axes no plot lists. Reads the title of each selected axis.",
+        "assertion": "One axis title must relate to expected_texts as relation says, read every way it is drawn; \"absent\" instead requires that every axis in scope show none of them, every way it is drawn.",
+        "edge_cases": ["Text is compared with whitespace removed and letter case folded.", "A chart with no axis in scope fails every relation.", "An axis stating no c:title shows none. A c:title stating no text of its own (no c:tx holding a c:rich or a c:strRef) is drawn by Excel and LibreOffice alike with a placeholder, which Excel writes in the language of its interface, so it is read both as \"Axis Title\" and as \"坐标轴标题\".", "A \"contains\" expectation matches a whole-token fragment: it may cross whitespace but may not end inside a longer ASCII word, number or cell address, so \"A1\" is not in \"A10\" and \"80\" is not in \"800\". A generated fragment should be a whole word, number or reference.", "Values, names, categories and cell-linked titles are read from the cells their c:f names; a defined name is read as the range it stands for; the chart's cache is used only for literals, names standing for no range and external references. Categories read from a block several columns wide -- a c:multiLvlStrRef, or a c:numRef or c:strRef over the block as openpyxl writes one -- are multi-level: each point is named by its levels' texts joined by a space, the leftmost column outermost (\"2023 Q1\"), a blank outer cell continuing the group above it, as LibreOffice names the point; a block wider than it is deep runs its points along the columns, the top row outermost. A number cell formatted other than General that a label reads -- a category, a series or chart title, a strRef -- shows as its format draws it: a date or time format is rendered from the cell, and any other format is read from the text caches (c:strCache, c:multiLvlStrCache) the charts of the workbook holding the cells record for that cell -- the recalculated copy's, which are what LibreOffice drew, for a rule reading its cells there -- or is the stored number when none records it. A category number reference over text cells, as openpyxl writes one, shows the text. On a scatter series c:yVal and c:xVal stand for the values and the categories.", "A title read from a cell shows the cell's text; the formula behind it is not part of the title.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_axis_number_format",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "axis": {
+            "type": "string",
+            "description": "Which axis: the one the categories run along, or the one the numbers are measured on. Omit to ask about every axis.",
+            "enum": ["category", "value"]
+          },
+          "expected_formats": {
+            "type": "array",
+            "description": "The number format codes asserted about the axis labels.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "relation": {
+            "type": "string",
+            "description": "How the text found must relate to the expected texts.",
+            "enum": ["contains_any", "contains_all", "equals", "absent"],
+            "default": "contains_any"
+          }
+        },
+        "required": ["expected_formats"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart takes the axis elements of the plot area, narrowed by axis. An axis's role comes from the plot that lists it: c:catAx or c:dateAx is the category axis and c:valAx the value axis, except that for a scatter or bubble plot the first c:valAx it lists is the category (X) axis. c:axPos settles only axes no plot lists. Reads the format code each selected axis labels its values in: an axis with no c:numFmt shows the number format of every value it measures (the values of each series a plot measures against it, or their categories for the category axis, read from their cells' styles); one whose c:numFmt has sourceLinked off or left out shows its formatCode.",
+        "assertion": "One axis's format codes must each relate to expected_formats as relation says; \"absent\" instead requires that no axis in scope show any of them. An axis whose codes cannot be told answers no relation.",
+        "edge_cases": ["Format codes are compared whole, as the formats they are, under every relation: contains_any means one code is one of them, contains_all each of them, and absent none of them. Two codes are one format when they show a value alike, whatever escaping or quoting spells a literal (LibreOffice saves yyyy-mm-dd as yyyy\\-mm\\-dd and #,##0\"元\" as #,##0\\元), whatever case the date and time letters, General or a colour are written in, and with a second section that only puts a minus sign before the first, or is only @, left out; a space prints, so it counts.", "With sourceLinked on, Excel shows the source's format and LibreOffice the formatCode, so the axis shows formatCode only when that is the format of every value it measures and cannot be told otherwise; LibreOffice saving with \"Source format\" ticked writes the source's code with sourceLinked on.", "A chart with no axis in scope fails every relation.", "LibreOffice has no 上午/下午 marker (it writes AM/PM, shown as 上午/下午 under a Chinese locale), saves a code beginning with 上午/下午 or carrying [$-x-sysdate]/[$-x-systime] as General, and drops a [ColorN] palette colour, so generation asks for AM/PM, [$-F800]/[$-F400] or a named colour instead.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_axis_text_rotation",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "axis": {
+            "type": "string",
+            "description": "Which axis: the one the categories run along, or the one the numbers are measured on. Omit to ask about every axis.",
+            "enum": ["category", "value"]
+          },
+          "expected_degrees": {
+            "type": "number",
+            "description": "How far the axis should turn its labels from horizontal, in degrees, from 0 to 90. Excel's Format Axis pane (Custom angle) counts clockwise and LibreOffice's (Rotate text) counter-clockwise, so the same number turns the labels opposite ways in the two; the size alone is compared unless direction says which way."
+          },
+          "direction": {
+            "type": "string",
+            "enum": ["counterclockwise", "clockwise"],
+            "description": "Optional: which way the labels turn. counterclockwise rises to the right (reads upwards at 90), clockwise falls to the right (reads downwards at 90). State it whenever the task says which way the labels slant."
+          }
+        },
+        "required": ["expected_degrees"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart takes the axis elements of the plot area, narrowed by axis. An axis's role comes from the plot that lists it: c:catAx or c:dateAx is the category axis and c:valAx the value axis, except that for a scatter or bubble plot the first c:valAx it lists is the category (X) axis. c:axPos settles only axes no plot lists. Reads the body rotation of each selected axis's text properties.",
+        "assertion": "One axis must turn its labels by expected_degrees: a:bodyPr@rot is a DrawingML angle, clockwise in sixty-thousandths of a degree, so expected_degrees d answers rot = d * 60000 and rot = -d * 60000 alike; with direction counterclockwise only rot = -d * 60000, with clockwise only rot = d * 60000.",
+        "edge_cases": ["Excel's Custom angle shows rot as it is (its 45 writes +2700000, labels falling to the right) and LibreOffice's Rotate text negated (its 45 writes -2700000, labels rising), so a number of degrees alone does not say which way the labels turn; generation should state direction when the task says the labels rise or fall.", "An axis that states no rotation answers nothing rather than zero, and so does one turning its labels more than a quarter turn either way (beyond -5400000 to 5400000): LibreOffice draws those labels unturned and Excel's pane offers no such angle; the -60000000 Excel writes for labels it leaves to place as they fit is one.", "Vertical or stacked labels (a:bodyPr@vert other than horz: vert, vert270, wordArtVert, eaVert and the like) answer nothing: Excel turns or stacks them whatever rot says, LibreOffice stacks wordArtVert text and reads the others by rot alone.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_axis_line_visible",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "axis": {
+            "type": "string",
+            "description": "Which axis: the one the categories run along, or the one the numbers are measured on. Omit to ask about every axis.",
+            "enum": ["category", "value"]
+          },
+          "expected_visible": {
+            "type": "boolean",
+            "description": "Whether the axis should draw its own line.",
+            "default": true
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart takes the axis elements of the plot area, narrowed by axis. An axis's role comes from the plot that lists it: c:catAx or c:dateAx is the category axis and c:valAx the value axis, except that for a scatter or bubble plot the first c:valAx it lists is the category (X) axis. c:axPos settles only axes no plot lists. Reads the outline stated on each selected axis's shape properties.",
+        "assertion": "With expected_visible true one selected axis must draw its line; with it false every selected axis must draw none.",
+        "edge_cases": ["An axis that states no outline is drawn with the line its chart style supplies, so only an explicit a:noFill hides it.", "A deleted axis (c:delete on) draws no line, whatever outline it states.", "An axis stating no c:delete is drawn in a workbook whose docProps/app.xml claims Excel 2007 (Application beginning \"Microsoft\" and AppVersion beginning \"12.\"), where both applications read the switch left out as off, as xlsxwriter writes every axis it shows; in any other workbook, as openpyxl 3.1 writes every axis, it is hidden by Excel and drawn by LibreOffice, so it cannot be told whether it is drawn. Both applications write the switch on every save. A c:delete without val deletes the axis, except in a workbook whose docProps/app.xml claims Excel 2007, where LibreOffice keeps it and so that cannot be told either. Such an axis with its line not hidden may or may not draw it, and fails either expectation unless another axis in scope draws its line.", "Hiding the line asks it of every axis of the role, so a combo chart's deleted secondary axis does not answer for the primary axis still drawing its line.", "A chart with no axis in scope fails either expectation.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_gridlines",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "axis": {
+            "type": "string",
+            "description": "Which axis: the one the categories run along, or the one the numbers are measured on. Omit to ask about every axis.",
+            "enum": ["category", "value"]
+          },
+          "gridline_kind": {
+            "type": "string",
+            "description": "Which gridlines: the major ones or the minor ones.",
+            "enum": ["major"]
+          },
+          "expected_shown": {
+            "type": "boolean",
+            "description": "Whether the axis should draw gridlines across the plot.",
+            "default": true
+          }
+        },
+        "required": ["gridline_kind"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart takes the axis elements of the plot area, narrowed by axis. An axis's role comes from the plot that lists it: c:catAx or c:dateAx is the category axis and c:valAx the value axis, except that for a scatter or bubble plot the first c:valAx it lists is the category (X) axis. c:axPos settles only axes no plot lists.",
+        "assertion": "With expected_shown true one axis of the role must draw the gridlines; with it false no axis of the role may draw them.",
+        "edge_cases": ["Horizontal gridlines belong to the value axis and vertical ones to the category axis, so a task naming the gridlines is naming the other axis.", "A deleted axis (c:delete on) still has its gridlines drawn, as Excel and LibreOffice draw them, so deleting the axis does not remove its gridlines; every axis of the role is judged, deleted or not, and a combo chart's secondary axis drawing no gridlines does not satisfy \"removed\" while the primary axis still shows them.", "A chart with no axis in scope fails either expectation.", "Gridlines whose a:ln states noFill are not shown.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_axis_pair_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."},
+          "expected_count": {"type": "integer", "description": "How many axis pairs the chart should measure against."},
+          "count_comparison": {"type": "string", "description": "How the number found must relate to expected_count. Omitted, it is greater_or_equal, except that an expected_count of 0 stated alone asks for none (equals).", "enum": ["equals", "not_equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal"], "default": "greater_or_equal"}
+        },
+        "required": ["expected_count"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Indexes the plot area's axes by their identifier, then collects the distinct pairs its plots refer to.",
+        "assertion": "The largest number of distinct axis pairs any chart in scope has must relate to expected_count as count_comparison says.",
+        "edge_cases": ["A chart that plots one of its series against a second pair of axes is what a task calls a secondary axis, so two pairs is what says it has one.", "A plot referring to fewer than two of the plot area's own axes forms no pair.", "An omitted count_comparison asks for at least expected_count, the stated default; an expected_count of 0 with no count_comparison asks for none, since at least none asks nothing. A count_comparison outside the enum fails.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_axis_reversed",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "axis": {
+            "type": "string",
+            "description": "Which axis: the one the categories run along, or the one the numbers are measured on. Omit to ask about every axis.",
+            "enum": ["category", "value"]
+          },
+          "expected_reversed": {
+            "type": "boolean",
+            "description": "Whether the axis runs in reverse order (Categories in reverse order, Values in reverse order).",
+            "default": true
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart takes the axis elements of the plot area, narrowed by axis. An axis's role comes from the plot that lists it: c:catAx or c:dateAx is the category axis and c:valAx the value axis, except that for a scatter or bubble plot the first c:valAx it lists is the category (X) axis; c:axPos settles only axes no plot lists.",
+        "assertion": "A chart is judged on its axes of the role without c:delete on, or on all its axes of the role when it draws none of them: every one's c:scaling/c:orientation@val, minMax when absent, must be maxMin exactly when expected_reversed is true. With expected_reversed true one chart has to answer; with it false every chart having an axis of the role has to, and at least one has to have one.",
+        "edge_cases": [
+          "The order is how the plot is laid out, so a chart drawing no axis of the role is judged on its hidden ones; a hidden secondary axis beside a drawn one does not decide it.", "An axis that may or may not be drawn (no c:delete, or a c:delete without val in a workbook claiming Excel 2007) is judged with the drawn ones.",
+          "Restoring the order asks it of every chart, so adding a second chart in the normal order does not answer.",
+          "A chart with no axis of the named role, such as a pie chart, answers neither setting.",
+          "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."
+        ]
+      }
+    }
+  ]
+}

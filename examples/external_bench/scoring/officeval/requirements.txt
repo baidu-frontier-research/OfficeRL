@@ -1,0 +1,14 @@
+# The dependencies of the OmegaUse-OfficeVal checkout's pyproject.toml, at its own specifiers, minus
+# pywin32 (Windows only). The package itself is not installed: score.py imports `core` from the
+# checkout, so the checkout's code is what scores.
+python-docx>=1.1
+python-pptx>=0.6.23
+openpyxl>=3.1
+pdfplumber>=0.11
+pypdfium2>=4
+lxml>=5.0
+Pillow>=10.0
+numpy>=1.26
+opencv-python>=4.9
+# Ours, not the checkout's: the progress bar over the verifier pool.
+tqdm==4.67.1

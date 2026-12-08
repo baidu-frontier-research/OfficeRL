@@ -1,0 +1,205 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_slide_background_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide index. Omit to inspect all slides."},
+          "expected_present": {"type": "boolean", "description": "Whether the slide must have a background of its own (p:bgPr or p:bgRef).", "default": true}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the slide's own p:cSld/p:bg, its p:bgPr or p:bgRef.",
+        "assertion": "With expected_present true at least one selected slide has a background of its own; with false none of them has one.",
+        "edge_cases": ["A background inherited from a layout or master is not direct slide formatting.", "expected_present false also needs the seed the task started from. It reads the submission's slide at position slide, as the assertion does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is. A slide in the place of the seed's is that slide edited only when it keeps a text frame saying what the seed's said or an object drawn where the seed's drew one, other than an object of a kind another slide of the seed draws in the same place (the title box or background every slide repeats); a seed slide drawing at most one object is taken as edited by any slide in its place but a copy of another of the seed's slides. So a slide whose text frames the task all rewrites, every object left where its layout puts it, fails as a slide put in its place would. Without slide every slide of the seed that had a background of its own has to still be in the deck, followed to wherever it now sits, edited or not, while deleting a slide that had none takes none away, and the slides the task added are read with them. Without the seed it fails."]
+      }
+    },
+    {
+      "name": "ppt_slide_background_solid_fill",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide index. Omit to inspect all slides."},
+          "expected_color": {"type": "string", "description": "Optional RGB, scheme, preset, or system color value."},
+          "expected_opacity_percent": {"type": "number", "description": "Optional opacity from 0 through 100 percent; an omitted alpha means 100."}
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [
+          {"required": ["expected_color"]},
+          {"required": ["expected_opacity_percent"]}
+        ]
+      },
+      "semantics": {
+        "selector": "Reads the slide's own background: a solidFill under its bgPr, or the theme solid fill its bgRef names.",
+        "assertion": "On every addressed slide the fill exists and satisfies every supplied color and opacity condition; opacity agrees within 0.0005 percentage point. Without slide every slide in the deck has to show it, so one slide filled does not answer for the rest.",
+        "edge_cases": ["Colors elsewhere on the slide cannot satisfy the rule.", "A theme slot named in expected_color by any of its names (accent1 or \"Accent 1\", tx1, \"Text 1\" or 文字1, bg1, \"Background 1\" or 背景1, dk1, lt1, dk2, lt2, hlink, folHlink) matches the unmodified slot and the colour that slot renders through the slide's colour map and theme, which is how LibreOffice saves it; a darker or lighter swatch of it renders another colour and has to be stated as the hex colour it renders as.", "A theme colour name in expected_color (accent1, \"Text 1\") also matches the colour that slot renders as, since LibreOffice writes a theme swatch back as its hex.", "A hex expected_color matches the colour the fill renders as through the theme, modifiers applied.", "A p:bgPr fill whose every colour is wholly transparent (a:alpha 0) paints nothing, as LibreOffice saves it (a:noFill): it is no solid, gradient or pattern background and answers no colour."]
+      }
+    },
+    {
+      "name": "ppt_slide_background_scheme_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide index. Omit to inspect all slides."},
+          "expected_scheme_color": {"type": "string", "description": "The theme colour the background names: the stated slot (tx1, bg1), its ribbon alias (\"Text 1\", \"Background 1\"), or the theme slot the master's clrMap maps it to (dk1, lt1)."},
+          "expected_lum_mod_percent": {"type": "number", "description": "Optional luminance modulation percent."},
+          "expected_lum_off_percent": {"type": "number", "description": "Optional luminance offset percent."}
+        },
+        "required": ["expected_scheme_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the slide's own solid background colour: the schemeClr under p:bg/p:bgPr/a:solidFill, or, for a p:bgRef selecting a solid theme background style, the reference's schemeClr with its modifiers followed by the style's phClr modifiers.",
+        "assertion": "On every addressed slide the scheme value agrees, and the colour's lumMod and lumOff agree within 0.0005 percentage point with the supplied percentages, a percentage not supplied being 100% for lumMod and 0% for lumOff; the colour states no other modifier that changes it (tint, shade, saturation, ...). Without slide every slide in the deck has to name it, so one slide coloured does not answer for the rest.",
+        "edge_cases": ["Theme colors used by ordinary shapes are outside the selector.", "bg1 and lt1 name the same colour under a normal colour map, so either answers a bg1 background.", "An absent a:lumMod reads as 100% and an absent a:lumOff as 0%, the values that change nothing. So a background with neither modifier answers expected_lum_mod_percent=100 and expected_lum_off_percent=0, and one written with only lumMod 80000 answers lumOff 0.", "A darkened or lightened swatch does not answer its slot alone: accent1 at lumMod 50000 answers only with expected_lum_mod_percent=50, and a shaded or tinted one never.", "LibreOffice cannot keep a theme colour that renders as pure black and saves it as an unmodified a:srgbClr 000000 (dk1 and tx1 in the usual theme; a slot another theme makes black likewise, while a dk1 that is not pure black keeps its slot). So a background of exactly that literal answers an expected_scheme_color painting pure black on that slide, through its colour map and master theme, when neither luminance percentage is asked to change it; it answers no other slot."]
+      }
+    },
+    {
+      "name": "ppt_master_background_fill",
+      "libreoffice_unstorable_values": {"fill_kind": ["pattern", "none"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "master_index": {"type": "integer", "description": "One-based position of the master among the presentation's masters, in p:sldMasterIdLst order."},
+          "fill_kind": {"type": "string", "enum": ["solid", "gradient", "picture", "pattern", "none"], "description": "Required direct background fill kind."}
+        },
+        "required": ["master_index", "fill_kind"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the p:cSld/p:bg of the master_index-th master p:sldMasterIdLst lists: its p:bgPr fill, or the theme fill its p:bgRef names.",
+        "assertion": "The direct fill child represents fill_kind.",
+        "edge_cases": ["Effects or fills on master shapes are not the master background.", "LibreOffice saves a master's background onto each of its layouts and states none on the master, so a master stating no background answers with the fill kind its layouts state, when they all agree. LibreOffice imports each layout as a master page of its own and its Slide Master view changes the background of the one the slides on screen use, so the layouts the presentation's slides are laid out on are the ones read; a master no slide uses answers with all its layouts.", "fill_kind also reads a p:bgRef, through the theme's fill and background fill style lists: idx 0 or 1000 is no fill, 1-999 a fill style and 1001 and above a background fill style.", "A p:bgPr fill whose every colour is wholly transparent (a:alpha 0) paints nothing, as LibreOffice saves it (a:noFill): it is no solid, gradient or pattern background and answers no colour.", "Read that way, a layout stating no background shows the master's, which is none, and a layout that already stated a background of its own in the seed the task started from keeps it whatever the master is given, so it is not read; when only such layouts are left the master's background cannot be told and the rule fails. A master and the layouts read stating no background paint none."]
+      }
+    },
+    {
+      "name": "ppt_slide_layout_background_fill",
+      "libreoffice_unstorable_values": {"fill_kind": ["pattern"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide index. Omit to inspect all slides."},
+          "expected_layout": {"type": "string", "description": "Optional layout the applied layout must be, as its whole name or a built-in layout key such as titleAndContent."},
+          "fill_kind": {"type": "string", "enum": ["solid", "gradient", "picture", "pattern", "none"], "description": "Required direct layout background fill kind."}
+        },
+        "required": ["fill_kind"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Follows the slideLayout relationship and reads that layout's own p:bg fill; when the layout states none, its master's p:bg.",
+        "assertion": "The layout optionally matches expected_layout, and the fill kind its background shows -- its own, else its master's, else none -- is fill_kind.",
+        "edge_cases": ["A layout stating no p:sldLayout@type is a custom layout (the schema's default, cust), whatever placeholders it lays out, and is matched by its name. LibreOffice writes type=\"blank\" for every layout it has no type for -- Section Header, Comparison, the caption layouts and every custom one -- so a blank-typed layout laying out a title or content placeholder says nothing by its stated type: it is the type the seed's layouts of the same cSld name state, when the scorer is given the seed and they agree, and is otherwise matched by its name.", "A layout stating no background shows its master's, so the master's fill answers for it; a layout and master both stating none read as \"none\".", "The layout is matched as a whole name, ignoring case, spacing, punctuation and a leading \"N_\" copy prefix, or as a built-in key (titleSlide, titleAndContent, sectionHeader, twoContent, comparison, titleOnly, blank, contentWithCaption, pictureWithCaption) that also accepts that layout's English, Chinese and LibreOffice names. A fragment such as \"Title\" does not match \"Title and Content\".", "A layout part stating a built-in p:sldLayout@type answers for that built-in layout under any cSld name, so a renamed or localised Title and Content layout still matches titleAndContent.", "fill_kind also reads a p:bgRef, through the theme's fill and background fill style lists: idx 0 or 1000 is no fill, 1-999 a fill style and 1001 and above a background fill style.", "A p:bgPr fill whose every colour is wholly transparent (a:alpha 0) paints nothing, as LibreOffice saves it (a:noFill): it is no solid, gradient or pattern background and answers no colour."]
+      }
+    },
+    {
+      "name": "ppt_slide_background_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide index. Omit to require every slide."
+          },
+          "expected_color": {
+            "type": "string",
+            "description": "The colour the background must render as, as six hex digits, a colour name such as red or light blue, or a theme colour such as accent1 or \"Background 1\", which is the colour it paints on each addressed slide."
+          },
+          "tolerance": {
+            "type": "number",
+            "description": "How far each of red, green and blue, from 0 to 255, may stray from expected_color. Defaults to 2, the per-channel window every PPT colour rule allows for a swatch a resave rounds a shade differently.",
+            "default": 2
+          }
+        },
+        "required": [
+          "expected_color"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the p:bg of the slide, or of its layout when the slide states none, or of its master; a p:bgPr solid fill gives the colour, and a p:bgRef points into the theme's background or fill styles and colours the style's phClr. Scheme colours resolve through the slide's colour map override, else its layout's (LibreOffice writes the deck's map onto the layout on resave; this follows documented practice, no renderer being available here to confirm it), else the master's p:clrMap, and the theme.",
+        "assertion": "Every addressed slide's background is a single colour within tolerance of expected_color on each of red, green and blue.",
+        "edge_cases": [
+          "A picture, gradient or pattern background is not one colour and fails.",
+          "lumMod, lumOff, tint and shade are applied the way PowerPoint lightens and darkens a theme colour.",
+          "A colour set on the master reaches every slide that states none of its own, so one edit to the master can colour the whole deck.",
+          "A scheme slot name in expected_color (accent1, tx1 or \"Text 1\", bg1 or \"Background 1\") matches only the unmodified slot; a darker or lighter swatch of it has to be stated as the hex colour it renders as.", "A solid background partly or wholly transparent (a:alpha) shows blended with the white beneath it, and a background painting nothing (a:noFill) shows white: a navy fill at alpha 0 renders white, not navy."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_background_fill",
+      "libreoffice_unstorable_values": {"fill_kind": ["pattern"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "fill_kind": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "gradient",
+              "pattern",
+              "picture"
+            ],
+            "description": "The kind of fill the slide's own background must be."
+          },
+          "expected_colors": {
+            "type": "array",
+            "description": "Colours the fill must paint with, each a hex value, a colour name or a theme colour name: the colour of a solid fill, stops of a gradient, colours of a pattern. Omit to ask only for the kind."
+          }
+        },
+        "required": [
+          "fill_kind"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the p:bg each addressed slide shows: its own when it states a p:bgPr or p:bgRef, else its layout's, else its master's; the fill p:bgPr states, or the theme background style p:bgRef names, coloured by the reference's colour in place of phClr.",
+        "assertion": "The background every addressed slide shows is a fill of fill_kind, and every colour of expected_colors is one the fill paints with.",
+        "edge_cases": [
+          "A theme colour name in expected_color (accent1, \"Text 1\") also matches the colour that slot renders as, since LibreOffice writes a theme swatch back as its hex.",
+          "A slide stating no background of its own shows its layout's, or when the layout states none its master's, and is judged by that one, as ppt_slide_background_color resolves it; the fill of a part the slide covers with its own background is not read.",
+          "bgRef idx 1001 and up names the theme's background fill styles, 1 to 999 its fill styles; 0 and 1000 are no fill.",
+          "A theme colour is compared as the colour it renders through the slide master's colour map and theme, within two units per channel; an unmodified scheme slot also answers to its name.",
+          "expected_colors with fill_kind picture fails.", "A p:bgPr fill whose every colour is wholly transparent (a:alpha 0) paints nothing, as LibreOffice saves it (a:noFill): it is no solid, gradient or pattern background and answers no colour."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_background_graphics_hidden",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "expected_hidden": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether the slide must hide the graphics its layout and master draw; false asks that it shows them."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads p:sld@showMasterSp on each addressed slide.",
+        "assertion": "Every addressed slide states showMasterSp false exactly when expected_hidden is true.",
+        "edge_cases": [
+          "A slide stating no showMasterSp shows the graphics its layout and master draw.",
+          "Hiding them keeps the background fill and the slide's own placeholders.",
+          "expected_hidden false also needs the seed the task started from. It reads the submission's slide at position slide, as the assertion does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is. A slide in the place of the seed's is that slide edited only when it keeps a text frame saying what the seed's said or an object drawn where the seed's drew one, other than an object of a kind another slide of the seed draws in the same place (the title box or background every slide repeats); a seed slide drawing at most one object is taken as edited by any slide in its place but a copy of another of the seed's slides. So a slide whose text frames the task all rewrites, every object left where its layout puts it, fails as a slide put in its place would. Without slide every slide of the seed that hid its background graphics has to still be in the deck, followed to wherever it now sits, edited or not, while deleting a slide that showed them hides none, and the slides the task added are read with them. Without the seed it fails."
+        ]
+      }
+    }
+  ]
+}

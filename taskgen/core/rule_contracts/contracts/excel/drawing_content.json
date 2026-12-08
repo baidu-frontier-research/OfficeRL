@@ -1,0 +1,39 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_sheet_picture",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "Worksheet showing the pictures, offering alternative spellings separated by \"|\"."
+          },
+          "source_file": {
+            "type": "string",
+            "description": "The image file the picture shows, by its file name. Omit to ask about every picture."
+          },
+          "expected_count": {
+            "type": "integer",
+            "description": "How many pictures (of source_file, when it is stated) the worksheet shows; 0 asks for them to be gone. Omit to ask for at least one."
+          }
+        },
+        "required": ["sheet"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the drawing the worksheet relates to and the xdr:pic each anchor places, directly or inside a group, keeping those that draw an image: an a:blip whose r:embed names an image part of the package, or whose r:link names an outside file. A picture, or a group holding it, marked hidden is not shown. With source_file stated only pictures of that file are kept: the embedded image has to be the bytes of the file the task ships, or, when it ships none, the media its seed holds as that file: a media part named as the file, or the media an object the seed labels with the file's whole name or stem draws or plays, or, when Pillow is available to the scorer, decode to the same size and the same pixels. The picture's own name, title or description never makes it the file.",
+        "assertion": "The number of kept pictures has to equal expected_count, or be at least one when expected_count is omitted.",
+        "edge_cases": [
+          "The name of the image part inside the package is never compared, since Excel and LibreOffice rename it to imageN when they save.",
+          "A writer may re-encode the shipped file as it embeds it, as openpyxl stores a BMP as a PNG; the same pixels in another format are the same picture, but a lossy re-encoding that changes pixels is not.",
+          "A linked picture has no bytes in the package, so it never matches the file.",
+          "A source_file with no contents to compare -- the task ships no such file and the seed holds none -- cannot be told on any picture, so the rule fails whatever expected_count says, 0 included.",
+          "Shapes, charts and SmartArt are not pictures, and neither is a picture used as a shape's fill or as the sheet background.",
+          "A sheet the workbook lacks fails, whatever the count."
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_shape_measure",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "shape_name": {"type": "string", "description": "Visible text or non-visual name that uniquely identifies the shape on the slide."},
+          "measure": {"type": "string", "enum": ["width", "height"], "description": "The shape dimension to measure."},
+          "expected_cm": {"type": "number", "description": "Expected dimension in centimetres."}
+        },
+        "required": ["slide", "shape_name", "measure", "expected_cm"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the object the slide draws whose visible text is shape_name, else the one whose non-visual name is, else the one whose visible text or non-visual name contains it, a number in it never cut short (\"Box 1\" is not \"Box 10\"); the best of these has to be one object. A placeholder's non-visual name is the one PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), never a name of its own: LibreOffice renames every placeholder \"PlaceHolder N\" when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name, and that is what it answers to.",
+        "assertion": "The width or height of the rectangle the shape is drawn in on the slide is expected_cm within 0.05 cm: its own a:xfrm extent, scaled by every group it is inside (a:ext against a:chExt) and kept whatever a group's flipH, flipV or rot, or, for a placeholder stating no a:ext, its layout's or else its master's.",
+        "edge_cases": ["An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it.", "A label that more objects on the slide stand for than on the seed's slide now at that position names none, and the rule fails both ways. Each object answering as closely as the seed's object did, by visible text or non-visual name as above, counts, and so does each object that is a seed object that answered, kept - of its kind and saying what it said (a letter swapped for a look-alike included; what it says is the text it draws, not a name, alternative text or anything an extension list holds), drawing its image (told by its decoded pixels, so the image saved again or with bytes appended is still it), or, saying nothing or nearly the same, drawn where it was (a straight line counted a point thick) - however it is now named, each object counting for the seed object it resembles most: an object the submission adds saying the label, however small, does not stand in for the one the task is about, nor does a copy drawn behind it under its name once the original is renamed. An object added with the label only inside a longer name, saying and placed otherwise, answers less closely and is never picked in its place.", "A shape with no transform of its own or inherited, or a selector matching zero or multiple shapes, fails."]
+      }
+    },
+    {
+      "name": "ppt_shapes_same_measure",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "shape_names": {"type": "array", "items": {"type": "string"}, "description": "Visible texts or non-visual names, one for each shape."},
+          "measure": {"type": "string", "enum": ["width", "height", "left", "top", "right", "bottom", "horizontal_center", "vertical_center"], "description": "The dimension, edge or centre to compare: left, right, top and bottom edges and the horizontal and vertical centres are what PowerPoint's Align commands line objects up by."}
+        },
+        "required": ["slide", "shape_names", "measure"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves every shape_names entry to exactly one shape on the slide, a different shape for each entry, and reads the rectangle it is drawn in, a group's children mapped through the group's chOff/chExt and then mirrored and turned with its flipH, flipV and rot about its centre, keeping their size (as LibreOffice writes them when it saves the group), and a placeholder taking the offset and extent it does not state from its layout's.",
+        "assertion": "At least two shapes are resolved and all their values lie within 0.05 cm of one another. The right edge is a:off@x plus a:ext@cx, the bottom a:off@y plus cy, and a centre the offset plus half the extent.",
+        "edge_cases": ["A label names the object the slide draws whose visible text is the label, else the one whose non-visual name is, else the one whose visible text or non-visual name contains it, a number in it never cut short (\"Box 1\" is not \"Box 10\"); the best of these has to be one object, or the label names none. A placeholder's non-visual name is the one PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), never a name of its own: LibreOffice renames every placeholder \"PlaceHolder N\" when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name, and that is what it answers to.", "An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it.", "A label that more objects on the slide stand for than on the seed's slide now at that position names none, and the rule fails both ways. Each object answering as closely as the seed's object did, by visible text or non-visual name as above, counts, and so does each object that is a seed object that answered, kept - of its kind and saying what it said (a letter swapped for a look-alike included; what it says is the text it draws, not a name, alternative text or anything an extension list holds), drawing its image (told by its decoded pixels, so the image saved again or with bytes appended is still it), or, saying nothing or nearly the same, drawn where it was (a straight line counted a point thick) - however it is now named, each object counting for the seed object it resembles most: an object the submission adds saying the label, however small, does not stand in for the one the task is about, nor does a copy drawn behind it under its name once the original is renamed. An object added with the label only inside a longer name, saying and placed otherwise, answers less closely and is never picked in its place.", "Any missing, duplicated, or unmeasurable named shape fails the whole rule.", "Two entries that resolve to the same shape fail, since a shape measured against itself lines up nothing.", "A rotated shape is measured by its unrotated rectangle, which is what a:off and a:ext state."]
+      }
+    },
+    {
+      "name": "ppt_shapes_evenly_distributed",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "shape_names": {"type": "array", "items": {"type": "string"}, "description": "Visible texts or non-visual names, one for each shape."},
+          "axis": {"type": "string", "enum": ["horizontal", "vertical"], "description": "Whether to compare horizontal or vertical edge gaps."}
+        },
+        "required": ["slide", "shape_names", "axis"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves every shape_names entry to exactly one shape and sorts it by left or top coordinate.",
+        "assertion": "Adjacent edge-to-edge gaps, after subtracting each preceding shape's width or height, differ by no more than 0.05 cm.",
+        "edge_cases": ["A label names the object the slide draws whose visible text is the label, else the one whose non-visual name is, else the one whose visible text or non-visual name contains it, a number in it never cut short (\"Box 1\" is not \"Box 10\"); the best of these has to be one object, or the label names none. A placeholder's non-visual name is the one PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), never a name of its own: LibreOffice renames every placeholder \"PlaceHolder N\" when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name, and that is what it answers to.", "An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it.", "A label that more objects on the slide stand for than on the seed's slide now at that position names none, and the rule fails both ways. Each object answering as closely as the seed's object did, by visible text or non-visual name as above, counts, and so does each object that is a seed object that answered, kept - of its kind and saying what it said (a letter swapped for a look-alike included; what it says is the text it draws, not a name, alternative text or anything an extension list holds), drawing its image (told by its decoded pixels, so the image saved again or with bytes appended is still it), or, saying nothing or nearly the same, drawn where it was (a straight line counted a point thick) - however it is now named, each object counting for the seed object it resembles most: an object the submission adds saying the label, however small, does not stand in for the one the task is about, nor does a copy drawn behind it under its name once the original is renamed. An object added with the label only inside a longer name, saying and placed otherwise, answers less closely and is never picked in its place.", "Two shapes do not establish a distribution pattern; missing dimensions or positions fail.", "Gaps must be non-negative: shapes stacked or overlapping by equal amounts are not distributed."]
+      }
+    },
+    {
+      "name": "ppt_group_shape_child_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "expected_count": {"type": "integer", "description": "Expected number of direct p:sp children that draw something in one group the slide draws at its top level."}
+        },
+        "required": ["slide", "expected_count"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the p:grpSp the slide draws at its top level (directly in its p:spTree, or in the mc:AlternateContent branch PowerPoint takes there) and the p:sp directly in each.",
+        "assertion": "At least one group has exactly expected_count direct p:sp children that draw something.",
+        "edge_cases": ["Nested groups, pictures, connectors, and graphic frames are not counted as direct shapes.", "A group hidden in the Selection Pane (p:cNvPr@hidden), lying wholly beyond the slide's edges, or in an mc:AlternateContent branch PowerPoint passes over is not drawn and not counted, and neither is a member hidden on its own. A member painting neither its body nor its outline (a:noFill, no p:style reference that paints) and showing no text draws nothing and is not counted; a group of only such members is no group.", "Where the seed's slide now at that position drew a group, a slide drawing more groups leaves which group the task means unsettled, and the rule fails: a group the submission adds beside the one the task is about - of copies, or behind another shape - does not stand in for it. A group of the seed's edited is still that group, and a group made on a slide whose seed drew none is read as it is."]
+      }
+    },
+    {
+      "name": "ppt_shape_rotation",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "shape_name": {
+            "type": "string",
+            "description": "Visible text or non-visual name that uniquely identifies the object on the slide."
+          },
+          "expected_degrees": {
+            "type": "number",
+            "description": "How far the object must be turned clockwise, in degrees."
+          },
+          "expected_flip": {
+            "type": "string",
+            "enum": [
+              "none",
+              "horizontal",
+              "vertical",
+              "both"
+            ],
+            "description": "How the object must be mirrored: horizontal flips it left to right, vertical top to bottom."
+          }
+        },
+        "required": [
+          "slide",
+          "shape_name"
+        ],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "expected_degrees"
+            ]
+          },
+          {
+            "required": [
+              "expected_flip"
+            ]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "Selects the only object the slide draws - a shape, picture, line, group or graphic frame - named as follows: the one whose visible text is shape_name, else the one whose non-visual name is, else the one whose visible text or non-visual name contains it, a number in it never cut short (\"Box 1\" is not \"Box 10\"); the best of these has to be one object; the object has to be one PowerPoint can turn, so a graphic frame (a table, chart or SmartArt) fails. A placeholder's non-visual name is the one PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), never a name of its own: LibreOffice renames every placeholder \"PlaceHolder N\" when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name, and that is what it answers to.",
+        "assertion": "The turn the object is drawn at, its a:xfrm@rot in sixty-thousandths of a degree combined with those of the groups it is inside, is expected_degrees within a tenth of a degree around the circle, and its drawn mirroring is what expected_flip says, for each one stated.",
+        "edge_cases": ["A group stating no turn or mirroring of its own is turned and mirrored as every object it directly holds is: LibreOffice saves a turned group with an unturned a:xfrm and adds the group's turn to each member's own, a group mirrored one way turning its members the other way. When those members are turned or mirrored differently the group's turn cannot be told (a group turned 30 degrees holding members turned 10 and 0 is saved as an unturned group of members turned 40 and 30) and the rule fails either way; a group whose members are drawn turned or mirrored differently is no task, whatever it states, since a LibreOffice save cannot keep its turn. A member's own drawn turn reads alike before and after the save.", "Mirroring both ways is a half turn: an object turned d degrees and mirrored answers as well as one turned d + 180 degrees with both mirrorings toggled, so a shape mirrored both ways is turned 180 degrees and one turned 180 degrees is mirrored both ways.", "An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it.",
+          "A label that more objects on the slide stand for than on the seed's slide now at that position names none, and the rule fails both ways. Each object answering as closely as the seed's object did, by visible text or non-visual name as above, counts, and so does each object that is a seed object that answered, kept - of its kind and saying what it said (a letter swapped for a look-alike included; what it says is the text it draws, not a name, alternative text or anything an extension list holds), drawing its image (told by its decoded pixels, so the image saved again or with bytes appended is still it), or, saying nothing or nearly the same, drawn where it was (a straight line counted a point thick) - however it is now named, each object counting for the seed object it resembles most: an object the submission adds saying the label, however small, does not stand in for the one the task is about, nor does a copy drawn behind it under its name once the original is renamed. An object added with the label only inside a longer name, saying and placed otherwise, answers less closely and is never picked in its place.",
+          "rot, flipH and flipV default to none, so an object stating no turn is at 0 degrees and unmirrored.",
+          "-30 and 330 degrees are the same turn.",
+          "A group's transform is its p:grpSpPr/a:xfrm; a placeholder stating no transform is turned as its layout's placeholder is, else its master's.",
+          "A table's, chart's or SmartArt's graphic frame fails whatever its p:xfrm states, since PowerPoint and LibreOffice draw it upright and unmirrored and offer no rotation for it.",
+          "An object inside groups is turned by each of them too: each enclosing group's rot is added, and a group mirrored one way (flipH or flipV, not both) first reverses the direction of the turn inside it. The drawn flipH and flipV are the object's and every enclosing group's combined, two mirrorings the same way cancelling.",
+          "An object inside an mc:AlternateContent branch PowerPoint does not take is not on the slide."
+        ]
+      }
+    },
+    {
+      "name": "ppt_shapes_grouped",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "shape_names": {
+            "type": "array",
+            "description": "Visible texts or non-visual names, one for each object, at least two."
+          },
+          "expected_grouped": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether the objects must be grouped together; false asks that no group holds them all."
+          }
+        },
+        "required": [
+          "slide",
+          "shape_names"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves every shape_names entry to the object it names (a label naming the object the slide draws whose visible text is it, else whose non-visual name is, else whose text or name contains it, a number never cut short; the best of these has to be one object; a placeholder's name being the one PowerPoint gives its kind, such as \"Title 1\", never its own, which LibreOffice renames \"PlaceHolder N\" on saving, unless LibreOffice saves it as an ordinary object -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- which keeps its own name and answers to it); the objects must all differ.",
+        "assertion": "With expected_grouped true one p:grpSp holds every named object at some depth; with false no p:grpSp does.",
+        "edge_cases": ["An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it.",
+          "A label that more objects on the slide stand for than on the seed's slide now at that position names none, and the rule fails both ways. Each object answering as closely as the seed's object did, by visible text or non-visual name as above, counts, and so does each object that is a seed object that answered, kept - of its kind and saying what it said (a letter swapped for a look-alike included; what it says is the text it draws, not a name, alternative text or anything an extension list holds), drawing its image (told by its decoded pixels, so the image saved again or with bytes appended is still it), or, saying nothing or nearly the same, drawn where it was (a straight line counted a point thick) - however it is now named, each object counting for the seed object it resembles most: an object the submission adds saying the label, however small, does not stand in for the one the task is about, nor does a copy drawn behind it under its name once the original is renamed. An object added with the label only inside a longer name, saying and placed otherwise, answers less closely and is never picked in its place.",
+          "Objects of any kind group alike: shapes, pictures, lines, charts, tables and other groups.",
+          "A name matching no object or several fails both ways, and so does naming one object twice.",
+          "An object inside an mc:AlternateContent branch PowerPoint does not take is not on the slide."
+        ]
+      }
+    }
+  ]
+}

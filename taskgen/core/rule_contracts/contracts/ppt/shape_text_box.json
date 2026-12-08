@@ -1,0 +1,221 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_shape_text_columns",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the shape showing this text, compared with whitespace removed and letter case folded. Omit to ask about every shape on the slide."
+          },
+          "geometry": {
+            "type": "string",
+            "description": "Narrow the selection to text boxes drawn as this preset shape."
+          },
+          "expected_count": {
+            "type": "integer",
+            "description": "How many columns the text must be set in."
+          }
+        },
+        "required": [
+          "expected_count"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the text boxes showing the text, optionally narrowed by the preset they are drawn as, and reads a:bodyPr@numCol.",
+        "assertion": "Asking for one column, the default, holds only when every selected text box is set in one column; any other count holds when one selected text box is set in it.",
+        "edge_cases": [
+          "A text box stating no column count is set in one column.",
+          "A placeholder that states no value inherits it from the same placeholder on its layout, then on its master; the schema default applies only when none of them states one.",
+          "geometry is read the way ppt_shape_geometry reads it, ribbon names and a placeholder's inherited geometry included.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more text boxes on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which box the task means cannot be told, so the rule and its negation both fail. A box the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two boxes. Boxes are counted as the rule reads them; without the seed every box answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_wordart_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "expected_text": {
+            "type": "string",
+            "description": "The text the WordArt must show."
+          }
+        },
+        "required": [
+          "expected_text"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the text boxes of the addressed slides and the places each shows expected_text in, keeping the places drawn as WordArt: by a text warp or a three-dimensional text body, or with every run drawing the place painted with a gradient, an effect that shows, or an outline.",
+        "assertion": "One of them shows expected_text.",
+        "edge_cases": [
+          "Without slide, any slide answers, which is how a task about the closing page reads when the phrase is unique to it.",
+          "A gradient whose stops are all one colour draws solid text and is not WordArt.",
+          "LibreOffice saves its Fontwork with its text warp (a:prstTxWarp), the shape's fill and line as the letters' fill (a gradient included) and outline, and a text glow as a:glow; it drops a character shadow and has no gradient for ordinary characters, so from LibreOffice text becomes WordArt by Fontwork, the Outline font effect or a glow.",
+          "Run properties whose children break the CT_TextCharacterProperties order carry no WordArt effect.",
+          "An effect list holding only effects that draw nothing -- a glow, soft edge or blur of radius 0, a shadow or glow in a fully transparent colour, a shadow with no blur, distance, scaling or skew -- is not WordArt.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Run formatting makes WordArt only on the letters it draws: every run drawing some place expected_text is shown has to carry it, read from the run's own properties, then its paragraph's and its text box's list style's defaults, the nearest stating each deciding; an effect on an empty run, a run of spaces or the paragraph's end properties draws nothing, and a glow on one word does not make the phrase WordArt. A warp or a 3-D text body shapes all the text it holds.",
+          "Where the seed the task started from shows the text and the submission shows it in more text boxes on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which box the task means cannot be told, so the rule and its negation both fail. A box the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two boxes. Boxes are counted as the rule reads them; without the seed every box answers.",
+          "A three-dimensional text body is WordArt only when it shows: a camera turned away from the front, or an a:sp3d with a top bevel, a contour, or an extrusion under a turned camera; an empty a:sp3d under an orthographicFront camera draws the text as plain text does.",
+          "A gradient is WordArt only when its stops render colours told apart -- at least 12 apart on some channel 0-255, or 10 percent apart in opacity, theme colours rendered through the slide's theme and colour map -- so stops 1D4260 and 1D4261, or a theme accent beside the hex it renders, draw solid text.",
+          "An effect has to reach half a point to show: a glow, soft edge or blur a few EMUs wide, or a shadow offset and blurred by a few EMUs, draws the text as it would without it."
+        ]
+      }
+    },
+    {
+      "name": "ppt_wordart_font_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the runs rendering this text, compared with whitespace removed and letter case folded. Omit to ask about every run on the slide."
+          },
+          "expected_size_pt": {
+            "type": "number",
+            "description": "The size the WordArt must be set at, in points."
+          }
+        },
+        "required": [
+          "expected_size_pt"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the runs rendering the text where they are drawn as WordArt -- by a warp or a 3-D body of their text box, or each run drawing the place carrying WordArt formatting, as ppt_wordart_text reads it -- and reads the nearest size their properties state; without text, the runs of the text boxes drawn as WordArt.",
+        "assertion": "Every run drawing one place the text is shown has size expected_size_pt, within a twentieth of a point.",
+        "edge_cases": [
+          "Text set at that size in a plain text box does not answer, because the rule is about the WordArt.",
+          "Text nothing in its chain of properties sizes is 18 points.",
+          "A positive state has to hold for every run that draws one place the text is shown: the runs whose text overlaps that occurrence of the phrase, a run holding the phrase and more included, and not a run elsewhere that says a fragment of it. A negative or neutral state has to hold for every run anywhere the text is shown, a place drawing it with a letter swapped for a look-alike (a Cyrillic о for an o) included, since it shows the text all the same. Without text, all of a slide's runs are asked together.",
+          "A gradient whose stops are all one colour draws solid text and is not WordArt.",
+          "LibreOffice saves its Fontwork with its text warp (a:prstTxWarp), the shape's fill and line as the letters' fill (a gradient included) and outline, and a text glow as a:glow; it drops a character shadow and has no gradient for ordinary characters, so from LibreOffice text becomes WordArt by Fontwork, the Outline font effect or a glow.",
+          "Run properties whose children break the CT_TextCharacterProperties order carry no WordArt effect.",
+          "An effect list holding only effects that draw nothing -- a glow, soft edge or blur of radius 0, a shadow or glow in a fully transparent colour, a shadow with no blur, distance, scaling or skew -- is not WordArt.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers.",
+          "A three-dimensional text body is WordArt only when it shows: a camera turned away from the front, or an a:sp3d with a top bevel, a contour, or an extrusion under a turned camera; an empty a:sp3d under an orthographicFront camera draws the text as plain text does.",
+          "A gradient is WordArt only when its stops render colours told apart -- at least 12 apart on some channel 0-255, or 10 percent apart in opacity, theme colours rendered through the slide's theme and colour map -- so stops 1D4260 and 1D4261, or a theme accent beside the hex it renders, draw solid text.",
+          "An effect has to reach half a point to show: a glow, soft edge or blur a few EMUs wide, or a shadow offset and blurred by a few EMUs, draws the text as it would without it.",
+          "WordArt formatting on a run beside the text -- an outlined \" *\" after a plain phrase -- does not make the text WordArt."
+        ]
+      }
+    },
+    {
+      "name": "ppt_shape_text_anchor",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "text": {"type": "string", "description": "Select the paragraphs showing this text, compared with whitespace removed and letter case folded: at each place the text is shown, the consecutive paragraphs of one text box it runs through, since LibreOffice saves a line feed typed inside a run as a paragraph break. Omit to ask about every paragraph showing text on the slide, all of them together."},
+          "expected_anchor": {"type": "string", "enum": ["top", "center", "bottom"], "description": "Where the text sits down the box holding it."}
+        },
+        "required": ["expected_anchor"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the text boxes holding the selected paragraphs and reads the anchor their body properties state.",
+        "assertion": "Asking for top, the default, holds only when every box holding a selected paragraph holds its text at the top; center or bottom holds when the box of one place the text is shown does, and without text when every box showing text on one addressed slide does.",
+        "edge_cases": [
+          "A body stating no anchor holds its text at the top, which is what PowerPoint inserts a text box with.",
+          "This is the anchor of a text box; the same setting inside a table cell is asked with ppt_table_cell_anchor.",
+          "A placeholder that states no value inherits it from the same placeholder on its layout, then on its master; the schema default applies only when none of them states one.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_shape_text_inset",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "text": {"type": "string", "description": "Select the text boxes holding this text, compared with whitespace removed and letter case folded. Omit to ask about every text box on the slide."},
+          "side": {"type": "string", "enum": ["left", "top", "right", "bottom"], "description": "Which margin inside the text box is asked about."},
+          "expected_cm": {"type": "number", "description": "How wide that margin is, in centimetres."}
+        },
+        "required": ["side", "expected_cm"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the text boxes holding the text and reads the named inset of their body properties.",
+        "assertion": "One selected box has to be inset by expected_cm on that side, to within half a millimetre; asking for the side's default inset holds only when every selected box is inset by it.",
+        "edge_cases": [
+          "A side that the body and its placeholder chain leave unstated is inset by the schema default, which PowerPoint and LibreOffice draw: 0.254 cm (91440 EMU) left and right, 0.127 cm (45720 EMU) top and bottom.",
+          "The four insets are independent attributes, so a task that changed all four states four rules.",
+          "A placeholder that states no value inherits it from the same placeholder on its layout, then on its master; the schema default applies only when none of them states one.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more text boxes on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which box the task means cannot be told, so the rule and its negation both fail. A box the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two boxes. Boxes are counted as the rule reads them; without the seed every box answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_shape_text_autofit",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "text": {"type": "string", "description": "Select the text boxes holding this text, compared with whitespace removed and letter case folded. Omit to ask about every text box on the slide."},
+          "expected_autofit": {"type": "string", "enum": ["none", "shrink_text", "resize_shape"], "description": "What the box does when its text overflows."}
+        },
+        "required": ["expected_autofit"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the text boxes holding the text and reads the autofit child of their body properties, and for a placeholder that states none, of the same placeholder on its layout, then on its master.",
+        "assertion": "Asking for none, the default, holds only when no selected box fits its text; shrink_text or resize_shape holds when one selected box is laid out that way.",
+        "edge_cases": [
+          "A body that nothing in its chain gives an autofit child does not fit its text, which is \"none\", the schema's reading of a:bodyPr with no autofit child.",
+          "A placeholder whose own a:bodyPr states no autofit child and which inherits a:normAutofit or a:spAutoFit from its layout or master answers neither none, shrink_text nor resize_shape: PowerPoint fits its text as the layout or master says, while LibreOffice draws it unfitted and saves it with a:noAutofit. One inheriting a:noAutofit answers none.",
+          "\"shrink_text\" is a:normAutofit and \"resize_shape\" a:spAutoFit; the shrink percentages a:normAutofit carries are not read.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more text boxes on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which box the task means cannot be told, so the rule and its negation both fail. A box the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two boxes. Boxes are counted as the rule reads them; without the seed every box answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_shape_text_wrap",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "text": {"type": "string", "description": "Select the paragraphs holding this text, compared with whitespace removed and letter case folded. Omit to ask about every paragraph on the slide."},
+          "expected_wrap": {"type": "boolean", "description": "Whether the text wraps inside the shape.", "default": true}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the text boxes holding the text and reads the wrap their body properties state.",
+        "assertion": "One selected box has to wrap, or, negated, every selected box has to let its text run outside, so the rule and its negation are never both true.",
+        "edge_cases": [
+          "A body stating nothing wraps, which is what PowerPoint inserts a text box with; turning it off lets a long line run outside the shape.",
+          "How far the text sits from the box edge is asked with ppt_shape_text_inset.",
+          "A placeholder that states no value inherits it from the same placeholder on its layout, then on its master; the schema default applies only when none of them states one.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more text boxes on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which box the task means cannot be told, so the rule and its negation both fail. A box the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two boxes. Boxes are counted as the rule reads them; without the seed every box answers."
+        ]
+      }
+    }
+  ]
+}

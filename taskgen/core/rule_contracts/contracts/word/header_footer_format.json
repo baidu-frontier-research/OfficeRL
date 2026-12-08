@@ -1,0 +1,101 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_header_footer_font",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "part_kind": {"type": "string", "description": "Kind of package part to inspect.", "enum": ["header", "footer"]},
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "section_indexes": {"type": "array", "description": "One-based section indexes.", "items": {"type": "integer"}},
+          "text": {"type": "string", "description": "Body text selecting the section that contains a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "reference_types": {"type": "array", "description": "Effective part types to inspect.", "items": {"type": "string", "enum": ["first", "even", "default"]}},
+          "required_text": {"type": "string", "description": "Text required in the selected part."},
+          "font": {"type": "string", "description": "Expected typeface."},
+          "font_slot": {"type": "string", "enum": ["east_asia", "ascii", "hansi", "cs"], "description": "The OOXML font slot to ask about; a run is asked only when some character it shows is drawn from that slot. Omit to ask for the East Asian font of text showing East Asian characters, and for the face other text is shown in. east_asia asked of text with no East Asian character (a Latin-only label) asks about a setting nothing on the page shows, and fails."},
+          "size": {"type": "number", "description": "Expected font size in points."},
+          "color": {"type": "string", "description": "Expected text color."},
+          "bold": {"type": "boolean", "description": "Expected effective bold state."},
+          "italic": {"type": "boolean", "description": "Expected effective italic state."}
+        },
+        "required": ["part_kind"],
+        "additionalProperties": false,
+        "anyOf": [
+          {"required": ["font"]},
+          {"required": ["size"]},
+          {"required": ["color"]},
+          {"required": ["bold"]},
+          {"required": ["italic"]}
+        ]
+      },
+      "semantics": {
+        "selector": "Uses the shared effective-part selector; required_text locates the run or adjacent runs that visibly carry the text. Without required_text, the selection is all the visible text of the selected parts.",
+        "assertion": "Every run contributing to one required_text occurrence has every stated effective font, size, color, bold, and italic property, or, when required_text is omitted, every visible run of every selected part does (a header whose first character alone is 黑体 is not a 黑体 header, nor a footer whose page number alone is bold a bold footer); a part showing no text adds nothing, and with no visible text in any selected part the rule fails. bold or italic false is also a must-not: no run of any occurrence (any visible run when required_text is omitted) in any selected part may show it, so a plain first-page header does not pass while the other pages still show the text bold.",
+        "edge_cases": ["Properties resolve through direct formatting, character styles, paragraph styles, and document defaults.", "A missing requested font slot does not borrow another script slot.", "A color of auto, or text no source colours, is the automatic colour shown as black, 000000.", "color is the colour Word and LibreOffice both paint the run: Word paints a w:themeColor and LibreOffice the w:val beside it, so a run whose w:themeColor and w:val are different colours matches no color.", "Bold and italic style toggles follow OOXML inversion semantics.", "Field instructions do not select runs.", "A stated slot is asked only of runs showing a character drawn from it; with no slot stated, text showing East Asian characters is asked for its East Asian font (中文字体) and other text for every slot it is drawn from (Basic Latin is ascii, CJK ideographs, kana, Hangul, CJK punctuation and full-width forms are eastAsia, Hebrew/Arabic/Thai are cs, other letters hAnsi, and a punctuation mark or symbol shared between scripts (a curly quote, a dash) hAnsi, or eastAsia under w:hint eastAsia; such a shared character counts only in text with nothing else, so COACH’S NOTE is asked for its letters' font); a font in a slot none of the characters use shows nothing, and a selection with no such run fails.", "The characters are those of required_text itself, as Word draws each character in its own slot (Latin text inside a run that also shows Chinese is asked for its Latin font), or without required_text the whole visible text of each selected part.", "A slot no run property, style or w:docDefaults names shows the application default: Times New Roman for ascii, hAnsi and cs, 宋体 (SimSun) for eastAsia; a theme font applies only where a w:rFonts theme attribute refers to it.", "A field printing a result it stores none of, the PAGE field python-docx writes (fldChar begin, instrText, end), is drawn in the formatting of the run holding its instruction: without required_text that run counts among the visible runs for size, color, bold and italic; its font is not read, since the characters it prints are not known.", "With required_text, where the selected parts show it in more places than the seed's parts did, each part content counted once as the rule reads it (LibreOffice saves a copy of a header for every section and page type showing it; a copy the rule reads differently, such as an even-page footer repeating the line formatted as asked while the odd pages keep it as it was, counts on its own), a copy -- the phrase again in white 1 pt type, formatted as asked -- may answer for the visible line, so the rule fails both ways. A seed line made to stop saying the phrase while looking the same (a letter swapped for a look-alike, a 1 pt or white letter slipped inside it) still counts."]
+      }
+    },
+    {
+      "name": "word_header_footer_paragraph",
+      "libreoffice_unstorable_values": {"border_style": ["thick", "triple"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "part_kind": {"type": "string", "description": "Kind of package part to inspect.", "enum": ["header", "footer"]},
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "section_indexes": {"type": "array", "description": "One-based section indexes.", "items": {"type": "integer"}},
+          "text": {"type": "string", "description": "Body text selecting the section that contains a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "reference_types": {"type": "array", "description": "Effective part types to inspect.", "items": {"type": "string", "enum": ["first", "even", "default"]}},
+          "required_text": {"type": "string", "description": "Text required in the selected part."},
+          "alignment": {"type": "string", "description": "Expected effective paragraph justification.", "enum": ["left", "center", "right", "both", "start", "end", "distribute"]},
+          "bottom_border": {"type": "boolean", "description": "true: some selected paragraph draws an effective bottom border; false: none of them does."},
+          "border_side": {"type": "string", "description": "Effective paragraph-border side the border details are read from.", "enum": ["top", "bottom", "left", "right"], "default": "bottom"},
+          "border_size_points": {"type": "number", "description": "Expected effective border width in points."},
+          "border_style": {"type": "string", "description": "Expected effective OOXML border style; nil and none both mean no border is drawn.", "enum": ["nil", "none", "single", "thick", "double", "dotted", "dashed", "dotDash", "dotDotDash", "triple", "dashSmallGap"]},
+          "border_color": {"type": "string", "description": "Expected effective border color as hex; an automatic or unstated color is 000000. The colour is the one Word and LibreOffice both draw: a w:themeColor beside a w:color of another colour (Word draws the theme colour, LibreOffice the w:color) matches no colour under either border_comparison."},
+          "border_comparison": {"type": "string", "description": "Comparison for the border details.", "enum": ["equals", "not_equals"], "default": "equals"}
+        },
+        "required": ["part_kind"],
+        "additionalProperties": false,
+        "anyOf": [
+          {"required": ["alignment"]},
+          {"required": ["bottom_border"]},
+          {"required": ["border_size_points"]},
+          {"required": ["border_style"]},
+          {"required": ["border_color"]}
+        ]
+      },
+      "semantics": {
+        "selector": "Uses the shared effective-part selector and an optional visible required_text paragraph filter.",
+        "assertion": "Every stated alignment and border condition holds. A positive expectation holds when some selected part has a paragraph meeting it; a must-not direction (bottom_border false, or border_comparison not_equals) holds only when every selected part meets it, and within a part every paragraph a border is asked of: bottom_border false needs none of them to draw a bottom border, and border_comparison not_equals needs every one to differ in border_style and every one drawing border_side to differ in border_size_points and border_color, so one borderless or differing line or part cannot pass while another still draws the forbidden border. An alignment stated beside a must-not keeps its positive reading. Without required_text an alignment is the part's: every paragraph showing text in it has to have that alignment.",
+        "edge_cases": ["Alignment and every border detail are effective values: direct paragraph formatting, then the paragraph style chain (such as the 页眉 style) and the document defaults, each border side resolved on its own.", "A border side stated nil or none and an unstated side draw nothing: they compare as border_style none and fail border_size_points and border_color under equals. Under not_equals such a paragraph has no width or colour to differ and is passed over for them, but a part none of whose paragraphs draws the side fails border_size_points and border_color.", "bottom_border false or border_comparison not_equals fails if any one selected part breaks it.", "Under a must-not direction with required_text only the parts holding a paragraph with that text are read, and at least one selected part has to hold it: a part without the text has no such paragraph to keep or lose a border.", "Paragraphs are the part's own, table cells included: a text box's paragraphs and an mc:Fallback copy are not read. Without required_text, alignment is read from the paragraphs showing text, so an empty paragraph's alignment counts for nothing; borders are read from every paragraph, empty ones included.", "A paragraph holding a field that prints a result shows text, whether or not the result is stored: a footer paragraph holding only a PAGE field python-docx code wrote (an empty fldSimple, or fldChar begin/instrText/end) shows the page number and has its alignment read. A field is read by its instruction, not by the text it caches: one hidden with w:vanish so that neither Word nor LibreOffice prints it shows nothing, and a paragraph shown only by a field one of them prints and the other does not (a PAGE field hidden under \\* MERGEFORMAT) leaves the part's alignment unsettled, so no alignment holds without required_text.", "With required_text, where the selected parts show it in more places than the seed's parts did, each part content counted once as the rule reads it (a copy the rule reads differently, such as an even-page footer repeating the line laid out as asked while the odd pages keep it as it was, counts on its own), a copy -- the line again in white 1 pt type, laid out as asked -- may answer for the visible line, so the rule fails both ways. A seed line made to stop saying it while looking the same (a letter swapped for a look-alike, a 1 pt or white letter slipped inside it) still counts."]
+      }
+    },
+    {
+      "name": "word_header_drawing",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "part_kind": {"type": "string", "description": "Part kind; this rule accepts header.", "enum": ["header"]},
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "section_indexes": {"type": "array", "description": "One-based section indexes.", "items": {"type": "integer"}},
+          "text": {"type": "string", "description": "Body text selecting the section that contains a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "reference_types": {"type": "array", "description": "Effective header types to inspect.", "items": {"type": "string", "enum": ["first", "even", "default"]}},
+          "dimension": {"type": "string", "description": "Drawing extent dimension.", "enum": ["width", "height"]},
+          "expected_cm": {"type": "number", "description": "Expected extent in centimeters."},
+          "comparison": {"type": "string", "description": "Numeric extent comparison.", "enum": ["equals", "not_equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal"], "default": "equals"}
+        },
+        "required": ["part_kind", "dimension", "expected_cm"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the shared effective-header selector and scans the DrawingML drawings (w:drawing) drawn on the page in each selected part.",
+        "assertion": "At least one drawn drawing's size -- the size of what it paints -- satisfies comparison against expected_cm; under not_equals every drawn drawing in the selected parts has a readable size that differs from expected_cm.",
+        "edge_cases": ["OOXML extent values are nonnegative EMUs and are converted using 360000 EMUs per centimeter.", "A drawing's size is that of what it paints, not of its frame (wp:extent): a picture is as big as the share of its box its image fills, so a negative a:srcRect side (outcropping) adds blank margin that does not count, while a crop into the image still fills the box; an a:fillRect inset in a:stretch, which Word draws inside the box and LibreOffice stretches over all of it, leaves that axis unsettled, failing every comparison. A group or drawing canvas (wpg:wgp, wpc:wpc) is as big as the union of what its members paint, each placed through the a:xfrm of every group holding it (a:chOff/a:chExt mapped onto a:off/a:ext, a member's or group's rotation swept about its middle): a member painting nothing -- no fill or outline, hidden, wholly transparent, white on the white page, under 1 mm -- adds nothing, and a canvas whose background or outline paints is wholly painted. An outline paints around its whole box, and a shape's picture fill paints its image's share as a picture does.", "A watermark, in any encoding word_header_watermark reads -- VML, DrawingML WordArt behind the text, or a DrawingML picture behind the body text (the form LibreOffice saves Word's VML picture watermark in) -- is laid across the page rather than drawn in the header band, and is no header drawing.", "Equality and every bound use a 0.05 cm absolute tolerance: an extent within it of the bound meets an inclusive bound and not a strict one.", "not_equals fails when the selected parts hold no drawn drawing, or when the section selector resolves to no section.", "Only a drawing drawn on the page is read: one hidden (wp:docPr/@hidden), too small to see (under 1 mm both ways, or a picture or shape thinner than 0.25 pt; a line or connector by its length; a drawing painting only the letters of its text boxes -- WordArt, a text box with no fill or outline -- under 1 mm high, whatever a:prstTxWarp its body states, while a shape painting a fill or outline shows at 0.25 pt with the textNoShape warp Word writes in every shape), anchored wholly off the page, or painting nothing -- a shape with no visible fill, outline or text, or one painted white or nearly (every channel at least F0) on a white page, a picture whose image is wholly transparent or made so with a:alphaModFix 0 -- shows no size, and under not_equals only drawn drawings are asked to differ.", "Where the selected parts hold more drawings than the seed's parts did, each part content counted once as the rule reads it (LibreOffice saves a copy of a header for every section and page type showing it; a copy read differently, such as a first-page header whose drawing alone has the asked size, counts on its own), each object of a group or canvas counted on its own (a copy of the seed drawing grouped with it is a second drawing), and a seed drawing kept but hidden or emptied still counted when it draws the same image or says the same text, a drawing of the asked size added beside the unchanged original may answer for it, so the rule fails both ways. A task adding a drawing to a header that already holds one cannot be judged by this rule."]
+      }
+    }
+  ]
+}

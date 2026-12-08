@@ -1,0 +1,121 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_text_font",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text whose font is checked."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based visible-text occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the occurrence meant, so none is selected and the rule fails."},
+          "expected_font": {"type": "string", "description": "Expected effective font family."},
+          "font_kind": {"type": "string", "enum": ["east_asia", "ascii", "hansi", "cs"], "description": "The OOXML font slot to ask about; a run is asked only when some character it shows is drawn from that slot. Omit to ask for the East Asian font of text showing East Asian characters, and for the face other text is shown in."},
+          "font_comparison": {"type": "string", "enum": ["equals", "not_equals"], "default": "equals", "description": "Font-family comparison."}
+        },
+        "required": ["text", "expected_font"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the occurrence across visible body text; a phrase split across adjacent runs remains one occurrence.",
+        "assertion": "Every run carrying the selected phrase must satisfy font_comparison for the requested font slot.",
+        "edge_cases": ["Font inheritance follows direct run formatting, character style, paragraph style, and document defaults.", "A stated slot is asked only of runs showing a character drawn from it; with no slot stated, text showing East Asian characters is asked for its East Asian font (中文字体) and other text for every slot it is drawn from (Basic Latin is ascii, CJK ideographs, kana, Hangul, CJK punctuation and full-width forms are eastAsia, Hebrew/Arabic/Thai are cs, other letters hAnsi, and a punctuation mark or symbol shared between scripts (a curly quote, a dash) hAnsi, or eastAsia under w:hint eastAsia; such a shared character counts only in text with nothing else, so COACH’S NOTE is asked for its letters' font); a font in a slot none of the characters use shows nothing, and a selection with no such run fails.", "The characters are those of the selected phrase itself, as Word draws each character in its own slot: Latin text inside a run that also shows Chinese is asked for its Latin font, not for the East Asian font of the rest of the run.", "A slot no run property, style or w:docDefaults names shows the application default: Times New Roman for ascii, hAnsi and cs, 宋体 (SimSun) for eastAsia; a theme font applies only where a w:rFonts theme attribute refers to it."]
+      }
+    },
+    {
+      "name": "word_text_font_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text whose size is checked."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based visible-text occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the occurrence meant, so none is selected and the rule fails."},
+          "expected_size": {"type": "number", "description": "Expected font size in points."},
+          "size_comparison": {"type": "string", "enum": ["equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal", "not_equals"], "default": "equals", "description": "Numeric comparison within 0.05 point, which a bound admits as equality does: a size within it of the bound meets an inclusive bound and not a strict one."}
+        },
+        "required": ["text", "expected_size"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one visible occurrence, preserving phrases split across runs.",
+        "assertion": "Every contributing run size must satisfy size_comparison against expected_size.",
+        "edge_cases": ["A run with no resolvable size fails."]
+      }
+    },
+    {
+      "name": "word_text_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text whose foreground color is checked."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based visible-text occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the occurrence meant, so none is selected and the rule fails."},
+          "expected_color": {"type": "string", "description": "Expected RGB, theme token, or known color name."},
+          "color_comparison": {"type": "string", "enum": ["equals", "not_equals"], "default": "equals", "description": "Foreground-color comparison."}
+        },
+        "required": ["text", "expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects occurrence and resolves each contributing run through its style chain.",
+        "assertion": "Every run of the selected occurrence must satisfy color_comparison.",
+        "edge_cases": ["An unavailable occurrence does not pass either comparison.", "w:color auto, and text no source colours, is the automatic colour, which Word and LibreOffice show black on a light background and white on a dark one. The background is the page (white, or the w:background colour where w:displayBackgroundShape shows it), then the shading of the table cells the paragraph sits in, the paragraph's w:shd and the run's w:shd, each painted over the one before (a pctNN pattern as its colour mixed into the fill). Automatic text on a clearly light background equals 000000, on a clearly dark one FFFFFF; on a background between, where the two applications may draw the line apart, under a w:highlight (Word draws automatic text against the highlight, LibreOffice against the shading below it), or on a cell whose fill cannot be told, its colour cannot be told and it fails equals and not_equals alike.", "A w:color whose w:val is not the cache of the w:themeColor (with its tint or shade) stated beside it shows no one colour -- Word paints the theme colour, LibreOffice the w:val -- and fails equals and not_equals for every colour."]
+      }
+    },
+    {
+      "name": "word_text_format",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text whose formatting is checked."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based visible-text occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the occurrence meant, so none is selected and the rule fails."},
+          "format": {"type": "string", "enum": ["bold", "italic", "underline", "strikethrough", "all_caps"], "description": "Formatting property to inspect."},
+          "expected_state": {"type": "boolean", "default": true, "description": "Required effective property state."}
+        },
+        "required": ["text", "format"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one visible occurrence and all runs that carry it.",
+        "assertion": "Every contributing run's effective format state must equal expected_state.",
+        "edge_cases": ["Bold and italic honor OOXML toggle inheritance: a run's own w:b or w:i decides; otherwise a paragraph style and a character style that both turn it on cancel out.", "In a table, a table style turning bold or italic on (a bold header row) turns it on for text that no paragraph or character style states it for; where the document default turns it on or a paragraph or character style states it, Word, which by ECMA-376 inverts it once more for the table style, and LibreOffice, which keeps those styles' value, can show it differently, and the run fails expected_state true and false alike. A text box anchored in a cell holds a story of its own, which the table style does not reach."]
+      }
+    },
+    {
+      "name": "word_text_effect",
+      "libreoffice_unstorable_values": {"effect": ["glow", "reflection"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text whose effect is checked."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based visible-text occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the occurrence meant, so none is selected and the rule fails."},
+          "effect": {"type": "string", "enum": ["any", "glow", "shadow", "reflection", "outline", "fill"], "description": "Structural text-effect family."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether the effect family must be present."}
+        },
+        "required": ["text", "effect"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one visible text occurrence and resolves every contributing run through its formatting sources.",
+        "assertion": "Every contributing run's effect presence must equal expected_present.",
+        "edge_cases": ["Any means at least one known Word text-effect element; localized UI preset names and serialized XML fragments are not accepted.", "LibreOffice Writer has no glow or reflection on characters, so generation asks a text effect only of shadow, outline or fill."]
+      }
+    },
+    {
+      "name": "word_text_background_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text whose background is checked."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based visible-text occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the occurrence meant, so none is selected and the rule fails."},
+          "expected_color": {"type": "string", "description": "Expected background colour: a highlight name, a hex value, a theme token or a known colour name."},
+          "color_comparison": {"type": "string", "enum": ["equals", "not_equals"], "default": "equals", "description": "Background-color comparison."}
+        },
+        "required": ["text", "expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one visible occurrence and resolves character highlight, character shading, and paragraph shading.",
+        "assertion": "Every run of the occurrence must show a background satisfying color_comparison, the background being the topmost of its highlight, its character shading and the paragraph shading.",
+        "edge_cases": ["A phrase split across runs has to show the colour on every run; one highlighted run is not enough.", "A w:highlight value outside ST_HighlightColor, such as a hex, fails both equals and not_equals.", "A shading paints its fill under clear, its pattern colour under solid and both under the other patterns; an auto or unstated pattern colour is black under every pattern but clear. A w:fill or w:color that is not the cache of the w:themeFill or w:themeColor (with its tint or shade) stated beside it is painted as the theme colour by Word and as the plain value by LibreOffice, and fails both equals and not_equals."]
+      }
+    }
+  ]
+}

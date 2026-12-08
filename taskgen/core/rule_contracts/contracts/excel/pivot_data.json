@@ -1,0 +1,40 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_pivot_data_fields",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the pivot table."},
+          "expected_names": {"type": "array", "items": {"type": "string"}, "description": "Every value field of the pivot table, in order, each by its caption or its source field. A default caption such as \"Sum of 销售额\", \"平均值项:销售额\" or LibreOffice's \"Sum - 销售额\" names the field's function too."}
+        },
+        "required": ["sheet", "expected_names"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads dataField children in pivot tables related to sheet.",
+        "assertion": "One pivot table must have exactly as many value fields as expected_names, each position matching its name.",
+        "edge_cases": ["A partial list does not count.", "The definition is what LibreOffice lays the table out from when it opens the file, while Excel shows the output cells the last refresh stored in the worksheet until the pivot is refreshed, so unless the cache states refreshOnLoad, when Excel lays the table out anew too, the stored output inside location@ref has to show the field where the definition puts it: each value field's caption (dataField@name; a field stating none shows a default naming its source field) has to be the text of an output cell, the fields' first such cells following one another in their order -- left to right in the header row, or down the rows when the values sit on the row axis. Value fields added, renamed or reordered in the definition alone, as openpyxl writes them, therefore answer neither, and so does a pivot whose output was never written.", "A value field is named by its caption or by its source field. When the name contains a cache field's name (\"求和项:销售额\" contains 销售额), the value field has to summarise that field (dataField@fld): relabelling a sum of one column with another column's name does not count.", "A default caption also names the field's function -- \"平均值项:销售额\", \"Average of 销售额\" or \"Average - 销售额\" an average, \"求和项:销售额\", \"Sum of 销售额\", \"Sum - 销售额\" or \"求和 - 销售额\" a sum -- so the field's dataField@subtotal (a sum when it states none) has to compute that function; a sum relabelled with an average's caption, or an average relabelled \"Sum - 销售额\", does not count. A caption with no such prefix leaves the function free.", "The captions read are Excel's \"<Function> of <field>\" (Sum, Count, Average, Max, Min, Product, StdDev, StdDevp, Var, Varp) and \"<function>项:<field>\" (求和项, 计数项, 数值计数项, 平均值项, 最大值项, 最小值项, 乘积项, 标准偏差项, 总体标准偏差项, 方差项, 总体方差项), and LibreOffice's \"<Function> - <field>\" (Sum, Count, Average, Max, Min, Product, StDev, Var, Median; in Chinese 求和, 计数, 平均值, 最大值, 最小值, 乘积, 标准偏差, 方差, 中位数). Count, Count of and 计数项 name both count and countNums; LibreOffice's StDev names both stdDev and stdDevp, and its Var both var and varp. A Median has no dataField@subtotal: LibreOffice saves it without one, which Excel and LibreOffice read back as a sum, so a caption naming a median is never answered.", "A pivot table whose location@ref is not a range within A1:XFD1048576 shows nothing and is ignored.", "expected_names that is not a list of names answers nothing."]
+      }
+    },
+    {
+      "name": "excel_pivot_result_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the pivot table."},
+          "expected_text": {"type": "string", "description": "Stored value used as the comparison operand."},
+          "text_comparison": {"type": "string", "enum": ["equals", "not_equals", "contains", "not_contains"], "default": "equals", "description": "Explicit relation applied to the result text."}
+        },
+        "required": ["sheet", "expected_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the last cell in each selected pivot table's location range: the value the submission stores there, and the value the copy of it LibreOffice recalculated shows for the pivot table of the same name, which LibreOffice lays out anew from its source when it opens the file.",
+        "assertion": "At least one pivot table's last-cell value, read where both applications show the same one, must satisfy text_comparison against expected_text.",
+        "edge_cases": ["Workbook-wide text cannot satisfy the rule.", "A pivot table whose location@ref is not a range within A1:XFD1048576 shows nothing and is ignored.", "Excel shows the output cells the pivot's last refresh stored until it is refreshed, unless its cache states refreshOnLoad, while LibreOffice shows the pivot rebuilt. So when the stored last cell and the rebuilt one are one value (numbers within a relative 1e-9), or the cache refreshes on load, that value is compared; when the stored cell holds another value -- the definition edited (a sum made an average) with the output left as it was, or no output written at all -- the pivot answers neither text_comparison nor its negation. Without a recalculated copy the stored cell is read alone.", "LibreOffice does not store a pivot table's grand totals switched off: it writes neither rowGrandTotals nor colGrandTotals and lays the table out with both totals when it reopens the file, so generation asks this only of a pivot table showing both grand totals."]
+      }
+    }
+  ]
+}

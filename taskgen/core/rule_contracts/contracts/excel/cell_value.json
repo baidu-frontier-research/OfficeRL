@@ -1,0 +1,172 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_cell_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_texts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The text the cells hold: one entry for every address, in the order the addresses are named, or a single entry every address has to meet. Each entry offers alternative spellings separated by \"|\"."
+          },
+          "match": {
+            "type": "string",
+            "enum": ["equals", "contains", "not_equals", "not_contains"],
+            "description": "How the text is compared: whether the cell holds one of the stated values, whether one of them occurs somewhere in it, or, negated, that none of them does.",
+            "default": "equals"
+          }
+        },
+        "required": ["addresses", "expected_texts"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names. With sheet omitted, one worksheet satisfying the rule is enough, but a not_equals or not_contains match is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every cell has to stand in the stated relation to its own expectation, comparing the value the cell stores with whitespace removed and case ignored.",
+        "edge_cases": ["A rule naming no cell fails, because it then asserts nothing.", "A number is compared as the cell stores it rather than as its number format displays it, so a task about how a number is shown states excel_cell_number_format for the format and excel_cell_number for the value.", "A logical value, stored as 1 or 0, reads as the TRUE or FALSE the cell shows; a cell storing the number 1 reads as 1.", "A cell that is not in the worksheet holds no text, which is why a task asking for a cell to be cleared states a negated relation rather than an empty value.", "Any number of expectations other than one or one per address states nothing, so a rule whose two lists have drifted apart fails.", "A \"contains\" expectation matches a whole-token fragment: it may cross whitespace but may not end inside a longer ASCII word, number or cell address, so \"A1\" is not in \"A10\" and \"80\" is not in \"800\". A generated fragment should be a whole word, number or reference."]
+      }
+    },
+    {
+      "name": "excel_cell_number",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_numbers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The numbers the cells hold: one entry for every address, in the order the addresses are named, or a single entry every address has to meet. Each entry offers alternative spellings of the same number separated by \"|\"."
+          },
+          "precision": {
+            "type": "integer",
+            "description": "How many decimal places the two numbers are rounded to before they are compared, which is how many a task asks the answer to be given to."
+          }
+        },
+        "required": ["addresses", "expected_numbers", "precision"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names.",
+        "assertion": "Both the stored value and the stated one are rounded to precision decimal places, rounding a half away from zero, and then have to agree exactly.",
+        "edge_cases": ["A rule naming no cell fails, because it then asserts nothing.", "A number stored as text, a logical value or an error holds no number and satisfies nothing, even when it reads as one.", "A thousands separator in a stated number is dropped before it is read.", "A precision above 15 states no precision, because that is further than a stored value carries."]
+      }
+    },
+    {
+      "name": "excel_cell_date",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_dates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The dates the cells hold, written the way date_format writes them: one entry for every address, in the order the addresses are named, or a single entry every address has to meet. Each entry offers alternatives separated by \"|\"."
+          },
+          "date_format": {
+            "type": "string",
+            "description": "The format the stored date is rendered with before it is compared, read the way Excel reads a date format, such as \"yyyy-mm-dd\" or \"yyyy年m月d日\". Letters are read in any casing; m is the month, except right after an hour or right before a second, where it is the minute (hh:mm, mm:ss). It is what decides which parts of the date are compared."
+          }
+        },
+        "required": ["addresses", "expected_dates", "date_format"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names.",
+        "assertion": "The number of days each cell stores is turned back into a date, counting from 1899-12-30 or, in a workbook whose workbookPr sets date1904, from 1904-01-01, rendered with date_format, and the result has to equal one of the dates stated for that cell.",
+        "edge_cases": ["A rule naming no cell fails, because it then asserts nothing.", "A rule stating no format states nothing, because the format is what decides which parts of the date are compared.", "A cell holding text rather than a number holds no date, even text spelling a date serial such as \"45306\", and neither does a logical value or an error.", "Only the numeric date and time fields, the half-day marker and quoted or escaped literals are rendered, so a format naming a month or a weekday by name (mmm, ddd) compares nothing.", "y and yy show two year digits and yyy or yyyy four; hours count to 24 unless the format prints AM/PM, A/P or 上午/下午.", "Only the first section of the format is read, the one a positive number and so every date is shown with: yyyy/m/d;@ reads as yyyy/m/d.", "A colour, and a locale block keeping Arabic numerals and the Gregorian calendar ([$-804], [$-409], [$-zh-CN]), add nothing to the text; a currency symbol inside a locale block prints as itself.", "[DBNum1], or the [$-1E000804] LibreOffice writes for it, writes the date in Chinese numerals, the year digit by digit and every other field counted and unpadded: [DBNum1][$-804]yyyy\"年\"m\"月\"d\"日\" renders 二〇二四年一月十五日.", "Any other bracketed part leaves the format unreadable, so it compares nothing: [DBNum2] and [DBNum3], whose numerals spell a count more than one way (拾伍 or 壹拾伍), another calendar, a condition, an elapsed count, and the computer's own long date or time ([$-F800], [$-F400], [$-x-sysdate])."]
+      }
+    },
+    {
+      "name": "excel_cell_not_empty",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_not_empty": {
+            "type": "boolean",
+            "description": "Whether the cells hold a value. Clear it to ask for them to be empty instead.",
+            "default": true
+          }
+        },
+        "required": ["addresses"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names. With sheet omitted, one worksheet satisfying the rule is enough, but expected_not_empty cleared is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every cell has to hold text, or, with expected_not_empty cleared, hold none.",
+        "edge_cases": ["A rule naming no cell fails, because it then asserts nothing.", "This is the rule for a task that asks for cells to be filled in or cleared without saying what they should hold; a task that says what they should hold states excel_cell_text.", "A cell that is not in the worksheet holds no value."]
+      }
+    },
+    {
+      "name": "excel_cell_text_exact",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\"."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_texts": {
+            "type": "array",
+            "description": "The exact texts the cells hold, as strings: one entry for every address, in the order the addresses are named, or a single entry every address has to hold. Each entry is taken as written, with its case, its spaces and its line breaks (\"\\n\"), and offers no alternatives."
+          }
+        },
+        "required": ["sheet", "addresses", "expected_texts"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names. A cell's text is its shared string (c@t=\"s\"), its inline string (c@t=\"inlineStr\") or its formula's text result (c@t=\"str\"); a string made of rich-text runs is their t texts one after another.",
+        "assertion": "On one selected worksheet every cell's text has to equal its expectation exactly: letter case, leading, trailing and repeated spaces, and line breaks all count.",
+        "edge_cases": [
+          "This is the rule for TRIM applied in place, a change of case, and a line break typed with Alt+Enter; excel_cell_text removes whitespace and folds case, so it cannot tell those apart.",
+          "The phonetic guide (rPh) stored beside East Asian text is not part of the text.",
+          "SpreadsheetML escapes such as _x000D_ are decoded, _x005F_ escaping a literal underscore, and a carriage return before a line feed is dropped, since it draws no second break.",
+          "A number, a logical value, an error or a missing cell holds no text and fails.",
+          "A rule stating no sheet fails: read on every worksheet, a new worksheet holding the texts would answer for the one the task edits.",
+          "An empty expectation, or any number of expectations other than one or one per address, states nothing and fails.",
+          "The value a formula shows is its cached result, so the rule is judged on a copy LibreOffice has recalculated."
+        ]
+      }
+    }
+  ]
+}

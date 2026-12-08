@@ -1,0 +1,269 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_page_margin",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "text": {"type": "string", "description": "Text selecting the section containing a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "side": {"type": "string", "description": "Page-margin attribute to inspect.", "enum": ["top", "bottom", "left", "right", "header", "footer", "gutter"]},
+          "expected": {"type": "number", "description": "Expected margin length."},
+          "unit": {"type": "string", "description": "Unit used by expected.", "enum": ["centimeters", "points", "twips"]},
+          "comparison": {"type": "string", "description": "Numeric comparison against expected.", "enum": ["equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal", "not_equals"], "default": "equals"}
+        },
+        "required": ["side", "expected", "unit"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "section_index or text/occurrence selects a section; with neither, every section is searched.",
+        "assertion": "The requested pgMar value is converted from twips to unit and compared with expected. Every comparison but not_equals holds when some selected section meets it; not_equals has to hold in every selected section. On a section whose pages carry a header (footer) part, stated or inherited, the top (bottom) margin is read both as w:top (w:bottom) and as w:header (w:footer), and either reading meets a comparison; not_equals has to hold for both.",
+        "edge_cases": ["Missing margin attributes and unresolved selectors fail, under not_equals as well.", "The margin is compared within 1 twip, 0.05 pt or 0.05 cm by unit, and a bound admits that tolerance as equality does: a margin set to exactly 2.5 cm, stored as 1417 twips (2.499 cm), is at least 2.5 cm and not more than it.", "With no selector, not_equals fails while any section still has the stated margin: one changed section does not change the pages the others lay out.", "Word's top margin is where the body starts (w:top); LibreOffice's Top margin on a page with a header is the header's distance from the edge, the body starting below the header, so its Top 2.5 cm with a header saves w:header 1417 and w:top 2002, and it shows any file's w:header as its Top margin. Both are the margin a user sets and sees, so either is accepted where a header (footer) exists; without one only w:top (w:bottom) is read.", "LibreOffice has no header (footer) distance on a page without a header (footer) and saves w:header (w:footer) as 0 there, so generation asks side header (footer) only of a section whose pages carry a header (footer), stated or inherited."]
+      }
+    },
+    {
+      "name": "word_mirror_margins",
+      "params_schema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false},
+      "semantics": {
+        "selector": "Reads word/settings.xml.",
+        "assertion": "A mirrorMargins element is present and not switched off.",
+        "edge_cases": ["Two-pages-per-sheet is not treated as mirror margins.", "mirrorMargins with w:val 0 or false is off."]
+      }
+    },
+    {
+      "name": "word_section_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {"expected_count": {"type": "integer", "description": "Expected number of document sections."}},
+        "required": ["expected_count"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Partitions body blocks at paragraph and final-body sectPr elements.",
+        "assertion": "The detected section count equals expected_count.",
+        "edge_cases": ["This is a section count, not a rendered page count.", "LibreOffice puts an index (an INDEX field) running in two or more columns in a section of its own, adding section breaks at every save, and drops a continuous section break that falls where the page already breaks (a page break, or page break before, at the boundary) or saves it as a new-page break when the two sections are set up differently, so a document holding an INDEX field, or a continuous section break at a page break, has another section count once LibreOffice saves it: generation must not ask for a count on such a document. A table of contents, and a continuous section break anywhere else, keep their sections."]
+      }
+    },
+    {
+      "name": "word_section_orientation",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "text": {"type": "string", "description": "Text selecting the section containing a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "expected_orientation": {"type": "string", "description": "Expected page orientation.", "enum": ["portrait", "landscape"]}
+        },
+        "required": ["expected_orientation"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the shared section selector.",
+        "assertion": "The page is landscape when pgSz w is greater than h, and portrait otherwise; w:orient is not read.",
+        "edge_cases": ["Missing or equal dimensions are portrait. w:orient is ignored, because Word and LibreOffice lay the page out by its size alone."]
+      }
+    },
+    {
+      "name": "word_section_start",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "text": {"type": "string", "description": "Text selecting the section containing a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "expected_type": {"type": "string", "description": "Expected OOXML section-start token.", "enum": ["continuous", "nextPage"]}
+        },
+        "required": ["expected_type"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the shared section selector.",
+        "assertion": "The direct sectPr type equals expected_type; an unstated type is nextPage.",
+        "edge_cases": ["This checks section starts, not explicit run page breaks.", "The first section has nothing before it to break from; no expected_type ever matches it. Generation must target a later section, where the break type is set on that section's own w:sectPr/w:type."]
+      }
+    },
+    {
+      "name": "word_section_columns",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "text": {"type": "string", "description": "Text selecting the section containing a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "expected_present": {"type": "boolean", "description": "Whether the section is set in more than one column."},
+          "expected_count": {"type": "integer", "description": "Expected effective column count."},
+          "separator": {"type": "boolean", "description": "Expected separator-line state."},
+          "equal_width": {"type": "boolean", "description": "Expected equal-width state: w:cols/@w:equalWidth where stated, else equal unless w:col children give the columns their own widths."},
+          "spacing": {"type": "number", "description": "Expected inter-column spacing: w:cols/@w:space for equal columns, every gap w:col/@w:space states after each but the last column for unequal ones."},
+          "spacing_unit": {"type": "string", "description": "Unit used by spacing.", "enum": ["centimeters", "points", "twips"]},
+          "column_index": {"type": "integer", "description": "One-based column whose width is checked.", "default": 1},
+          "column_width": {"type": "number", "description": "Expected width of the selected column."},
+          "column_width_unit": {"type": "string", "description": "Unit used by column_width.", "enum": ["centimeters", "points", "twips", "characters"]}
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [
+          {"required": ["expected_present"]},
+          {"required": ["expected_count"]},
+          {"required": ["separator"]},
+          {"required": ["equal_width"]},
+          {"required": ["spacing", "spacing_unit"]},
+          {"required": ["column_width", "column_width_unit"]}
+        ]
+      },
+      "semantics": {
+        "selector": "Uses the shared section selector and direct sectPr cols.",
+        "assertion": "expected_present is a cross-section existence check: whether any selected section is set in more than one column, so its negation requires that none of the selected sections is in columns. Each other stated expectation holds when some selected section meets it. Equal-width column widths derive from the page width less the left and right margins, the binding gutter (w:pgMar/@w:gutter, unless w:gutterAtTop moves it off the width) and the spacing between the columns, divided across the columns; the explicit w:col/@w:w widths of unequal columns are read as written, and ignored when the columns are equal.",
+        "edge_cases": ["Count defaults to one; character widths accept the 210- and 220-twip encodings emitted by supported suites.", "Columns are equal when w:equalWidth says so; with it unstated they are unequal when w:cols has w:col children, which LibreOffice lays out at their own widths and beside which Word writes w:equalWidth=0.", "Unequal columns are spaced by each w:col/@w:space (none when a w:col states none) and w:cols/@w:space is not laid out, so spacing needs every gap between columns to match.", "A w:cols without w:space spaces its columns 720 twips (1.27 cm) apart, the schema default Word and LibreOffice lay out; spacing and the equal-width geometry both read that default. A section with no w:cols, or with a single column, has no column spacing to compare, so spacing fails on it.", "spacing stated without spacing_unit, or column_width without column_width_unit, cannot be read and fails.","Word writes w:cols in every section, so expected_present reads the column count (w:num, else the w:col children), not whether the element exists: a single-column w:cols is not present.", "expected_present false fails if any selected section is in columns, so a missing or single-column section cannot make it pass alone.", "The binding gutter is subtracted from the equal-width geometry unless w:gutterAtTop sends it to the top of the page."]
+      }
+    },
+    {
+      "name": "word_page_grid_lines",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "text": {"type": "string", "description": "Text selecting the section containing a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "expected_lines": {"type": "number", "description": "Expected geometry-derived line count."},
+          "rounding": {"type": "string", "description": "Explicit rounding applied before comparison.", "enum": ["nearest", "one_decimal", "floor"]},
+          "grid_type": {"type": "string", "description": "Optional required OOXML docGrid type."}
+        },
+        "required": ["expected_lines", "rounding"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the shared section selector and direct pgSz, pgMar, and docGrid.",
+        "assertion": "The geometry-derived count is rounded as requested and equals expected_lines.",
+        "edge_cases": ["Missing geometry or a nonpositive line pitch fails.", "The grid takes effect only under docGrid type lines, linesAndChars or snapToChars; a linePitch without one of them does nothing and fails."]
+      }
+    },
+    {
+      "name": "word_page_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "text": {"type": "string", "description": "Text selecting the section containing a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "width": {"type": "number", "description": "Expected page width."},
+          "height": {"type": "number", "description": "Expected page height."},
+          "acceptable_widths": {"type": "array", "description": "Alternative acceptable page widths.", "items": {"type": "number"}},
+          "acceptable_heights": {"type": "array", "description": "Alternative acceptable page heights.", "items": {"type": "number"}},
+          "unit": {"type": "string", "description": "Unit used by scalar and alternative dimensions.", "enum": ["centimeters", "points", "twips"], "default": "centimeters"},
+          "acceptable_sizes_cm": {
+            "type": "array",
+            "description": "Alternative acceptable width-height pairs in centimeters.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "width_cm": {"type": "number"},
+                "height_cm": {"type": "number"}
+              },
+              "required": ["width_cm", "height_cm"],
+              "additionalProperties": false
+            }
+          },
+          "comparison": {"type": "string", "description": "Numeric comparison applied to dimensions.", "enum": ["equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal", "not_equals"], "default": "equals"}
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [
+          {"required": ["width"]},
+          {"required": ["height"]},
+          {"required": ["acceptable_widths"]},
+          {"required": ["acceptable_heights"]},
+          {"required": ["acceptable_sizes_cm"]}
+        ]
+      },
+      "semantics": {
+        "selector": "Uses the shared section selector and direct pgSz.",
+        "assertion": "Every stated scalar or alternative dimension, or one complete acceptable centimeter pair, matches through comparison, in some selected section. Under not_equals the page does not have the stated width-by-height size (some stated scalar dimension differs, so 21 x 25 cm is not 21 x 29.7 cm), the page matches none of acceptable_widths, acceptable_heights or acceptable_sizes_cm, and this holds in every selected section.",
+        "edge_cases": ["Width and height expectations apply to the same section.", "A missing pgSz dimension and an unresolved selector fail, under not_equals as well.", "A dimension is compared within the unit's tolerance, which a bound admits as equality does: a dimension within it of the bound meets an inclusive bound and not a strict one."]
+      }
+    },
+    {
+      "name": "word_page_vertical_alignment",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "text": {"type": "string", "description": "Text selecting the section containing a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "expected_alignment": {"type": "string", "description": "Expected vertical page alignment.", "enum": ["top", "center", "bottom", "both"]}
+        },
+        "required": ["expected_alignment"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the shared section selector and direct vAlign.",
+        "assertion": "The normalized vAlign value equals expected_alignment; unstated alignment is top.",
+        "edge_cases": ["both represents vertically justified content."]
+      }
+    },
+    {
+      "name": "word_chars_per_line",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "text": {"type": "string", "description": "Text selecting the section containing a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "expected_characters": {"type": "integer", "description": "Expected number of grid characters per line."}
+        },
+        "required": ["expected_characters"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the Normal style font size and selected sectPr pgSz, pgMar, and docGrid charSpace.",
+        "assertion": "The Normal font pitch plus charSpace/4096 is the grid pitch; the whole characters that fit, the usable width divided by that pitch rounded down, equal expected_characters. A quotient within 0.05 of the next whole number counts as that number, since the charSpace Word stores for N characters per line can leave a hair less than N pitches. The usable width is the page width less the left and right margins and the binding gutter (w:pgMar/@w:gutter), unless w:gutterAtTop sends the gutter to the top of the page and leaves the width whole.",
+        "edge_cases": ["A section with docGrid type lines, the default type, or no docGrid counts at the Normal font size (charSpace 0), as does a character grid with charSpace omitted or 0. Generation must not ask for the count the seed's section already has, since the unedited seed then passes.", "A nonzero binding gutter narrows the usable width unless w:gutterAtTop is set.", "A Normal style and document defaults stating no w:sz leave the schema default 10 pt that Word and LibreOffice show.", "charSpace is a signed 32-bit number. LibreOffice writes a negative value as its unsigned 32-bit pattern (4294966680 for -616) and on reload drops the character grid rather than reading the negative spacing, so a value outside the signed range is unreadable and the section fails. A count above the one the Normal font size fits needs a negative charSpace, so LibreOffice cannot store it: generation must ask only for counts at most the Normal-size count."]
+      }
+    },
+    {
+      "name": "word_text_direction",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "text": {"type": "string", "description": "Text selecting the section containing a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "expected_direction": {"type": "string", "description": "Expected normalized text direction.", "enum": ["horizontal", "vertical"]}
+        },
+        "required": ["expected_direction"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the shared section selector and reads that section's own sectPr textDirection; a missing one reads as horizontal.",
+        "assertion": "The section's direction equals expected_direction.",
+        "edge_cases": ["Headers, footers, and unrelated package parts do not satisfy a body-section rule.", "Table cells and text boxes are not read: their direction is not the section's. A task asking for a callout, text box, shape or table cell to read vertically is not about the section and is not this rule's (a table cell's is word_table_cell_text_direction's).", "ISO/IEC 29500 also spells w:textDirection by where the lines go, and LibreOffice reads those values as the ones they stand for: tb and tbV are horizontal (lrTb, lrTbV), rl, rlV, lr and lrV vertical (tbRl, tbRlV, btLr, tbLrV)."]
+      }
+    },
+    {
+      "name": "word_section_title_page",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "expected_present": {"type": "boolean", "description": "true asserts the box is ticked in a selected section, false that it is ticked in none of them; every section is selected when section_index is omitted.", "default": true}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "section_index selects one section, or every section when it is omitted.",
+        "assertion": "expected_present=true needs w:titlePg on and the first page to show a different header or footer from the other pages: the effective first-page part (explicit or inherited) shows different content from the effective default part -- different visible text, field instructions, or pictures, shapes, text boxes, watermarks or embedded objects, a field's own cached result excluded. expected_present=false needs titlePg off or absent.",
+        "edge_cases": [
+          "A box ticked in a section with no header or footer to vary changes no page and does not satisfy expected_present=true.",
+          "A first-page part that shows the same content as the default part changes no page, even when it is a distinct part: ticking 'different first page' in Writer copies the body header into the first-page part, which looks the same on every page and is no title page.",
+          "A field counts as content with or without a cached result: a footer holding only a PAGE field (fldChar begin/instrText/end, or an empty fldSimple, as python-docx code writes it) still prints the page number.",
+          "A later section with titlePg and no first-page part of its own heads its first page differently in the two applications: Word inherits the nearest earlier first-page part or shows none, LibreOffice shows what the previous section shows there. Where the two land on parts showing different content, expected_present=true holds only when the first page differs in both readings, so a box ticked with no first-page part of its own after a section with a plain header fails both directions.",
+          "A section stating nothing shares its header with the rest of the document, which satisfies the negated rule.",
+          "The odd-and-even-pages box is a document setting rather than a section property and is not read here."
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_data_bar_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "applies_to": {
+            "type": "string",
+            "description": "The cells the conditional format has to paint, as an A1 range or a column letter. Every named cell has to be painted by the format's range, so a format over F3 does not paint F3:F32; a bare column letter asks for a format range lying inside that column. Omit to ask about the conditional formats of the whole worksheet."
+          },
+          "expected_colors": {
+            "type": "string",
+            "description": "The colours asked for, as six or eight hexadecimal digits, offering alternatives separated by \"|\"."
+          }
+        },
+        "required": ["expected_colors"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the colour every data bar of each worksheet sheet names is drawn in, keeping the conditional formats that paint applies_to.",
+        "assertion": "One drawn data bar's colour has to be one of the expected colours.",
+        "edge_cases": [
+          "A colour recorded as a theme index is resolved through the workbook theme with its tint applied.",
+          "Whether the bar fades along its length is excel_data_bar_gradient.",
+          "A cell shows one data bar, in Excel and LibreOffice alike: of the rules of that kind reaching it, the first in the order they paint. A selected data bar is untold, and answers nothing, when another data bar rule reaching the cells applies_to names (its own cells when applies_to is omitted) paints before it -- a lower priority number, or the same priority in a conditionalFormatting block the file writes earlier, which LibreOffice paints first and numbers apart when it saves -- or when another rule of its block reaching its cells states its priority, which leaves the order unsettled (LibreOffice keeps one rule of each priority in a block and drops the other). A colour scale, an icon set and a cell rule's format are drawn beside it and do not hide it; a 2006 rule and its Excel 2010 extension twin are one rule.",
+          "Theme indexes 0-3 are lt1, dk1, lt2 and dk2, @indexed resolves through the workbook's palette or the legacy one, and a resolved colour matches within 2 units per channel."
+        ]
+      }
+    },
+    {
+      "name": "excel_data_bar_gradient",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "applies_to": {
+            "type": "string",
+            "description": "The cells the conditional format has to paint, as an A1 range or a column letter. Every named cell has to be painted by the format's range, so a format over F3 does not paint F3:F32; a bare column letter asks for a format range lying inside that column. Omit to ask about the conditional formats of the whole worksheet."
+          },
+          "expected_gradient": {
+            "type": "boolean",
+            "description": "Whether the bar fades out along its length instead of being filled solid.",
+            "default": true
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every data bar of each worksheet sheet names, keeping the conditional formats that paint applies_to, and the x14:dataBar extension twin each one names.",
+        "assertion": "With expected_gradient true one drawn data bar has to fade; with expected_gradient false every selected data bar, and at least one is selected, has to be drawn and filled solid. Whether a bar fades is read from its x14:dataBar@gradient, default true; a 2006 bar without an extension twin always fades.",
+        "edge_cases": [
+          "A data bar that says nothing fades, which is what Excel draws by default, so expected_gradient=true is already met by any bar; a task asking for a solid bar asks for gradient=\"0\" on the extension.",
+          "A worksheet with no data bar answers neither expectation.",
+          "A solid bar is asked of every selected bar: a second bar left fading still shows the fade. A cell shows one data bar, in Excel and LibreOffice alike: of the rules of that kind reaching it, the first in the order they paint. A selected data bar is untold, and answers nothing, when another data bar rule reaching the cells applies_to names (its own cells when applies_to is omitted) paints before it -- a lower priority number, or the same priority in a conditionalFormatting block the file writes earlier, which LibreOffice paints first and numbers apart when it saves -- or when another rule of its block reaching its cells states its priority, which leaves the order unsettled (LibreOffice keeps one rule of each priority in a block and drops the other). A colour scale, an icon set and a cell rule's format are drawn beside it and do not hide it; a 2006 rule and its Excel 2010 extension twin are one rule. An untold bar answers neither expectation, and expected_gradient false fails on a selection holding one.",
+          "A gradient attribute written on the 2006 dataBar is outside its schema and is not read."
+        ]
+      }
+    },
+    {
+      "name": "excel_data_bar_shows_value",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "applies_to": {
+            "type": "string",
+            "description": "The cells the conditional format has to paint, as an A1 range or a column letter. Every named cell has to be painted by the format's range, so a format over F3 does not paint F3:F32; a bare column letter asks for a format range lying inside that column. Omit to ask about the conditional formats of the whole worksheet."
+          },
+          "expected_shown": {
+            "type": "boolean",
+            "description": "Whether the cell's own number stays visible next to the bar.",
+            "default": true
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every data bar of each worksheet sheet names, keeping the conditional formats that paint applies_to.",
+        "assertion": "With expected_shown true one drawn data bar has to show the cell's number; with expected_shown false every selected data bar, and at least one is selected, has to be drawn and hide it; whether a bar shows the number is read from the 2006 dataBar@showValue only.",
+        "edge_cases": [
+          "A data bar that says nothing shows the number, which is what Excel draws by default, so expected_shown=true is already met by any bar; a task asking for the number hidden asks for showValue=\"0\".",
+          "A worksheet with no data bar answers neither expectation.",
+          "The number hidden is asked of every selected bar: a second bar left showing it still shows it. An extension bar without a 2006 one shows the number. A cell shows one data bar, in Excel and LibreOffice alike: of the rules of that kind reaching it, the first in the order they paint. A selected data bar is untold, and answers nothing, when another data bar rule reaching the cells applies_to names (its own cells when applies_to is omitted) paints before it -- a lower priority number, or the same priority in a conditionalFormatting block the file writes earlier, which LibreOffice paints first and numbers apart when it saves -- or when another rule of its block reaching its cells states its priority, which leaves the order unsettled (LibreOffice keeps one rule of each priority in a block and drops the other). A colour scale, an icon set and a cell rule's format are drawn beside it and do not hide it; a 2006 rule and its Excel 2010 extension twin are one rule. An untold bar answers neither expectation, and expected_shown false fails on a selection holding one."
+        ]
+      }
+    }
+  ]
+}

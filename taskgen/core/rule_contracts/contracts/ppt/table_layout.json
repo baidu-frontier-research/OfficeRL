@@ -1,0 +1,147 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_table_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "expected_width_cm": {
+            "type": "number",
+            "description": "How wide the table must be drawn, in centimetres."
+          },
+          "expected_height_cm": {
+            "type": "number",
+            "description": "How tall the table must be drawn, in centimetres."
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "expected_width_cm"
+            ]
+          },
+          {
+            "required": [
+              "expected_height_cm"
+            ]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "Reads each table drawn on the addressed slides: its width is the sum of a:gridCol@w; its height is the one its rows are laid out at: the sum of a:tr@h when no row's text certainly outgrows its stated height, and otherwise the p:graphicFrame's a:ext@cy when that lies between the least and the most the rows can be laid out at.",
+        "assertion": "One table matches every dimension stated, within a twentieth of a centimetre.",
+        "edge_cases": [
+          "a:ext is EMUs, 360000 to the centimetre, so a size typed in centimetres reads back a little short.",
+          "Stating neither dimension asserts nothing and so never passes.",
+          "A row height is a minimum: text too tall for a row grows it when the slide is laid out, and LibreOffice keeps the stated a:tr@h while writing the grown table's height into the frame's a:ext@cy, so that height is what the table is drawn at.",
+          "Each row can be laid out no lower than its a:tr@h and than the least its text needs, and no higher than the most its text needs: the cell margins (a:tcPr marT/marB, 0.127 cm each by default) plus its paragraphs' lines, from 1.0 to 1.6 times their font size each, scaled by a:lnSpc, with as many lines as the text wraps onto in the width inside a:tcPr marL/marR; the most also counts a:spcBef/a:spcAft.",
+          "A frame height stated where the text may fit its rows, or outside those bounds, was resized alone (python-pptx's graphic_frame.height) and is not read, even one the text could have grown the rows to: the table is drawn at its rows' stated heights, and when its text certainly outgrows them at a height the file does not state, so no height is matched.",
+          "The width is the grid's whatever a:ext@cx states: a column is never widened by its text.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it."
+        ]
+      }
+    },
+    {
+      "name": "ppt_table_row_height",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to inspect every slide."
+          },
+          "expected_height_cm": {
+            "type": "number",
+            "description": "Height one table row must state, in centimetres."
+          }
+        },
+        "required": ["expected_height_cm"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:tr in tables drawn on the addressed slide or slides.",
+        "assertion": "At least one row's a:tr@h value matches expected_height_cm within 0.05 cm.",
+        "edge_cases": ["The table frame's total height is not a row height; use ppt_table_size for that assertion.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it."]
+      }
+    },
+    {
+      "name": "ppt_table_position",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "expected_left_cm": {
+            "type": "number",
+            "description": "How far from the slide's left edge the table must sit, in centimetres."
+          },
+          "expected_top_cm": {
+            "type": "number",
+            "description": "How far from the slide's top edge the table must sit, in centimetres."
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "expected_left_cm"
+            ]
+          },
+          {
+            "required": [
+              "expected_top_cm"
+            ]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "Reads the p:graphicFrame each table is drawn inside, which is what carries the offset the audience sees.",
+        "assertion": "One frame's offset matches every coordinate stated, within a twentieth of a centimetre.",
+        "edge_cases": [
+          "a:off is EMUs, 360000 to the centimetre.",
+          "Stating neither coordinate asserts nothing and so never passes.",
+          "A table hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide.",
+          "A frame inside a group is measured where the group draws it: its p:xfrm is in the group's child coordinates, which every enclosing group maps from its a:chOff/a:chExt onto its a:off/a:ext and then mirrors and turns with its flipH, flipV and rot about its centre, the frame keeping its size.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it."
+        ]
+      }
+    },
+    {
+      "name": "ppt_table_column_width",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "column_index": {"type": "integer", "description": "One-based column of the table. Omit to ask that every column is this wide."},
+          "expected_width_cm": {
+            "type": "number",
+            "description": "How wide every column of the table must be, in centimetres."
+          }
+        },
+        "required": [
+          "expected_width_cm"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:tbl the addressed slides draw, in document order, and within each the cells row and column address. The a:gridCol entries of the table's grid are read.",
+        "assertion": "One table's grid states the column (every column when column_index is omitted), and it is expected_width_cm wide within a twentieth of a centimetre.",
+        "edge_cases": [
+          "a:gridCol@w is EMUs, 360000 to the centimetre.",
+          "A table whose columns differ answers to no single width.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it."
+        ]
+      }
+    }
+  ]
+}

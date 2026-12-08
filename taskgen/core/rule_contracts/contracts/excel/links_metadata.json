@@ -1,0 +1,78 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_hyperlink",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the hyperlink."},
+          "expected_target": {"type": "string", "description": "Expected target: a whole external URL, or an internal location as a reference such as \"'Sheet2'!A1\"; a sheet name alone matches a link to any cell of that sheet."},
+          "address": {"type": "string", "description": "Optional source cell or range, every cell of which has to open the target; a cell of a merged range opens what the range's top-left cell links to. With expected_present false, the cells that may carry no link, any cell of the range counting; omit it to ask about the whole worksheet."},
+          "expected_present": {
+            "type": "boolean",
+            "description": "Whether the link is there. False asks for it to have been removed, the cells keeping their text: then expected_target, when stated, narrows the removal to the links going there.",
+            "default": true
+          }
+        },
+        "required": ["sheet"],
+        "anyOf": [{"required": ["expected_target"]}, {"required": ["expected_present"]}],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads hyperlink elements on sheet and resolves each element's relationship identifier.",
+        "assertion": "With expected_present true one selected hyperlink must go to expected_target: an external target compared as a whole URL, an internal location as an exact reference. A cell whose whole formula is =HYPERLINK(\"target\", ...) also counts. With expected_present false no hyperlink element whose ref reaches a cell of address (any cell of the sheet when address is omitted) may remain, and no such cell's formula may call HYPERLINK; with expected_target stated only the links going there count. When the file the submission started from (the seed) is given, every cell of each link the negation names in the seed (a hyperlink element's whole ref, or a cell calling HYPERLINK) has to hold the value it held in the seed: two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text.",
+        "edge_cases": ["A target from another hyperlink cannot satisfy the rule.", "A target that is the name of one of the workbook's sheets names that sheet, even when it is spelled like a cell (Q1, FY24): a link to any cell of sheet Q1 answers \"Q1\".", "A stored external target with no scheme is a file relative to the workbook, as Office and LibreOffice open it: it never matches a web or mail address. expected_target may name a web address without its scheme (a host name whose last label is no file extension and that reads as a site: it starts www., a path, query or fragment follows it, or its last label is a country's two letters or a common generic domain such as com, org, net, edu, gov or info, so example.org/page and foo.cn are sites) or a mail address without mailto:, which only an http(s) or mailto: target answers; any other value without a scheme (report.docx, design.psd) names a file, and a target stating http(s) or mailto: never answers it (http://budget.xlsx is not budget.xlsx).", "A target that merely contains the expected one, such as a longer URL or A10 for A1, is a different target.", "A relationship Target beginning with \"#\" (openpyxl's form for an in-workbook link) is a place in this workbook and is compared like @location.", "LibreOffice saves a link to a place in this workbook as an External relationship whose Target is the workbook's own file (its name, percent-encoded, relative to the folder it is saved in), with the place as @location, its spaces percent-encoded as %20. A Target whose file name is the scored file's own is this workbook, and the decoded @location is compared as a place in it; a Target naming another file goes outside the workbook whatever @location says.", "With expected_present true and no expected_target the rule states nothing and fails.", "For the negation a link over a larger range still makes each of its cells clickable, and a HYPERLINK call anywhere in a formula counts, since the cell shows the link whenever that call gives the result.", "For the negation a sheet the workbook lacks, or an address that reads as no cells, fails.",
+          "Remove Hyperlink keeps the cell's text, so clearing the linked cells, or emptying the worksheet, does not remove the link: it fails. A cell that computed its link with HYPERLINK keeps its value by holding the text the formula showed."]
+      }
+    },
+    {
+      "name": "excel_note",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the note."},
+          "address": {"type": "string", "description": "The cell the note is on, such as B4. Omit to accept a note on any cell."},
+          "expected_text": {"type": "string", "description": "Text expected in the note."},
+          "expected_visible": {"type": "boolean", "description": "Optional: whether the note's box is shown on the sheet (Show Comment) rather than only on hover."}
+        },
+        "required": ["sheet", "expected_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Follows the worksheet's comments relationship, and the VML relationship its legacyDrawing element names.",
+        "assertion": "One comment must contain expected_text and its address-matched VML shape must satisfy each requested presentation property.",
+        "edge_cases": ["Presentation from a different note and arbitrary worksheet XML do not count.", "Excel shows a note's box when its x:ClientData holds x:Visible, LibreOffice when the shape's style does not set visibility:hidden; both write a shown note with x:Visible and a hidden one with visibility:hidden, as openpyxl writes every note. A note stating one without the other is shown by one application alone and answers expected_visible neither way.", "The note's text is its text child, read as rich text; anything else in the comment element, such as the anchor numbers LibreOffice writes in mc:AlternateContent, is not part of it.", "A \"contains\" expectation matches a whole-token fragment: it may cross whitespace but may not end inside a longer ASCII word, number or cell address, so \"A1\" is not in \"A10\" and \"80\" is not in \"800\". A generated fragment should be a whole word, number or reference."]
+      }
+    },
+    {
+      "name": "excel_document_property",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "property": {
+            "type": "string",
+            "description": "Which document property File > Info shows: the title, the author, the subject or the keywords (tags).",
+            "enum": ["title", "author", "subject", "keywords"]
+          },
+          "expected_text": {
+            "type": "string",
+            "description": "The property's value. For keywords, the keywords separated by semicolons, commas or spaces."
+          }
+        },
+        "required": ["property", "expected_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Follows the package's core-properties relationship from _rels/.rels to its part, usually docProps/core.xml, and reads dc:title, dc:creator (the author), dc:subject or cp:keywords.",
+        "assertion": "The property's text has to equal expected_text with whitespace removed and case folded; keywords have to be the same set of keywords.",
+        "edge_cases": [
+          "Keywords are one string, which Excel separates with semicolons and LibreOffice with spaces; they are split on semicolons, commas (full-width ones and 、 too) and whitespace and compared as a set, so order and separator do not matter, and a keyword of several words is compared word by word on both sides.",
+          "The author is dc:creator; cp:lastModifiedBy, the person who last saved the file, is not it.",
+          "A core-properties part nothing relates to is not read, since Excel does not read it; only a package with no root relationships at all falls back to docProps/core.xml.",
+          "A property the part does not state is empty and fails."
+        ]
+      }
+    }
+  ]
+}

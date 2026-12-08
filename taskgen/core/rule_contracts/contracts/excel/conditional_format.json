@@ -1,0 +1,520 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_conditional_format_present",
+      "libreoffice_unstorable_values": {"rule_kind": ["contains_blanks"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "applies_to": {
+            "type": "string",
+            "description": "The cells the conditional format has to paint, as an A1 range or a column letter. Every named cell has to be painted by the format's range, so a format over F3 does not paint F3:F32; a bare column letter asks for a format range lying inside that column. Omit to ask about the conditional formats of the whole worksheet."
+          },
+          "rule_kind": {
+            "type": "string",
+            "description": "The condition the conditional format tests: top_rank and bottom_rank keep a number of cells, top_rank_percent and bottom_rank_percent a percentage of them. An expression rule keeping exactly the cells another kind keeps answers as that kind too, with that kind's operator and formulas: one whose single formula compares the first painted cell itself, relative along each axis the range spans, with an operand (D5>150 or 150<D5 over D5:D19, I5=\"Review\" over I5:I19) is cell_value with that comparison's operator and the operand as its formula, and one that is a text kind's standard test of a text against the first painted cell (ISNUMBER(SEARCH(\"Review\",I5)) over I5:I19) is that text kind with that text; FIND heeds case where the text kinds do not, so a test written with it is none. The rule still answers expression and paints with its own format. Omit when the task does not say.",
+            "enum": [
+              "cell_value",
+              "expression",
+              "contains_text",
+              "not_contains_text",
+              "begins_with",
+              "ends_with",
+              "contains_blanks",
+              "contains_errors",
+              "duplicate_values",
+              "unique_values",
+              "time_period",
+              "top_rank",
+              "bottom_rank",
+              "top_rank_percent",
+              "bottom_rank_percent",
+              "above_average",
+              "below_average",
+              "data_bar",
+              "color_scale",
+              "icon_set"
+            ]
+          },
+          "operator": {
+            "type": "string",
+            "description": "How a cell-value condition compares the cell with its formulas. Omit when the task does not say.",
+            "enum": [
+              "lessThan",
+              "lessThanOrEqual",
+              "equal",
+              "notEqual",
+              "greaterThanOrEqual",
+              "greaterThan",
+              "between",
+              "notBetween",
+              "containsText",
+              "notContains",
+              "beginsWith",
+              "endsWith"
+            ]
+          },
+          "formulas": {
+            "type": "string",
+            "description": "The formula the condition is written with, offering alternative spellings separated by \"|\". Each alternative is a whole condition, compared whole with a cfRule formula: a leading \"=\" is ignored and numbers are compared numerically, so 1000 matches neither 10000 nor $D6>1000. A between or notBetween rule is named by both of its bounds, each one alternative (60|100 for between 60 and 100), so one bound alone names no such rule. A rule comparing cells with a text may be named by that text alone: the \"...\" literal of a cellIs rule, or the @text of a containsText, notContainsText, beginsWith or endsWith rule. Such a text-kind rule states a condition only when @text is set and every formula is the standard test of that text against the first painted cell: NOT(ISERROR(SEARCH(t,c))), ISNUMBER(SEARCH(t,c)), ISERROR(SEARCH(t,c)), NOT(ISNUMBER(SEARCH(t,c))), LEFT/RIGHT(c,LEN(t))=t or LEFT/RIGHT(c,n)=t; a bare-word formula names no condition. A stored formula is written for the top-left cell of the range it paints, so it is read as it stands at the top-left of applies_to, its relative references moved there: a whole-row band over A2:H11 testing $G2=\"Pending\" names $G2=\"Pending\" for G2:G11 too, and one entered over A1:H11 as $G1=\"Pending\" names $G2=\"Pending\" for A2:H11. A '$' anchor is ignored only where applies_to is one column (a column anchor) or one row (a row anchor), so over a single cell both are: B5 and $B$5 there are one condition. A fragment of an expression, such as No-Go for $E7=\"No-Go\" over A7:H20, names no condition; an expression answering as a cell-value or text rule (see rule_kind) is named as that rule is, so $E7=\"No-Go\" over E7:E20, the cell-value rule equal to \"No-Go\", is named by No-Go, and D5>150 over D5:D19 by 150. Over a bare column letter in applies_to, which names no top-left cell of its own, or with applies_to omitted, the formula is read as written for the first cell the format paints, and its anchors as that range's shape decides. Omit when the task does not say."
+          },
+          "rank": {
+            "type": "integer",
+            "description": "How many cells a top_rank or bottom_rank condition keeps, or what percentage of them a top_rank_percent or bottom_rank_percent condition keeps. Omit when the task does not say."
+          },
+          "expected_present": {
+            "type": "boolean",
+            "description": "Whether the conditional format is there. False asks for it to have been cleared from the task's starting file: then no format the other selectors describe may paint any cell of applies_to, or any cell of the worksheet when applies_to is omitted, and every format still reaching those cells has to test a condition one there tested before.",
+            "default": true
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the conditional-format rules of each worksheet sheet names, in the worksheet's conditionalFormatting blocks and in the x14:conditionalFormatting blocks of its extension list, keeping the ones that paint applies_to and state the condition rule_kind, operator, formulas and rank describe; a selector the task leaves out keeps every rule. With expected_present false a rule is kept when its range reaches any cell of applies_to. For the negation it also reads the file the submission started from (the seed), and its rules reaching those cells.",
+        "assertion": "With expected_present true at least one conditional-format rule has to answer the whole selector. With expected_present false the selector has to keep at least one rule of the seed, at least one worksheet has to be selected, and on every selected worksheet of the submission no rule may answer the selector, and every rule whose range reaches a cell of applies_to (any cell when it is omitted) has to test the same condition as a rule of the seed reaching those cells: the same type, the same attributes stating a condition of that type (operator for cellIs; text for containsText, notContainsText, beginsWith and endsWith; rank, percent and bottom for top10; aboveAverage, equalAverage and stdDev for aboveAverage; timePeriod for timePeriod), each read with its schema default, and, for cellIs, expression and the four text kinds, the same formulas, compared as the formulas selector compares them. Any other type states its whole condition in attributes, so its formulas are not compared: LibreOffice writes <formula>0</formula> into an aboveAverage rule and drops a timePeriod rule's formula when it saves a rule it did not change.",
+        "edge_cases": [
+          "A selected rule that another rule of its conditionalFormatting block reaching its cells shares the priority of has no settled place in the order -- LibreOffice keeps one rule of each priority in a block and drops the other -- so it does not answer expected_present true, which another selected rule still does, and the negation fails on any rule still selected. Two rules of one priority in different blocks, as openpyxl numbers a rule it adds over a range of its own after a LibreOffice-saved seed's, are both kept and painted, the block the file writes first first; an Excel 2010 extension twin and the rule naming it are one rule.",
+          "A rule stating only a sheet passes as soon as that worksheet carries any conditional format at all.",
+          "Naming a condition or a comparison this rule does not offer selects nothing, so the rule fails rather than widening; for the negation such a selector, or an applies_to that reads as no range, fails outright rather than finding nothing.",
+          "Clearing counts every kind of rule: cell-value and formula rules, data bars, colour scales, icon sets, and rules Excel 2010 wrote only into the extension list, which it draws like any other.",
+          "Clearing a range leaves formats over other cells alone, but a format whose range still reaches one cell of applies_to has not been cleared from it.",
+          "Clearing takes rules away and changes none: a rule edited instead, its threshold moved from 1000 to 1001 or greaterThan made greaterThanOrEqual, leaves the selector nothing to find while the cells are still painted, so it fails. How a kept rule paints is not compared, since LibreOffice writes a data bar's defaults out, adds its Excel 2010 twin to the extension list and renumbers priorities and differential formats when it saves a rule it did not change.",
+          "An attribute stating no condition of the rule's own type is not compared: LibreOffice writes rank=\"0\", text=\"\" and every average switch on each rule it saves, a cell-value rule among them.",
+          "Without the seed, or when the selector keeps no rule of the seed, the negation fails: there was nothing to clear.",
+          "Clearing takes the format off the data, not the data away: deleting the rows or columns a format paints takes the format along (LibreOffice drops a format whose cells are all deleted) and moves the cells after them into their place, and clearing the cells' contents clears their formats too. So of the cells holding a value in the seed that a rule the selector keeps painted there (within applies_to when it is stated), at least one has to hold that value still; not every one, since a task clearing a format may change some values as well. A format over no value asks nothing."
+        ]
+      }
+    },
+    {
+      "name": "excel_conditional_format_fill_color",
+      "libreoffice_unstorable_values": {"rule_kind": ["contains_blanks"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "applies_to": {
+            "type": "string",
+            "description": "The cells the conditional format has to paint, as an A1 range or a column letter. Every named cell has to be painted by the format's range, so a format over F3 does not paint F3:F32; a bare column letter asks for a format range lying inside that column. Omit to ask about the conditional formats of the whole worksheet."
+          },
+          "rule_kind": {
+            "type": "string",
+            "description": "The condition the conditional format tests: top_rank and bottom_rank keep a number of cells, top_rank_percent and bottom_rank_percent a percentage of them. An expression rule keeping exactly the cells another kind keeps answers as that kind too, with that kind's operator and formulas: one whose single formula compares the first painted cell itself, relative along each axis the range spans, with an operand (D5>150 or 150<D5 over D5:D19, I5=\"Review\" over I5:I19) is cell_value with that comparison's operator and the operand as its formula, and one that is a text kind's standard test of a text against the first painted cell (ISNUMBER(SEARCH(\"Review\",I5)) over I5:I19) is that text kind with that text; FIND heeds case where the text kinds do not, so a test written with it is none. The rule still answers expression and paints with its own format. Omit when the task does not say.",
+            "enum": [
+              "cell_value",
+              "expression",
+              "contains_text",
+              "not_contains_text",
+              "begins_with",
+              "ends_with",
+              "contains_blanks",
+              "contains_errors",
+              "duplicate_values",
+              "unique_values",
+              "time_period",
+              "top_rank",
+              "bottom_rank",
+              "top_rank_percent",
+              "bottom_rank_percent",
+              "above_average",
+              "below_average",
+              "data_bar",
+              "color_scale",
+              "icon_set"
+            ]
+          },
+          "operator": {
+            "type": "string",
+            "description": "How a cell-value condition compares the cell with its formulas. Omit when the task does not say.",
+            "enum": [
+              "lessThan",
+              "lessThanOrEqual",
+              "equal",
+              "notEqual",
+              "greaterThanOrEqual",
+              "greaterThan",
+              "between",
+              "notBetween",
+              "containsText",
+              "notContains",
+              "beginsWith",
+              "endsWith"
+            ]
+          },
+          "formulas": {
+            "type": "string",
+            "description": "The formula the condition is written with, offering alternative spellings separated by \"|\". Each alternative is a whole condition, compared whole with a cfRule formula: a leading \"=\" is ignored and numbers are compared numerically, so 1000 matches neither 10000 nor $D6>1000. A between or notBetween rule is named by both of its bounds, each one alternative (60|100 for between 60 and 100), so one bound alone names no such rule. A rule comparing cells with a text may be named by that text alone: the \"...\" literal of a cellIs rule, or the @text of a containsText, notContainsText, beginsWith or endsWith rule. Such a text-kind rule states a condition only when @text is set and every formula is the standard test of that text against the first painted cell: NOT(ISERROR(SEARCH(t,c))), ISNUMBER(SEARCH(t,c)), ISERROR(SEARCH(t,c)), NOT(ISNUMBER(SEARCH(t,c))), LEFT/RIGHT(c,LEN(t))=t or LEFT/RIGHT(c,n)=t; a bare-word formula names no condition. A stored formula is written for the top-left cell of the range it paints, so it is read as it stands at the top-left of applies_to, its relative references moved there: a whole-row band over A2:H11 testing $G2=\"Pending\" names $G2=\"Pending\" for G2:G11 too, and one entered over A1:H11 as $G1=\"Pending\" names $G2=\"Pending\" for A2:H11. A '$' anchor is ignored only where applies_to is one column (a column anchor) or one row (a row anchor), so over a single cell both are: B5 and $B$5 there are one condition. A fragment of an expression, such as No-Go for $E7=\"No-Go\" over A7:H20, names no condition; an expression answering as a cell-value or text rule (see rule_kind) is named as that rule is, so $E7=\"No-Go\" over E7:E20, the cell-value rule equal to \"No-Go\", is named by No-Go, and D5>150 over D5:D19 by 150. Over a bare column letter in applies_to, which names no top-left cell of its own, or with applies_to omitted, the formula is read as written for the first cell the format paints, and its anchors as that range's shape decides. Omit when the task does not say."
+          },
+          "rank": {
+            "type": "integer",
+            "description": "How many cells a top_rank or bottom_rank condition keeps, or what percentage of them a top_rank_percent or bottom_rank_percent condition keeps. Omit when the task does not say."
+          },
+          "expected_colors": {
+            "type": "string",
+            "description": "The colours asked for, as six or eight hexadecimal digits, offering alternatives separated by \"|\"."
+          },
+          "color_comparison": {
+            "type": "string",
+            "description": "Whether the colour found has to be one of the colours asked for or none of them.",
+            "enum": ["equals", "not_equals"],
+            "default": "equals"
+          }
+        },
+        "required": ["expected_colors"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the conditional-format rules of each worksheet sheet names, keeping the ones that paint applies_to and state the condition rule_kind, operator, formulas and rank describe; a selector the task leaves out keeps every rule. Reads the fill of the differential format each selected rule paints with: the stylesheet's dxfs entry its dxfId names, or the inline x14:dxf of a rule kept in the extension list.",
+        "assertion": "With color_comparison equals, one selected conditional format has to fill its cells with one of the expected colours. With not_equals, every selected conditional format that fills its cells, and at least one does, has to fill them with none of the expected colours.",
+        "edge_cases": [
+          "Rules reaching one cell paint it in priority order, and a selected rule whose format may not be the one shown is untold: another rule of its conditionalFormatting block reaching its cells with the same priority, which leaves the order unsettled (LibreOffice keeps one rule of each priority in a block and drops the other); or a rule painting before it -- a lower priority number, or the same priority in a block the file writes earlier, which LibreOffice paints first and numbers apart when it saves -- that paints a differential format over any of the cells it is asked about, unless their conditions provably never hold together -- both compare each cell (cellIs, or an expression equivalent to one) with numbers whose ranges do not meet, such as greaterThan 100 and lessThan 50, or test equality with texts no value equals both of. LibreOffice paints only the first rule holding for a cell, whatever each sets, and Excel adds the later rule's settings the earlier one does not make, so such a rule is hidden or the two applications disagree. A colour scale, a data bar, an icon set, a rule naming no differential format or one whose formula reads an undefined name paints nothing first. A colour scale reaching those cells, at any priority, paints its colour over the fill in LibreOffice, so it leaves the fill untold too. An untold rule paints nothing the assertion asks for, so another selected rule that is told still answers it, while the negation fails on a selection holding an untold rule.",
+          "A conditional fill records a plain colour as the pattern's background: a solid fill paints its bgColor, and its fgColor only when no bgColor is recorded, as openpyxl's PatternFill(fill_type=\"solid\", fgColor=...) writes it. A fill stating no patternType paints its bgColor solid, as Excel's dialog writes it, while an fgColor stated without a patternType -- openpyxl's PatternFill(start_color=...) with no fill_type -- paints nothing in LibreOffice, which drops it on save, so it is no fill. Another pattern draws its fgColor over its bgColor, so both are read.",
+          "A task asking for a fill colour and a font colour states this rule and excel_conditional_format_font_color, because each asserts one of them.",
+          "Theme indexes 0-3 are lt1, dk1, lt2 and dk2, @indexed resolves through the workbook's palette or the legacy one, and a resolved colour matches within 2 units per channel."
+        ]
+      }
+    },
+    {
+      "name": "excel_conditional_format_font_color",
+      "libreoffice_unstorable_values": {"rule_kind": ["contains_blanks"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "applies_to": {
+            "type": "string",
+            "description": "The cells the conditional format has to paint, as an A1 range or a column letter. Every named cell has to be painted by the format's range, so a format over F3 does not paint F3:F32; a bare column letter asks for a format range lying inside that column. Omit to ask about the conditional formats of the whole worksheet."
+          },
+          "rule_kind": {
+            "type": "string",
+            "description": "The condition the conditional format tests: top_rank and bottom_rank keep a number of cells, top_rank_percent and bottom_rank_percent a percentage of them. An expression rule keeping exactly the cells another kind keeps answers as that kind too, with that kind's operator and formulas: one whose single formula compares the first painted cell itself, relative along each axis the range spans, with an operand (D5>150 or 150<D5 over D5:D19, I5=\"Review\" over I5:I19) is cell_value with that comparison's operator and the operand as its formula, and one that is a text kind's standard test of a text against the first painted cell (ISNUMBER(SEARCH(\"Review\",I5)) over I5:I19) is that text kind with that text; FIND heeds case where the text kinds do not, so a test written with it is none. The rule still answers expression and paints with its own format. Omit when the task does not say.",
+            "enum": [
+              "cell_value",
+              "expression",
+              "contains_text",
+              "not_contains_text",
+              "begins_with",
+              "ends_with",
+              "contains_blanks",
+              "contains_errors",
+              "duplicate_values",
+              "unique_values",
+              "time_period",
+              "top_rank",
+              "bottom_rank",
+              "top_rank_percent",
+              "bottom_rank_percent",
+              "above_average",
+              "below_average",
+              "data_bar",
+              "color_scale",
+              "icon_set"
+            ]
+          },
+          "operator": {
+            "type": "string",
+            "description": "How a cell-value condition compares the cell with its formulas. Omit when the task does not say.",
+            "enum": [
+              "lessThan",
+              "lessThanOrEqual",
+              "equal",
+              "notEqual",
+              "greaterThanOrEqual",
+              "greaterThan",
+              "between",
+              "notBetween",
+              "containsText",
+              "notContains",
+              "beginsWith",
+              "endsWith"
+            ]
+          },
+          "formulas": {
+            "type": "string",
+            "description": "The formula the condition is written with, offering alternative spellings separated by \"|\". Each alternative is a whole condition, compared whole with a cfRule formula: a leading \"=\" is ignored and numbers are compared numerically, so 1000 matches neither 10000 nor $D6>1000. A between or notBetween rule is named by both of its bounds, each one alternative (60|100 for between 60 and 100), so one bound alone names no such rule. A rule comparing cells with a text may be named by that text alone: the \"...\" literal of a cellIs rule, or the @text of a containsText, notContainsText, beginsWith or endsWith rule. Such a text-kind rule states a condition only when @text is set and every formula is the standard test of that text against the first painted cell: NOT(ISERROR(SEARCH(t,c))), ISNUMBER(SEARCH(t,c)), ISERROR(SEARCH(t,c)), NOT(ISNUMBER(SEARCH(t,c))), LEFT/RIGHT(c,LEN(t))=t or LEFT/RIGHT(c,n)=t; a bare-word formula names no condition. A stored formula is written for the top-left cell of the range it paints, so it is read as it stands at the top-left of applies_to, its relative references moved there: a whole-row band over A2:H11 testing $G2=\"Pending\" names $G2=\"Pending\" for G2:G11 too, and one entered over A1:H11 as $G1=\"Pending\" names $G2=\"Pending\" for A2:H11. A '$' anchor is ignored only where applies_to is one column (a column anchor) or one row (a row anchor), so over a single cell both are: B5 and $B$5 there are one condition. A fragment of an expression, such as No-Go for $E7=\"No-Go\" over A7:H20, names no condition; an expression answering as a cell-value or text rule (see rule_kind) is named as that rule is, so $E7=\"No-Go\" over E7:E20, the cell-value rule equal to \"No-Go\", is named by No-Go, and D5>150 over D5:D19 by 150. Over a bare column letter in applies_to, which names no top-left cell of its own, or with applies_to omitted, the formula is read as written for the first cell the format paints, and its anchors as that range's shape decides. Omit when the task does not say."
+          },
+          "rank": {
+            "type": "integer",
+            "description": "How many cells a top_rank or bottom_rank condition keeps, or what percentage of them a top_rank_percent or bottom_rank_percent condition keeps. Omit when the task does not say."
+          },
+          "expected_colors": {
+            "type": "string",
+            "description": "The colours asked for, as six or eight hexadecimal digits, offering alternatives separated by \"|\"."
+          },
+          "color_comparison": {
+            "type": "string",
+            "description": "Whether the colour found has to be one of the colours asked for or none of them.",
+            "enum": ["equals", "not_equals"],
+            "default": "equals"
+          }
+        },
+        "required": ["expected_colors"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the conditional-format rules of each worksheet sheet names, keeping the ones that paint applies_to and state the condition rule_kind, operator, formulas and rank describe; a selector the task leaves out keeps every rule. Reads the font of the differential format each selected rule paints with: the stylesheet's dxfs entry its dxfId names, or the inline x14:dxf of a rule kept in the extension list.",
+        "assertion": "With color_comparison equals, one selected conditional format has to write its cells' text in one of the expected colours. With not_equals, every selected conditional format that states a font colour, and at least one does, has to state none of the expected colours.",
+        "edge_cases": [
+          "Rules reaching one cell paint it in priority order, and a selected rule whose format may not be the one shown is untold: another rule of its conditionalFormatting block reaching its cells with the same priority, which leaves the order unsettled (LibreOffice keeps one rule of each priority in a block and drops the other); or a rule painting before it -- a lower priority number, or the same priority in a block the file writes earlier, which LibreOffice paints first and numbers apart when it saves -- that paints a differential format over any of the cells it is asked about, unless their conditions provably never hold together -- both compare each cell (cellIs, or an expression equivalent to one) with numbers whose ranges do not meet, such as greaterThan 100 and lessThan 50, or test equality with texts no value equals both of. LibreOffice paints only the first rule holding for a cell, whatever each sets, and Excel adds the later rule's settings the earlier one does not make, so such a rule is hidden or the two applications disagree. A colour scale, a data bar, an icon set, a rule naming no differential format or one whose formula reads an undefined name paints nothing first. An untold rule paints nothing the assertion asks for, so another selected rule that is told still answers it, while the negation fails on a selection holding an untold rule.",
+          "A conditional format that leaves the text alone states no font colour and answers neither comparison.",
+          "A font colour recorded as a theme index is resolved through the workbook theme with its tint applied.",
+          "Theme indexes 0-3 are lt1, dk1, lt2 and dk2, @indexed resolves through the workbook's palette or the legacy one, and a resolved colour matches within 2 units per channel."
+        ]
+      }
+    },
+    {
+      "name": "excel_conditional_format_border",
+      "libreoffice_unstorable_values": {"rule_kind": ["contains_blanks"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "applies_to": {
+            "type": "string",
+            "description": "The cells the conditional format has to paint, as an A1 range or a column letter. Every named cell has to be painted by the format's range, so a format over F3 does not paint F3:F32; a bare column letter asks for a format range lying inside that column. Omit to ask about the conditional formats of the whole worksheet."
+          },
+          "rule_kind": {
+            "type": "string",
+            "description": "The condition the conditional format tests: top_rank and bottom_rank keep a number of cells, top_rank_percent and bottom_rank_percent a percentage of them. An expression rule keeping exactly the cells another kind keeps answers as that kind too, with that kind's operator and formulas: one whose single formula compares the first painted cell itself, relative along each axis the range spans, with an operand (D5>150 or 150<D5 over D5:D19, I5=\"Review\" over I5:I19) is cell_value with that comparison's operator and the operand as its formula, and one that is a text kind's standard test of a text against the first painted cell (ISNUMBER(SEARCH(\"Review\",I5)) over I5:I19) is that text kind with that text; FIND heeds case where the text kinds do not, so a test written with it is none. The rule still answers expression and paints with its own format. Omit when the task does not say.",
+            "enum": [
+              "cell_value",
+              "expression",
+              "contains_text",
+              "not_contains_text",
+              "begins_with",
+              "ends_with",
+              "contains_blanks",
+              "contains_errors",
+              "duplicate_values",
+              "unique_values",
+              "time_period",
+              "top_rank",
+              "bottom_rank",
+              "top_rank_percent",
+              "bottom_rank_percent",
+              "above_average",
+              "below_average",
+              "data_bar",
+              "color_scale",
+              "icon_set"
+            ]
+          },
+          "operator": {
+            "type": "string",
+            "description": "How a cell-value condition compares the cell with its formulas. Omit when the task does not say.",
+            "enum": [
+              "lessThan",
+              "lessThanOrEqual",
+              "equal",
+              "notEqual",
+              "greaterThanOrEqual",
+              "greaterThan",
+              "between",
+              "notBetween",
+              "containsText",
+              "notContains",
+              "beginsWith",
+              "endsWith"
+            ]
+          },
+          "formulas": {
+            "type": "string",
+            "description": "The formula the condition is written with, offering alternative spellings separated by \"|\". Each alternative is a whole condition, compared whole with a cfRule formula: a leading \"=\" is ignored and numbers are compared numerically, so 1000 matches neither 10000 nor $D6>1000. A between or notBetween rule is named by both of its bounds, each one alternative (60|100 for between 60 and 100), so one bound alone names no such rule. A rule comparing cells with a text may be named by that text alone: the \"...\" literal of a cellIs rule, or the @text of a containsText, notContainsText, beginsWith or endsWith rule. Such a text-kind rule states a condition only when @text is set and every formula is the standard test of that text against the first painted cell: NOT(ISERROR(SEARCH(t,c))), ISNUMBER(SEARCH(t,c)), ISERROR(SEARCH(t,c)), NOT(ISNUMBER(SEARCH(t,c))), LEFT/RIGHT(c,LEN(t))=t or LEFT/RIGHT(c,n)=t; a bare-word formula names no condition. A stored formula is written for the top-left cell of the range it paints, so it is read as it stands at the top-left of applies_to, its relative references moved there: a whole-row band over A2:H11 testing $G2=\"Pending\" names $G2=\"Pending\" for G2:G11 too, and one entered over A1:H11 as $G1=\"Pending\" names $G2=\"Pending\" for A2:H11. A '$' anchor is ignored only where applies_to is one column (a column anchor) or one row (a row anchor), so over a single cell both are: B5 and $B$5 there are one condition. A fragment of an expression, such as No-Go for $E7=\"No-Go\" over A7:H20, names no condition; an expression answering as a cell-value or text rule (see rule_kind) is named as that rule is, so $E7=\"No-Go\" over E7:E20, the cell-value rule equal to \"No-Go\", is named by No-Go, and D5>150 over D5:D19 by 150. Over a bare column letter in applies_to, which names no top-left cell of its own, or with applies_to omitted, the formula is read as written for the first cell the format paints, and its anchors as that range's shape decides. Omit when the task does not say."
+          },
+          "rank": {
+            "type": "integer",
+            "description": "How many cells a top_rank or bottom_rank condition keeps, or what percentage of them a top_rank_percent or bottom_rank_percent condition keeps. Omit when the task does not say."
+          },
+          "border_side": {
+            "type": "string",
+            "description": "Which side of the cell the border is asked about, or \"all\" for Excel's All Borders: every one of the four sides.",
+            "enum": ["left", "right", "top", "bottom", "all"]
+          },
+          "expected_present": {
+            "type": "boolean",
+            "description": "Whether the conditional format draws that border or leaves it off.",
+            "default": true
+          }
+        },
+        "required": ["border_side"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the conditional-format rules of each worksheet sheet names, keeping the ones that paint applies_to and state the condition rule_kind, operator, formulas and rank describe; a selector the task leaves out keeps every rule. Reads the border of the differential format each selected rule paints with: the stylesheet's dxfs entry its dxfId names, or the inline x14:dxf of a rule kept in the extension list.",
+        "assertion": "With expected_present true, one selected conditional format has to draw a border on border_side. With expected_present false, every selected conditional format has to leave it off.",
+        "edge_cases": [
+          "Rules reaching one cell paint it in priority order, and a selected rule whose format may not be the one shown is untold: another rule of its conditionalFormatting block reaching its cells with the same priority, which leaves the order unsettled (LibreOffice keeps one rule of each priority in a block and drops the other); or a rule painting before it -- a lower priority number, or the same priority in a block the file writes earlier, which LibreOffice paints first and numbers apart when it saves -- that paints a differential format over any of the cells it is asked about, unless their conditions provably never hold together -- both compare each cell (cellIs, or an expression equivalent to one) with numbers whose ranges do not meet, such as greaterThan 100 and lessThan 50, or test equality with texts no value equals both of. LibreOffice paints only the first rule holding for a cell, whatever each sets, and Excel adds the later rule's settings the earlier one does not make, so such a rule is hidden or the two applications disagree. A colour scale, a data bar, an icon set, a rule naming no differential format or one whose formula reads an undefined name paints nothing first. An untold rule paints nothing the assertion asks for, so another selected rule that is told still answers it, while the negation fails on a selection holding an untold rule.",
+          "A side counts as drawn only when it states a line style, so a side recorded with no style reads as absent.",
+          "\"all\" is Excel's All Borders, as excel_cell_border reads it: with expected_present true one selected format has to draw every one of the four sides, and with expected_present false every selected format has to draw none of them, so a format drawing some of the sides answers neither."
+        ]
+      }
+    },
+    {
+      "name": "excel_conditional_format_icon_set",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "applies_to": {
+            "type": "string",
+            "description": "The cells the conditional format has to paint, as an A1 range or a column letter. Every named cell has to be painted by the format's range, so a format over F3 does not paint F3:F32; a bare column letter asks for a format range lying inside that column. Omit to ask about the conditional formats of the whole worksheet."
+          },
+          "expected_icon_set": {
+            "type": "string",
+            "description": "The icon set the conditional format marks its cells with, named the way the file records it: the number of icons and the shape they take.",
+            "enum": [
+              "3Arrows",
+              "3ArrowsGray",
+              "3Flags",
+              "3TrafficLights1",
+              "3TrafficLights2",
+              "3Signs",
+              "3Symbols",
+              "3Symbols2",
+              "3Stars",
+              "3Triangles",
+              "4Arrows",
+              "4ArrowsGray",
+              "4RedToBlack",
+              "4Rating",
+              "4TrafficLights",
+              "5Arrows",
+              "5ArrowsGray",
+              "5Quarters",
+              "5Rating",
+              "5Boxes"
+            ]
+          }
+        },
+        "required": ["expected_icon_set"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the icon set every conditional format of each worksheet sheet names states, keeping the ones that paint applies_to.",
+        "assertion": "One selected conditional format that is the icon set drawn over its cells has to mark them with the expected icon set.",
+        "edge_cases": [
+          "Only an icon-set condition states an icon set, so the condition needs no naming.",
+          "The values at which the icons change are not read.",
+          "An omitted iconSet attribute is 3TrafficLights1, the schema default.",
+          "A cell shows one icon set, in Excel and LibreOffice alike: of the rules of that kind reaching it, the first in the order they paint. A selected icon set is untold, and answers nothing, when another icon set rule reaching the cells applies_to names (its own cells when applies_to is omitted) paints before it -- a lower priority number, or the same priority in a conditionalFormatting block the file writes earlier, which LibreOffice paints first and numbers apart when it saves -- or when another rule of its block reaching its cells states its priority, which leaves the order unsettled (LibreOffice keeps one rule of each priority in a block and drops the other). Rules of the other kinds -- a colour scale, a data bar, a cell rule -- are drawn beside it and do not hide it; a 2006 rule and its Excel 2010 extension twin are one rule."
+        ]
+      }
+    },
+    {
+      "name": "excel_conditional_format_color_scale",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "applies_to": {
+            "type": "string",
+            "description": "The cells the conditional format has to paint, as an A1 range or a column letter. Every named cell has to be painted by the format's range, so a format over F3 does not paint F3:F32; a bare column letter asks for a format range lying inside that column. Omit to ask about the conditional formats of the whole worksheet."
+          },
+          "expected_colors": {
+            "type": "string",
+            "description": "The run of colours the scale fades between, from its lowest value to its highest, as six or eight hexadecimal digits each and separated by \"|\" in that order."
+          }
+        },
+        "required": ["expected_colors"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the colour stops every conditional format of each worksheet sheet names fades between, keeping the ones that paint applies_to.",
+        "assertion": "The scale's stops, read from its lowest value to its highest, have to be the named colours one for one and in that order, because a colour scale is named by the whole run of colours it fades between and the run has a direction. Only a selected scale that is the scale drawn over its cells answers.",
+        "edge_cases": [
+          "The order of the stops is read: Excel and LibreOffice store and draw the run from the lowest value to the highest, so a scale fading one way and its reverse are different scales, and a task naming the colours the other way round is not satisfied.",
+          "Only a colour-scale condition states colour stops, so the condition needs no naming.",
+          "A cell shows one colour scale, in Excel and LibreOffice alike: of the rules of that kind reaching it, the first in the order they paint. A selected colour scale is untold, and answers nothing, when another colour scale rule reaching the cells applies_to names (its own cells when applies_to is omitted) paints before it -- a lower priority number, or the same priority in a conditionalFormatting block the file writes earlier, which LibreOffice paints first and numbers apart when it saves -- or when another rule of its block reaching its cells states its priority, which leaves the order unsettled (LibreOffice keeps one rule of each priority in a block and drops the other). Rules of the other kinds -- a data bar, an icon set, a cell rule's format -- are drawn beside it and do not hide it; a 2006 rule and its Excel 2010 extension twin are one rule.",
+          "Theme indexes 0-3 are lt1, dk1, lt2 and dk2, @indexed resolves through the workbook's palette or the legacy one, and a resolved colour matches within 2 units per channel."
+        ]
+      }
+    },
+    {
+      "name": "excel_conditional_format_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet whose conditional formats are counted, offering alternative spellings separated by \"|\" of which the first the workbook has is read. Omit to count the conditional formats of the whole workbook."
+          },
+          "expected_count": {
+            "type": "integer",
+            "description": "How many conditional formats paint a colour on the worksheet sheet names, or across the whole workbook when sheet is omitted."
+          },
+          "count_comparison": {
+            "type": "string",
+            "description": "How the number found must relate to expected_count.",
+            "enum": [
+              "equals",
+              "not_equals",
+              "greater_than",
+              "greater_or_equal",
+              "less_than",
+              "less_or_equal"
+            ],
+            "default": "equals"
+          }
+        },
+        "required": ["expected_count"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Counts the conditional-format rules of the worksheet sheet names, or of every worksheet of the workbook together when sheet is omitted, whose differential format states a fill colour or a font colour; a rule kept in the extension list carries its differential format inline as x14:dxf.",
+        "assertion": "The number counted has to relate to expected_count as count_comparison says.",
+        "edge_cases": [
+          "A selected rule that another rule of its conditionalFormatting block reaching its cells shares the priority of may be the one LibreOffice drops -- it keeps one rule of each priority in a block -- so the count fails whatever count_comparison asks. Two rules of one priority in different blocks, as openpyxl numbers a rule it adds over a range of its own after a LibreOffice-saved seed's, are both kept and counted; an Excel 2010 extension twin and the rule naming it are one rule.",
+          "A conditional format that paints neither a fill nor a font colour, such as a data bar or an icon set, is not counted, nor is one whose only fill is an fgColor stated without a patternType, which LibreOffice paints nothing for and drops on save.",
+          "A negative expected_count fails, because a count is never negative.", "The count is one number for the whole selection, so with sheet omitted a worksheet nobody touched never answers a bound such as equals 0 or less_than 2 for one holding the formats.", "A sheet naming no worksheet of the workbook fails, whatever the comparison."
+        ]
+      }
+    },
+    {
+      "name": "excel_conditional_format_font_style",
+      "libreoffice_unstorable_values": {"rule_kind": ["contains_blanks"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "applies_to": {"type": "string", "description": "The cells the conditional format has to paint, as an A1 range or a column letter. Every named cell has to be painted by the format's range, so a format over F3 does not paint F3:F32; a bare column letter asks for a format range lying inside that column. Omit to ask about the conditional formats of the whole worksheet."},
+          "rule_kind": {"type": "string", "description": "The condition the conditional format tests: top_rank and bottom_rank keep a number of cells, top_rank_percent and bottom_rank_percent a percentage of them. An expression rule keeping exactly the cells another kind keeps answers as that kind too, with that kind's operator and formulas: one whose single formula compares the first painted cell itself, relative along each axis the range spans, with an operand (D5>150 or 150<D5 over D5:D19, I5=\"Review\" over I5:I19) is cell_value with that comparison's operator and the operand as its formula, and one that is a text kind's standard test of a text against the first painted cell (ISNUMBER(SEARCH(\"Review\",I5)) over I5:I19) is that text kind with that text; FIND heeds case where the text kinds do not, so a test written with it is none. The rule still answers expression and paints with its own format. Omit when the task does not say.", "enum": ["cell_value", "expression", "contains_text", "not_contains_text", "begins_with", "ends_with", "contains_blanks", "contains_errors", "duplicate_values", "unique_values", "time_period", "top_rank", "bottom_rank", "top_rank_percent", "bottom_rank_percent", "above_average", "below_average", "data_bar", "color_scale", "icon_set"]},
+          "operator": {"type": "string", "description": "How a cell-value condition compares the cell with its formulas. Omit when the task does not say.", "enum": ["lessThan", "lessThanOrEqual", "equal", "notEqual", "greaterThanOrEqual", "greaterThan", "between", "notBetween", "containsText", "notContains", "beginsWith", "endsWith"]},
+          "font_style": {"type": "string", "enum": ["bold", "italic", "underline", "strikethrough"], "description": "Which font toggle the format paints with."},
+          "expected_present": {"type": "boolean", "description": "true asserts the format turns it on, false that it turns it off.", "default": true}
+        },
+        "required": ["font_style"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the conditional formats of sheet the shared selector picks out, and the differential format each names: the stylesheet's dxfs entry its dxfId names, or the inline x14:dxf of a rule kept in the extension list.",
+        "assertion": "With expected_present true, one of them has to turn the toggle on. With expected_present false, every one of them that states the toggle, and at least one does, has to turn it off.",
+        "edge_cases": [
+          "Rules reaching one cell paint it in priority order, and a selected rule whose format may not be the one shown is untold: another rule of its conditionalFormatting block reaching its cells with the same priority, which leaves the order unsettled (LibreOffice keeps one rule of each priority in a block and drops the other); or a rule painting before it -- a lower priority number, or the same priority in a block the file writes earlier, which LibreOffice paints first and numbers apart when it saves -- that paints a differential format over any of the cells it is asked about, unless their conditions provably never hold together -- both compare each cell (cellIs, or an expression equivalent to one) with numbers whose ranges do not meet, such as greaterThan 100 and lessThan 50, or test equality with texts no value equals both of. LibreOffice paints only the first rule holding for a cell, whatever each sets, and Excel adds the later rule's settings the earlier one does not make, so such a rule is hidden or the two applications disagree. A colour scale, a data bar, an icon set, a rule naming no differential format or one whose formula reads an undefined name paints nothing first. An untold rule paints nothing the assertion asks for, so another selected rule that is told still answers it, while the negation fails on a selection holding an untold rule.",
+          "The differential format holds only what the condition changes, so an absent toggle answers neither true nor false: switching a style off has to be stated, as val=\"0\", or val=\"none\" for underline.",
+          "A conditional format that paints no font at all matches nothing, either way."
+        ]
+      }
+    }
+  ]
+}

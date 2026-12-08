@@ -1,0 +1,42 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_document_property",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "property_name": {"type": "string", "enum": ["author", "title", "subject", "keywords", "company", "description", "comments", "content_status", "manager"], "description": "Core or extended document property to inspect: description and comments both name Word's Comments box (备注, dc:description), content_status its Status box (cp:contentStatus), manager its Manager box (Manager)."},
+          "expected_text": {"type": "string", "description": "Expected property text."},
+          "comparison": {"type": "string", "enum": ["equals", "contains"], "default": "contains", "description": "Text relation used for the property."}
+        },
+        "required": ["property_name", "expected_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the property element corresponding to property_name; author reads dc:creator only.",
+        "assertion": "One value must equal or contain expected_text, ignoring whitespace and letter case. keywords are compared as the list of keywords both texts name, split at commas, semicolons (ASCII or full-width), the enumeration comma 、 and whitespace: equals asks for the same keywords in any order, contains for every expected keyword among them.",
+        "edge_cases": ["Unknown property names are rejected by the contract rather than searching all docProps XML.", "A property whose element is absent has no value, and never falls back to other docProps or custom properties.", "LibreOffice writes the keywords budget, forecast as budget forecast; both name the same keywords."]
+      }
+    },
+    {
+      "name": "word_even_and_odd_headers",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_present": {"type": "boolean", "description": "true asserts odd and even pages differ, false that they do not.", "default": true}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the evenAndOddHeaders element of the settings part.",
+        "assertion": "The setting is on when expected_present is true and off or absent otherwise.",
+        "edge_cases": [
+          "This is the checkbox itself, a document-wide setting rather than a section one, unlike the different-first-page box word_section_title_page reads.",
+          "Whether an even-page header exists is a different question, asked with word_header_footer_part."
+        ]
+      }
+    }
+  ]
+}

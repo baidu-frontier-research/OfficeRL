@@ -1,0 +1,135 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_paragraph_style",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text selecting a paragraph."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based paragraph occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails."},
+          "expected_style": {"type": "string", "description": "Expected paragraph style id, name, or alias."}
+        },
+        "required": ["text", "expected_style"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects occurrence among body paragraphs containing text.",
+        "assertion": "The selected paragraph must use expected_style.",
+        "edge_cases": ["A paragraph without an explicit style uses the document default; an unavailable occurrence fails.", "\"Heading N\" and \"标题 N\" name one built-in style, matched by its id or by its w:name; Chinese Word saves it with the id N and the name heading N. A style whose id is the bare number N but whose name is another is not it: LibreOffice saves a custom style such as 样式1 with the id 1."]
+      }
+    },
+    {
+      "name": "word_paragraph_style_relation",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text selecting a paragraph."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based paragraph occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails."},
+          "relation": {"type": "string", "enum": ["based_on", "next"], "description": "Style relationship to inspect."},
+          "expected_style": {"type": "string", "description": "Expected referenced style id, name, alias, or none."}
+        },
+        "required": ["text", "relation", "expected_style"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one paragraph and resolves its applied style.",
+        "assertion": "The style's basedOn or next reference must match expected_style.",
+        "edge_cases": ["For based_on, the literal none asserts that the style is based on no style. A style stating no w:next hands the next paragraph its own style, so its next style is itself, and none never answers relation next.", "\"Heading N\" and \"标题 N\" name one built-in style, matched by its id or by its w:name; Chinese Word saves it with the id N and the name heading N. A style whose id is the bare number N but whose name is another is not it: LibreOffice saves a custom style such as 样式1 with the id 1."]
+      }
+    },
+    {
+      "name": "word_paragraph_font",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text selecting a paragraph."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based paragraph occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails."},
+          "expected_font": {"type": "string", "description": "Expected effective font family."},
+          "font_kind": {"type": "string", "enum": ["east_asia", "ascii", "hansi", "cs"], "description": "The OOXML font slot to ask about; a run is asked only when some character it shows is drawn from that slot. Omit to ask for the East Asian font of text showing East Asian characters, and for the face other text is shown in."}
+        },
+        "required": ["text", "expected_font"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one body paragraph by visible text.",
+        "assertion": "Every visible run in the paragraph must use expected_font after inheritance, in font_kind or with font_kind omitted in the slot the paragraph's text picks (see the edge cases).",
+        "edge_cases": ["A paragraph with no visible runs fails; a requested slot one source leaves unstated does not borrow another script slot.", "A stated slot is asked only of runs showing a character drawn from it; with no slot stated, text showing East Asian characters is asked for its East Asian font (中文字体) and other text for every slot it is drawn from (Basic Latin is ascii, CJK ideographs, kana, Hangul, CJK punctuation and full-width forms are eastAsia, Hebrew/Arabic/Thai are cs, other letters hAnsi, and a punctuation mark or symbol shared between scripts (a curly quote, a dash) hAnsi, or eastAsia under w:hint eastAsia; such a shared character counts only in text with nothing else, so COACH’S NOTE is asked for its letters' font); a font in a slot none of the characters use shows nothing, and a selection with no such run fails.", "A slot no run property, style or w:docDefaults names shows the application default: Times New Roman for ascii, hAnsi and cs, 宋体 (SimSun) for eastAsia; a theme font applies only where a w:rFonts theme attribute refers to it."]
+      }
+    },
+    {
+      "name": "word_paragraph_font_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text selecting a paragraph."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based paragraph occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails."},
+          "expected_size": {"type": "number", "description": "Expected font size in points."},
+          "size_comparison": {"type": "string", "enum": ["equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal", "not_equals"], "default": "equals", "description": "Numeric comparison within 0.05 point, which a bound admits as equality does: a size within it of the bound meets an inclusive bound and not a strict one."}
+        },
+        "required": ["text", "expected_size"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one body paragraph by visible text.",
+        "assertion": "Every visible run size must satisfy size_comparison.",
+        "edge_cases": ["A paragraph with no visible runs fails."]
+      }
+    },
+    {
+      "name": "word_paragraph_bold",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text selecting a paragraph."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based paragraph occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails."},
+          "expected_bold": {"type": "boolean", "default": true, "description": "Required effective bold state for every visible run."}
+        },
+        "required": ["text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one body paragraph by visible text.",
+        "assertion": "Every visible run's effective bold state must equal expected_bold.",
+        "edge_cases": ["Bold follows OOXML toggle inheritance: a run's own w:b decides; otherwise a paragraph style and a character style that both turn it on cancel out.", "In a table, a table style turning bold on (a bold header row) bolds text that no paragraph or character style states w:b for; where the document default turns it on or a paragraph or character style states w:b, Word, which by ECMA-376 inverts it once more for the table style, and LibreOffice, which keeps those styles' value, can show it differently, and the run fails expected_bold true and false alike. A text box anchored in a cell holds a story of its own, which the table style does not reach."]
+      }
+    },
+    {
+      "name": "word_paragraph_numbering_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text selecting a paragraph."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based paragraph occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails."},
+          "expected_level_text": {"type": "string", "description": "The whole w:lvlText when written with a %N placeholder (e.g. \"%1.\"); otherwise the first label shown (e.g. \"1.\", \"A.\", \"第一章\") or, with no digit, a word or mark the label contains (e.g. \"Part\", \".\", \"☐\")."}
+        },
+        "required": ["text", "expected_level_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one paragraph and resolves direct or style numbering.",
+        "assertion": "With a % placeholder, w:lvlText equals expected_level_text whole. Otherwise the level text, with its own placeholder replaced by w:start in the level format, equals it; or expected_level_text has no digit and appears as whole words in the literal level text, read as the characters the level's font draws.",
+        "edge_cases": ["A paragraph without effective numbering fails.", "\"%1\" is not \"%1.\" and a level-2 \"%1.%2.\" is not \"1.\".", "A literal lvlText \"1.\" with no placeholder is not the numbering 1., 2., 3.", "An unstated w:start is 0.", "A label is rendered only in a format Word and LibreOffice show alike below one hundred: decimal, letters, roman numerals, the Chinese counting forms (一, 十一), the legal forms (壹, 壹拾), ideographDigital below ten, circled numbers up to ⑳ (ideographEnclosedCircle as ① or ㊀), heavenly stems and zodiac branches; a format the two show differently (taiwaneseDigital, ideographParenthesized, decimalEnclosedParen, ordinal) cannot be told and fails.", "A mark is the character it draws: a code a symbol-encoded level font (w:lvl/w:rPr/w:rFonts Symbol, Wingdings, Wingdings 2, Wingdings 3) stores, directly or moved to U+F0xx, is the glyph that font shows (Symbol U+F0B7 is •, Wingdings U+F0A8 is ◻), as is an OpenSymbol bullet code, and expected_level_text giving such a code as stored is read in the level's font too; and one bullet shape drawn at different sizes is one mark: • ● ∙, ■ ▪, □ ◻ ☐, ◆ ⬥, ✓ ✔, ✗ ✘."]
+      }
+    },
+    {
+      "name": "word_style_paragraphs_font",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_name": {"type": "string", "description": "Paragraph style id, name or alias whose paragraphs are checked, such as 正文, Heading 1 or 标题 1; omit it for the document's default paragraph style (正文 / Normal)."},
+          "east_asia_font": {"type": "string", "description": "Font every visible run has to show in its East Asian slot, such as 宋体 or 黑体; font names are compared through their aliases (宋体 is SimSun)."},
+          "font_size": {"type": "number", "description": "Font size in points every visible run has to show, such as 10.5 for 五号 or 12 for 小四."}
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [{"required": ["east_asia_font"]}, {"required": ["font_size"]}]
+      },
+      "semantics": {
+        "selector": "The paragraphs of the body's own flow (block content controls looked through; table cells and text boxes are not body flow) that have visible text and that the seed shows in style_name, or in the default paragraph style when it is omitted, found again in the submission by their text, in order; together with any the submission itself shows in that style. A w:pStyle names a style by its exact styleId; one with no w:pStyle, or naming a style the document does not define, is shown in the default style.",
+        "assertion": "Every visible run of every such paragraph has the effective East Asian font east_asia_font and/or the effective size font_size within 0.05 pt, resolved through the run's w:rPr, its character style, the paragraph style chain, the table style and w:docDefaults, theme fonts resolved.",
+        "edge_cases": ["A style_name the document does not define fails, and so does a style no body paragraph with text is shown in.", "Formatting the style, formatting each paragraph directly, or moving the paragraphs to another style that shows the formatting all count; one paragraph left out fails, even when it is moved to another style, and a seed paragraph whose text is no longer there fails the rule.", "A run whose size nothing states has no size to match.", "Only runs showing a character drawn from the requested font slot are asked (Basic Latin is ascii, CJK ideographs, kana, Hangul, CJK punctuation and full-width forms are eastAsia, Hebrew/Arabic/Thai are cs, other letters hAnsi, and a punctuation mark or symbol shared between scripts (a curly quote, a dash) hAnsi, or eastAsia under w:hint eastAsia; such a shared character counts only in text with nothing else, so COACH’S NOTE is asked for its letters' font); a font in a slot none of the characters use shows nothing, and a selection with no such run fails.", "A slot no run property, style or w:docDefaults names shows the application default: Times New Roman for ascii, hAnsi and cs, 宋体 (SimSun) for eastAsia; a theme font applies only where a w:rFonts theme attribute refers to it.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."]
+      }
+    }
+  ]
+}

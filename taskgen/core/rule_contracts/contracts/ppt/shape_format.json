@@ -1,0 +1,348 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_two_run_font_same",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "first_text": {"type": "string", "description": "Text selecting the first phrase, found within one paragraph across however many runs draw it."},
+          "second_text": {"type": "string", "description": "Text selecting the second phrase, found within one paragraph across however many runs draw it."},
+          "font_script": {"type": "string", "enum": ["east_asian", "latin"], "description": "Which script's rendered typeface to compare."},
+          "expected_same": {"type": "boolean", "description": "Whether the two rendered typefaces must be equal."}
+        },
+        "required": ["slide", "first_text", "second_text", "font_script", "expected_same"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Finds each text within one paragraph the slide draws, across however many runs draw it (LibreOffice saves text mixing Chinese and Latin as one run per script, 2024年销售额 as 2024 and 年销售额): the first place whose runs say exactly the text (case and whitespace folded), and only when none does, the first place showing it among more. Of those runs, the ones holding characters of the requested script are read (all of them when none does), since a run's face for a script draws only that script's characters. Each run's typeface for the requested script is the nearest one stated along its chain (its own a:rPr, its paragraph's a:pPr/a:defRPr, the a:lstStyle of its shape and of the placeholders that shape fills on the layout and master, its shape style's a:fontRef, the master's text style for the placeholder kind, then p:defaultTextStyle), else the theme font its placeholder takes (major for a title, minor otherwise); a theme font reference (+mn-lt, +mj-ea) is the face the slide master's theme font scheme names for it.",
+        "assertion": "Every run read for a text renders one face, and normalized font equality of the two texts' faces equals expected_same.",
+        "edge_cases": ["A typeface stated for another script is not substituted; a run that inherits its face is compared by the face it inherits.", "A theme font reference naming an empty theme slot is no face and fails.", "A text whose runs render different faces for the script has no one face and fails either way.", "A text shown in more places on the slide than on the seed's slide now at that position names none, and the rule fails both ways: a copy the submission adds, however small, does not stand in for the text the task is about, and a paragraph of the seed's that showed it still counts once edited to stop showing it while looking the same (a letter swapped for a look-alike). Text in an object the slide does not draw is not read: one hidden in the Selection Pane (p:cNvPr@hidden) or inside a hidden group, or lying wholly beyond the slide's edges."]
+      }
+    },
+    {
+      "name": "ppt_two_run_font_size_same",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "first_text": {"type": "string", "description": "Text selecting the first phrase, found within one paragraph across however many runs draw it."},
+          "second_text": {"type": "string", "description": "Text selecting the second phrase, found within one paragraph across however many runs draw it."},
+          "expected_same": {"type": "boolean", "description": "Whether the two rendered sizes must be equal."}
+        },
+        "required": ["slide", "first_text", "second_text", "expected_same"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Finds each text within one paragraph the slide draws, across however many runs draw it (LibreOffice saves text mixing Chinese and Latin as one run per script, 2024年销售额 as 2024 and 年销售额): the first place whose runs say exactly the text (case and whitespace folded), and only when none does, the first place showing it among more. Each run's size is the nearest sz stated along its chain (its own a:rPr, its paragraph's a:pPr/a:defRPr, the a:lstStyle of its shape and of the placeholders that shape fills on the layout and master, its shape style's a:fontRef, the master's text style for the placeholder kind, then p:defaultTextStyle), and 18 points when none states one.",
+        "assertion": "Every run drawing a text renders one size, and size equality of the two texts equals expected_same.",
+        "edge_cases": ["A size a run inherits is the size it renders at, so a run sized by its list style and one stating that size are the same size.", "A text whose runs render at different sizes has no one size and fails either way.", "A text shown in more places on the slide than on the seed's slide now at that position names none, and the rule fails both ways: a copy the submission adds, however small, does not stand in for the text the task is about, and a paragraph of the seed's that showed it still counts once edited to stop showing it while looking the same (a letter swapped for a look-alike). Text in an object the slide does not draw is not read: one hidden in the Selection Pane (p:cNvPr@hidden) or inside a hidden group, or lying wholly beyond the slide's edges."]
+      }
+    },
+    {
+      "name": "ppt_two_run_scheme_color_same",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "first_text": {"type": "string", "description": "Text selecting the first phrase, found within one paragraph across however many runs draw it."},
+          "second_text": {"type": "string", "description": "Text selecting the second phrase, found within one paragraph across however many runs draw it."},
+          "expected_same": {"type": "boolean", "description": "Whether the two texts render in the same colour."}
+        },
+        "required": ["slide", "first_text", "second_text", "expected_same"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Finds each text within one paragraph the slide draws, across however many runs draw it (LibreOffice saves text mixing Chinese and Latin as one run per script, 2024年销售额 as 2024 and 年销售额): the first place whose runs say exactly the text (case and whitespace folded), and only when none does, the first place showing it among more. Each run's colour is the fill the nearest holder along its chain (its own a:rPr, its paragraph's a:pPr/a:defRPr, the a:lstStyle of its shape and of the placeholders that shape fills on the layout and master, its shape style's a:fontRef, the master's text style for the placeholder kind, then p:defaultTextStyle) states, a solid one resolved to the colour it renders as, through the slide's colour map and the master's theme with modifiers applied.",
+        "assertion": "Every run drawing a text renders one colour, and rendered-colour equality of the two texts, within 2 per 0-255 channel, equals expected_same.",
+        "edge_cases": ["A colour a run inherits is the colour it renders in; a run that nothing colours renders in the theme's text colour tx1, through the slide's colour map, and a run whose nearest fill is not solid has no colour to compare and fails.", "A text whose runs render in different colours has no one colour and fails either way.", "A theme swatch equals the srgbClr of the hex it shows, within 2 per channel since Office and LibreOffice round its modifiers differently (tx1 lightened 50% computes to 808080 and PowerPoint shows 7F7F7F); accent1 darkened is not accent1.", "A link -- a run whose own a:rPr carries an a:hlinkClick or a:hlinkMouseOver stating an action or a relationship -- is drawn in the theme's hlink colour whatever the run states, unless the link is marked ahyp:hlinkClr val=\"tx\", as ppt_text_color reads it.", "A text shown in more places on the slide than on the seed's slide now at that position names none, and the rule fails both ways: a copy the submission adds, however small, does not stand in for the text the task is about, and a paragraph of the seed's that showed it still counts once edited to stop showing it while looking the same (a letter swapped for a look-alike). Text in an object the slide does not draw is not read: one hidden in the Selection Pane (p:cNvPr@hidden) or inside a hidden group, or lying wholly beyond the slide's edges."]
+      }
+    },
+    {
+      "name": "ppt_slide_shape_fill_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "shape_name": {"type": "string", "description": "Optional visible text or non-visual shape name; omit to inspect every shape on the slide."},
+          "expected_color": {"type": "string", "description": "Expected RGB or scheme-colour token."}
+        },
+        "required": ["slide", "expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the solid, gradient or pattern fill each matching shape is drawn with: the fill its p:spPr states (a:grpFill is the enclosing group's), else the theme fill style its p:style a:fillRef selects (fillStyleLst from idx 1, bgFillStyleLst from 1001) with phClr standing for the reference's colour, else, for a placeholder stating neither, the fill the same placeholder on its layout then its master states. Only objects the slide draws are selected: a copy in an mc:AlternateContent branch PowerPoint passes over is not on the slide.",
+        "assertion": "At least one colour of that fill equals expected_color or its theme alias.",
+        "edge_cases": ["With shape_name, a label names the object the slide draws whose visible text is the label, else the one whose non-visual name is, else the one whose visible text or non-visual name contains it, a number in it never cut short (\"Box 1\" is not \"Box 10\"); the best of these has to be one object, or the label names none. A placeholder's non-visual name is the one PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), never a name of its own: LibreOffice renames every placeholder \"PlaceHolder N\" when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name, and that is what it answers to.", "An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it.", "A label that more objects on the slide stand for than on the seed's slide now at that position names none, and the rule fails both ways. Each object answering as closely as the seed's object did, by visible text or non-visual name as above, counts, and so does each object that is a seed object that answered, kept - of its kind and saying what it said (a letter swapped for a look-alike included; what it says is the text it draws, not a name, alternative text or anything an extension list holds), drawing its image (told by its decoded pixels, so the image saved again or with bytes appended is still it), or, saying nothing or nearly the same, drawn where it was (a straight line counted a point thick) - however it is now named, each object counting for the seed object it resembles most: an object the submission adds saying the label, however small, does not stand in for the one the task is about, nor does a copy drawn behind it under its name once the original is renamed. An object added with the label only inside a longer name, saying and placed otherwise, answers less closely and is never picked in its place.", "A colour elsewhere in the theme or slide package does not satisfy the rule.", "A font colour is not the shape fill.", "A phClr colour of a referenced theme style answers only to the colour it renders as, the reference's colour with the style's modifiers applied: a theme gradient's colours are its stops' tints and shades, not the accent itself, which is what LibreOffice writes out as a:srgbClr stops when it saves the shape, so either encoding answers alike.", "A theme slot named in expected_color by any of its names (accent1 or \"Accent 1\", tx1, \"Text 1\" or 文字1, bg1, \"Background 1\" or 背景1, dk1, lt1, dk2, lt2, hlink, folHlink) matches the unmodified slot and the colour that slot renders through the slide's colour map and theme, which is how LibreOffice saves it; a darker or lighter swatch of it renders another colour and has to be stated as the hex colour it renders as.", "A theme colour name in expected_color (accent1, \"Text 1\") also matches the colour that slot renders as, since LibreOffice writes a theme swatch back as its hex."]
+      }
+    },
+    {
+      "name": "ppt_slide_shape_outline_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "shape_name": {"type": "string", "description": "Optional visible text or non-visual shape name; omit to inspect every shape on the slide."},
+          "expected_color": {"type": "string", "description": "Expected RGB or scheme-colour token."}
+        },
+        "required": ["slide", "expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the fill each matching shape's outline is drawn with: the one its p:spPr/a:ln states, else that of the theme line its p:style a:lnRef selects (lnStyleLst from idx 1) with phClr standing for the reference's colour, else, for a placeholder stating neither, the outline the same placeholder on its layout then its master states. Only objects the slide draws are selected: a copy in an mc:AlternateContent branch PowerPoint passes over is not on the slide.",
+        "assertion": "At least one colour of that visible outline fill equals expected_color or its theme alias.",
+        "edge_cases": ["With shape_name, a label names the object the slide draws whose visible text is the label, else the one whose non-visual name is, else the one whose visible text or non-visual name contains it, a number in it never cut short (\"Box 1\" is not \"Box 10\"); the best of these has to be one object, or the label names none. A placeholder's non-visual name is the one PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), never a name of its own: LibreOffice renames every placeholder \"PlaceHolder N\" when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name, and that is what it answers to.", "An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it.", "A label that more objects on the slide stand for than on the seed's slide now at that position names none, and the rule fails both ways. Each object answering as closely as the seed's object did, by visible text or non-visual name as above, counts, and so does each object that is a seed object that answered, kept - of its kind and saying what it said (a letter swapped for a look-alike included; what it says is the text it draws, not a name, alternative text or anything an extension list holds), drawing its image (told by its decoded pixels, so the image saved again or with bytes appended is still it), or, saying nothing or nearly the same, drawn where it was (a straight line counted a point thick) - however it is now named, each object counting for the seed object it resembles most: an object the submission adds saying the label, however small, does not stand in for the one the task is about, nor does a copy drawn behind it under its name once the original is renamed. An object added with the label only inside a longer name, saying and placed otherwise, answers less closely and is never picked in its place.", "A fill colour or a colour on an unrelated object does not prove an outline colour.", "An outline filled with a:noFill draws no colour.", "A phClr colour of a referenced theme line answers only to the colour it renders as, the reference's colour with the line style's modifiers applied (a line shaded to 95% is not the accent), which is what LibreOffice writes out when it saves the shape.", "A theme slot named in expected_color by any of its names (accent1 or \"Accent 1\", tx1, \"Text 1\" or 文字1, bg1, \"Background 1\" or 背景1, dk1, lt1, dk2, lt2, hlink, folHlink) matches the unmodified slot and the colour that slot renders through the slide's colour map and theme, which is how LibreOffice saves it; a darker or lighter swatch of it renders another colour and has to be stated as the hex colour it renders as.", "A theme colour name in expected_color (accent1, \"Text 1\") also matches the colour that slot renders as, since LibreOffice writes a theme swatch back as its hex."]
+      }
+    },
+    {
+      "name": "ppt_shape_opacity",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "shape_name": {"type": "string", "description": "Optional visible text or non-visual shape name; omit to inspect every shape on the slide."},
+          "expected_opacity_percent": {"type": "number", "description": "Expected remaining opacity as a percentage from 0 to 100."}
+        },
+        "required": ["slide", "expected_opacity_percent"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the opacity of each colour the visible body of the matching shapes paints.",
+        "assertion": "At least one such colour's opacity equals expected_opacity_percent within 0.0005 percentage point, half the smallest a:alpha encoding step.",
+        "edge_cases": ["With shape_name, a label names the object the slide draws whose visible text is the label, else the one whose non-visual name is, else the one whose visible text or non-visual name contains it, a number in it never cut short (\"Box 1\" is not \"Box 10\"); the best of these has to be one object, or the label names none. A placeholder's non-visual name is the one PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), never a name of its own: LibreOffice renames every placeholder \"PlaceHolder N\" when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name, and that is what it answers to.", "An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it.", "A label that more objects on the slide stand for than on the seed's slide now at that position names none, and the rule fails both ways. Each object answering as closely as the seed's object did, by visible text or non-visual name as above, counts, and so does each object that is a seed object that answered, kept - of its kind and saying what it said (a letter swapped for a look-alike included; what it says is the text it draws, not a name, alternative text or anything an extension list holds), drawing its image (told by its decoded pixels, so the image saved again or with bytes appended is still it), or, saying nothing or nearly the same, drawn where it was (a straight line counted a point thick) - however it is now named, each object counting for the seed object it resembles most: an object the submission adds saying the label, however small, does not stand in for the one the task is about, nor does a copy drawn behind it under its name once the original is renamed. An object added with the label only inside a longer name, saying and placed otherwise, answers less closely and is never picked in its place.", "A filled shape is read from the colours of the fill it is drawn with only (its p:spPr fill, a:grpFill as the group's, or the theme fill style its a:fillRef selects); shadow, outline and text alpha do not count. A picture, and a shape with a picture fill, is read from its a:blip/a:alphaModFix@amt, 100% when absent. A shape painting no fill (a:noFill, or no stated fill and a:fillRef absent/idx 0 or 1000) is read from its drawn outline (the a:ln fill's colours, or the theme line from a:lnRef) and, with no outline drawn, from the colour of each visible text run. A colour with no a:alpha is 100%."]
+      }
+    },
+    {
+      "name": "ppt_shape_transparency_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "shape_name": {"type": "string", "description": "Visible text or non-visual name that uniquely identifies the shape."}
+        },
+        "required": ["slide", "shape_name"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one shape by visible text or non-visual name and reads the opacity of each colour its visible body paints.",
+        "assertion": "At least one such colour's opacity is below 100 percent.",
+        "edge_cases": ["shape_name names a shape as follows. A label names the object the slide draws whose visible text is the label, else the one whose non-visual name is, else the one whose visible text or non-visual name contains it, a number in it never cut short (\"Box 1\" is not \"Box 10\"); the best of these has to be one object, or the label names none. A placeholder's non-visual name is the one PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), never a name of its own: LibreOffice renames every placeholder \"PlaceHolder N\" when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name, and that is what it answers to.", "An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it.", "A label that more objects on the slide stand for than on the seed's slide now at that position names none, and the rule fails both ways. Each object answering as closely as the seed's object did, by visible text or non-visual name as above, counts, and so does each object that is a seed object that answered, kept - of its kind and saying what it said (a letter swapped for a look-alike included; what it says is the text it draws, not a name, alternative text or anything an extension list holds), drawing its image (told by its decoded pixels, so the image saved again or with bytes appended is still it), or, saying nothing or nearly the same, drawn where it was (a straight line counted a point thick) - however it is now named, each object counting for the seed object it resembles most: an object the submission adds saying the label, however small, does not stand in for the one the task is about, nor does a copy drawn behind it under its name once the original is renamed. An object added with the label only inside a longer name, saying and placed otherwise, answers less closely and is never picked in its place.", "A selector matching zero or multiple shapes fails.", "A filled shape is read from the colours of the fill it is drawn with only (its p:spPr fill, a:grpFill as the group's, or the theme fill style its a:fillRef selects); shadow, outline and text alpha do not count. A picture, and a shape with a picture fill, is read from its a:blip/a:alphaModFix@amt, 100% when absent. A shape painting no fill (a:noFill, or no stated fill and a:fillRef absent/idx 0 or 1000) is read from its drawn outline (the a:ln fill's colours, or the theme line from a:lnRef) and, with no outline drawn, from the colour of each visible text run. A colour with no a:alpha is 100%."]
+      }
+    },
+    {
+      "name": "ppt_shape_fill",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "shape_name": {"type": "string", "description": "Visible text or non-visual name that uniquely identifies the shape."},
+          "fill_kind": {"type": "string", "enum": ["solid", "gradient", "pattern", "picture", "none"], "description": "The kind of fill the shape's body is drawn with; none when nothing paints it."}
+        },
+        "required": ["slide", "shape_name", "fill_kind"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one shape by visible text or non-visual name and reads the fill its body is drawn with: the one its p:spPr (p:grpSpPr) states, a:grpFill as the enclosing group's, else the theme fill style its p:style a:fillRef selects.",
+        "assertion": "That fill has fill_kind; none when nothing paints the body (a:noFill, or no stated fill and no a:fillRef naming a theme fill).",
+        "edge_cases": ["shape_name names a shape as follows. A label names the object the slide draws whose visible text is the label, else the one whose non-visual name is, else the one whose visible text or non-visual name contains it, a number in it never cut short (\"Box 1\" is not \"Box 10\"); the best of these has to be one object, or the label names none. A placeholder's non-visual name is the one PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), never a name of its own: LibreOffice renames every placeholder \"PlaceHolder N\" when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name, and that is what it answers to.", "An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it.", "A label that more objects on the slide stand for than on the seed's slide now at that position names none, and the rule fails both ways. Each object answering as closely as the seed's object did, by visible text or non-visual name as above, counts, and so does each object that is a seed object that answered, kept - of its kind and saying what it said (a letter swapped for a look-alike included; what it says is the text it draws, not a name, alternative text or anything an extension list holds), drawing its image (told by its decoded pixels, so the image saved again or with bytes appended is still it), or, saying nothing or nearly the same, drawn where it was (a straight line counted a point thick) - however it is now named, each object counting for the seed object it resembles most: an object the submission adds saying the label, however small, does not stand in for the one the task is about, nor does a copy drawn behind it under its name once the original is renamed. An object added with the label only inside a longer name, saying and placed otherwise, answers less closely and is never picked in its place.", "A selector matching zero or multiple shapes fails.", "A text run's fill is not the shape's.", "A graphic frame has no fill of its own and fails every kind."]
+      }
+    },
+    {
+      "name": "ppt_slide_has_shape_fill",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "fill_kind": {"type": "string", "enum": ["solid", "gradient", "pattern", "picture", "none"], "description": "The kind of fill at least one shape's body is drawn with; none when nothing paints it."}
+        },
+        "required": ["slide", "fill_kind"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the fill each object the slide draws is drawn with, as ppt_shape_fill does.",
+        "assertion": "At least one shape is drawn with fill_kind.",
+        "edge_cases": ["An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it.", "The slide background and fills on linked layout or master parts are outside this rule."]
+      }
+    },
+    {
+      "name": "ppt_shape_effect",
+      "libreoffice_unstorable_values": {"effect_kind": ["reflection", "bevel", "three_d"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "shape_name": {"type": "string", "description": "Visible text or non-visual name that uniquely identifies the shape."},
+          "effect_kind": {"type": "string", "enum": ["shadow", "reflection", "glow", "soft_edge", "bevel", "three_d"], "description": "Concrete DrawingML effect family required on the shape."}
+        },
+        "required": ["slide", "shape_name", "effect_kind"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one shape and reads the effects it is drawn with: each of a:effectLst|a:effectDag, a:scene3d and a:sp3d its p:spPr states, else the same part of the theme effect style (effectStyleLst from idx 1) its p:style a:effectRef selects.",
+        "assertion": "At least one element of effect_kind is drawn and shows: shadow is a:outerShdw, a:innerShdw or a:prstShdw, bevel a:bevelT (a:bevelB only under a turned camera), three_d a turned a:scene3d camera - a preset whose name does not end in Front, or an a:rot with a non-zero lat, lon or rev - or an a:sp3d whose bevel shows, whose contour is wider than 0, or whose extrusion is deeper than 0 under a turned camera. Each effect is read at its schema defaults: a shadow needs a blur, a distance, a scale or a skew and a colour that is not fully transparent, a glow, soft edge or blur a radius above 0, a reflection a start or end opacity above 0, and a bevel a width and height above 0.",
+        "edge_cases": ["shape_name names a shape as follows. A label names the object the slide draws whose visible text is the label, else the one whose non-visual name is, else the one whose visible text or non-visual name contains it, a number in it never cut short (\"Box 1\" is not \"Box 10\"); the best of these has to be one object, or the label names none. A placeholder's non-visual name is the one PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), never a name of its own: LibreOffice renames every placeholder \"PlaceHolder N\" when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name, and that is what it answers to.", "An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it.", "A label that more objects on the slide stand for than on the seed's slide now at that position names none, and the rule fails both ways. Each object answering as closely as the seed's object did, by visible text or non-visual name as above, counts, and so does each object that is a seed object that answered, kept - of its kind and saying what it said (a letter swapped for a look-alike included; what it says is the text it draws, not a name, alternative text or anything an extension list holds), drawing its image (told by its decoded pixels, so the image saved again or with bytes appended is still it), or, saying nothing or nearly the same, drawn where it was (a straight line counted a point thick) - however it is now named, each object counting for the seed object it resembles most: an object the submission adds saying the label, however small, does not stand in for the one the task is about, nor does a copy drawn behind it under its name once the original is renamed. An object added with the label only inside a longer name, saying and placed otherwise, answers less closely and is never picked in its place.", "Markup that draws nothing is no effect: a glow of radius 0, a shadow with no blur and no distance, one in a fully transparent colour, or the front-facing camera PowerPoint and LibreOffice write beside a bevel, which LibreOffice keeps after the bevel is removed. A size under half a point (6350 EMUs) draws nothing either: a glow, soft edge or blur radius, a shadow's blur or distance, a bevel's width or height, an extrusion or contour that small leaves the object as it was, and LibreOffice drops it to nothing on saving.", "A gallery name is not accepted as evidence for an effect.", "A text run's effect is not the shape's.", "An empty a:effectLst in p:spPr removes the style's shadow, glow, reflection and soft edge.",
+        "LibreOffice keeps no effect on a connector or a line (p:cxnSp, or a p:sp of preset line), stated or from the style, so generation asks effects only of other shapes.",
+        "LibreOffice gives a shape only a shadow, a glow and a soft edge; it has no reflection or bevel to make, and its own 3-D extrusion is not saved to .pptx, so generation does not ask for reflection, bevel or three_d."]
+      }
+    },
+    {
+      "name": "ppt_shape_style",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "shape_name": {"type": "string", "description": "Visible text or non-visual name that uniquely identifies the shape."},
+          "expected_scheme_color": {"type": "string", "enum": ["accent1", "accent2", "accent3", "accent4", "accent5", "accent6"], "description": "The accent the shape's style is shown in: what every style reference that paints names, and what a fill or line the shape states over its reference renders as."}
+        },
+        "required": ["slide", "shape_name", "expected_scheme_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads a:lnRef, a:fillRef, and a:effectRef from the shape's direct p:style, and the fill, outline fill and effect list its p:spPr states over them.",
+        "assertion": "The fill and the line each show the style in expected_scheme_color: a reference that paints - a:fillRef with no fill stated in p:spPr, a:lnRef with no fill stated in p:spPr/a:ln - names it, and a stated fill or line renders as it; an a:effectRef whose effect style paints phClr and is not replaced names it too.",
+        "edge_cases": ["shape_name names a shape as follows. A label names the object the slide draws whose visible text is the label, else the one whose non-visual name is, else the one whose visible text or non-visual name contains it, a number in it never cut short (\"Box 1\" is not \"Box 10\"); the best of these has to be one object, or the label names none. A placeholder's non-visual name is the one PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), never a name of its own: LibreOffice renames every placeholder \"PlaceHolder N\" when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name, and that is what it answers to.", "An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it.", "A label that more objects on the slide stand for than on the seed's slide now at that position names none, and the rule fails both ways. Each object answering as closely as the seed's object did, by visible text or non-visual name as above, counts, and so does each object that is a seed object that answered, kept - of its kind and saying what it said (a letter swapped for a look-alike included; what it says is the text it draws, not a name, alternative text or anything an extension list holds), drawing its image (told by its decoded pixels, so the image saved again or with bytes appended is still it), or, saying nothing or nearly the same, drawn where it was (a straight line counted a point thick) - however it is now named, each object counting for the seed object it resembles most: an object the submission adds saying the label, however small, does not stand in for the one the task is about, nor does a copy drawn behind it under its name once the original is renamed. An object added with the label only inside a longer name, saying and placed otherwise, answers less closely and is never picked in its place.", "A localized gallery label is not a style identity and cannot be supplied.", "A fill stated in p:spPr or its a:ln replaces the reference, colour and all, so the reference's scheme-colour token is not seen and is not read: LibreOffice recolours a shape by writing p:spPr and leaves p:style as it was. The stated fill passes as an opaque a:solidFill rendering as the expected accent (theme swatch or hex), or as the referenced theme style written out in that accent. Written out means the same fill kind as fillStyleLst/bgFillStyleLst/lnStyleLst[idx]; for a gradient, the same stops at the same positions running the same way; each colour opaque as in the style and rendering like the style's colour, or, when the style modifies the colour, sharing the hue of the colour it modifies or of its own rendering: tint, shade, lumMod, lumOff and satMod keep the reference colour's hue, so a stop LibreOffice writes much paler than the scorer's arithmetic still has the accent's hue. A grey has no hue and agrees only with a near-grey of about the same lightness. When the referenced theme line states no fill, as LibreOffice writes its themes, a solid line in the accent's hue (a grey of about the same lightness, for a grey accent) passes. noFill, grpFill, picture, a translucent colour, a different hue, or a modified colour where the style's colour is plain still fails.", "With no stated fill, a:fillRef idx 0 or 1000, or a:lnRef idx 0, paints nothing and fails.", "An a:effectRef selects effectStyleLst[idx], counted from one, and its token is seen only through a part of that effect style (its effect list, scene3d or sp3d) that colours something phClr and that p:spPr does not state itself (an a:effectLst or a:effectDag replaces the effect list); otherwise its token is not read. A shape with no p:style fails.", "A shape with more than one p:style is schema-invalid and fails."]
+      }
+    },
+    {
+      "name": "ppt_shape_outline_width",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "shape_name": {"type": "string", "description": "Visible text or non-visual name that uniquely identifies the shape."},
+          "expected_width_points": {"type": "number", "description": "Expected direct outline width in points."}
+        },
+        "required": ["slide", "shape_name", "expected_width_points"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the selected shape's outline chain, nearest first: its p:spPr/a:ln, then the theme line its p:style lnRef names; a placeholder with no lnRef goes on to the same placeholder on its layout, then its master, each read the same way.",
+        "assertion": "The outline must be drawn -- the nearest fill stated along the chain is visible -- and its width, the nearest a:ln@w along the chain, converted to points equals expected_width_points within 0.05 pt.",
+        "edge_cases": ["shape_name names a shape as follows. A label names the object the slide draws whose visible text is the label, else the one whose non-visual name is, else the one whose visible text or non-visual name contains it, a number in it never cut short (\"Box 1\" is not \"Box 10\"); the best of these has to be one object, or the label names none. A placeholder's non-visual name is the one PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), never a name of its own: LibreOffice renames every placeholder \"PlaceHolder N\" when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name, and that is what it answers to.", "An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it.", "A label that more objects on the slide stand for than on the seed's slide now at that position names none, and the rule fails both ways. Each object answering as closely as the seed's object did, by visible text or non-visual name as above, counts, and so does each object that is a seed object that answered, kept - of its kind and saying what it said (a letter swapped for a look-alike included; what it says is the text it draws, not a name, alternative text or anything an extension list holds), drawing its image (told by its decoded pixels, so the image saved again or with bytes appended is still it), or, saying nothing or nearly the same, drawn where it was (a straight line counted a point thick) - however it is now named, each object counting for the seed object it resembles most: an object the submission adds saying the label, however small, does not stand in for the one the task is about, nor does a copy drawn behind it under its name once the original is renamed. An object added with the label only inside a longer name, saying and placed otherwise, answers less closely and is never picked in its place.", "A noFill outline, or a text box with no lnRef, draws no line and fails whatever width it states.", "A line on another shape does not satisfy the rule.", "A placeholder stating no line is drawn with the line the same placeholder on its layout or master states, at that line's width.",
+        "LibreOffice drops a connector's p:style, so a connector at the width of the theme line its lnRef names loses that width when saved: generation asks a connector only for a width that differs from it."]
+      }
+    },
+    {
+      "name": "ppt_text_warp",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "shape_name": {"type": "string", "description": "Visible text or non-visual name that uniquely identifies the text shape."},
+          "expected_preset": {"type": "string", "description": "Exact DrawingML a:prstTxWarp@prst token, such as textArchUp or textInflate."}
+        },
+        "required": ["slide", "shape_name", "expected_preset"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads p:txBody/a:bodyPr/a:prstTxWarp from the selected shape.",
+        "assertion": "The direct prst token, textNoShape when no a:prstTxWarp is stated, equals expected_preset.",
+        "edge_cases": ["Text whose a:bodyPr states no a:prstTxWarp is not warped and answers to textNoShape, as an explicit textNoShape does; a shape with no p:txBody has no text to warp and answers to no preset.", "shape_name names a shape as follows. A label names the object the slide draws whose visible text is the label, else the one whose non-visual name is, else the one whose visible text or non-visual name contains it, a number in it never cut short (\"Box 1\" is not \"Box 10\"); the best of these has to be one object, or the label names none. A placeholder's non-visual name is the one PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), never a name of its own: LibreOffice renames every placeholder \"PlaceHolder N\" when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name, and that is what it answers to.", "An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it.", "A label that more objects on the slide stand for than on the seed's slide now at that position names none, and the rule fails both ways. Each object answering as closely as the seed's object did, by visible text or non-visual name as above, counts, and so does each object that is a seed object that answered, kept - of its kind and saying what it said (a letter swapped for a look-alike included; what it says is the text it draws, not a name, alternative text or anything an extension list holds), drawing its image (told by its decoded pixels, so the image saved again or with bytes appended is still it), or, saying nothing or nearly the same, drawn where it was (a straight line counted a point thick) - however it is now named, each object counting for the seed object it resembles most: an object the submission adds saying the label, however small, does not stand in for the one the task is about, nor does a copy drawn behind it under its name once the original is renamed. An object added with the label only inside a longer name, saying and placed otherwise, answers less closely and is never picked in its place.", "A localized ribbon label or a similarly named shape preset is not accepted."]
+      }
+    },
+    {
+      "name": "ppt_line_arrowhead",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "shape_name": {
+            "type": "string",
+            "description": "Select the one line the name the file records for it, or its alternative text, names. Omit to read every line on the slide."
+          },
+          "end": {
+            "type": "string",
+            "enum": [
+              "head",
+              "tail",
+              "either"
+            ],
+            "description": "Which end must carry the arrowhead: tail is the end the line is drawn towards, where PowerPoint puts an end arrow.",
+            "default": "tail"
+          },
+          "expected_type": {
+            "type": "string",
+            "enum": [
+              "triangle",
+              "stealth",
+              "diamond",
+              "oval",
+              "arrow"
+            ],
+            "description": "The kind of arrowhead. Omit to accept any."
+          }
+        },
+        "required": [
+          "slide"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every p:cxnSp on the slide, every p:sp drawn as a line, arc or connector preset, and every freeform whose a:custGeom path is open (an a:path with commands and no a:close that is stroked), groups included, and selects the one line shape_name names when it is given: one whose name is the label before one whose name only says it.",
+        "assertion": "One selected, drawn line's a:headEnd or a:tailEnd, as end says, has a type other than none, and the type named when expected_type is given. An end its own p:spPr/a:ln does not state is the one of the theme line its p:style a:lnRef selects.",
+        "edge_cases": [
+          "An arc, a curved or elbow connector drawn as a shape, and an open freeform, curve or scribble end in arrowheads just as a straight line does; a closed path has no ends.", "A line whose outline is a:noFill, or states no fill with no a:lnRef naming a theme line, is not drawn and shows no arrowhead.",
+          "A line's text cannot name it, since a line shows none.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "A \"|\" in the label is part of it, not a separator: \"Lumen/Sonic | Field Notes\" selects only an object showing, or named, that whole phrase, never one showing only \"Lumen/Sonic\".", "A name that more objects on the slide stand for than on the seed's slide now at that position names no line, and the rule fails: each object answering the name as closely as the seed's line did counts, and so does each object that is a seed object that answered, kept - drawn where it was (a straight line counted a point thick), saying what it said or drawing its image - however it is now named, so a copy of the line added under its name with the arrowhead on it, short or behind another shape, does not stand in for the line the task is about, nor does it once the original is renamed."
+        ]
+      },
+      "variants": [
+        { "name": "tail_triangle", "params": {"end": "tail", "expected_type": "triangle"} },
+        { "name": "tail_stealth", "params": {"end": "tail", "expected_type": "stealth"} },
+        { "name": "tail_oval", "params": {"end": "tail", "expected_type": "oval"} },
+        { "name": "tail_diamond", "params": {"end": "tail", "expected_type": "diamond"} },
+        { "name": "head_arrow", "params": {"end": "head", "expected_type": "arrow"} }
+      ]
+    },
+    {
+      "name": "ppt_shape_outline_dash",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "shape_name": {
+            "type": "string",
+            "description": "Visible text or non-visual name that uniquely identifies the object on the slide."
+          },
+          "expected_dash": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "sysDot",
+              "sysDash",
+              "dash",
+              "dashDot",
+              "lgDash",
+              "lgDashDot",
+              "lgDashDotDot"
+            ],
+            "description": "The dash the outline must be drawn with, one of the presets PowerPoint's Dash type menu offers, as ST_PresetLineDashVal names it: sysDot is Round Dot, sysDash Square Dot, lgDash Long Dash."
+          }
+        },
+        "required": [
+          "slide",
+          "shape_name",
+          "expected_dash"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the object shape_name names and reads its p:spPr/a:ln and, when that states no fill or dash, the theme line its p:style lnRef names.",
+        "assertion": "The outline is drawn - a visible fill on a:ln, or, when a:ln states none, a theme line with a visible fill - and its dash, a:ln/a:prstDash, else the theme line's, else solid, is expected_dash.",
+        "edge_cases": ["shape_name names a shape as follows. A label names the object the slide draws whose visible text is the label, else the one whose non-visual name is, else the one whose visible text or non-visual name contains it, a number in it never cut short (\"Box 1\" is not \"Box 10\"); the best of these has to be one object, or the label names none. A placeholder's non-visual name is the one PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), never a name of its own: LibreOffice renames every placeholder \"PlaceHolder N\" when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name, and that is what it answers to.", "An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it.",
+          "A label that more objects on the slide stand for than on the seed's slide now at that position names none, and the rule fails both ways. Each object answering as closely as the seed's object did, by visible text or non-visual name as above, counts, and so does each object that is a seed object that answered, kept - of its kind and saying what it said (a letter swapped for a look-alike included; what it says is the text it draws, not a name, alternative text or anything an extension list holds), drawing its image (told by its decoded pixels, so the image saved again or with bytes appended is still it), or, saying nothing or nearly the same, drawn where it was (a straight line counted a point thick) - however it is now named, each object counting for the seed object it resembles most: an object the submission adds saying the label, however small, does not stand in for the one the task is about, nor does a copy drawn behind it under its name once the original is renamed. An object added with the label only inside a longer name, saying and placed otherwise, answers less closely and is never picked in its place.",
+          "A noFill outline, or a text box with no lnRef, draws no line and fails whatever dash it states.",
+          "A custom dash (a:custDash) is none of the presets."
+        ]
+      }
+    }
+  ]
+}

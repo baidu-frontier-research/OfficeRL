@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Word 2010 shape (wps:wsp) that a DrawingML graphicData holds in a WordprocessingML drawing,
+  following CT_WordprocessingShape in [MS-ODRAWXML]. Only the shape itself is declared: the
+  group (wpg), canvas (wpc) and other Office extensions stay undeclared, and ooxml_schema.py treats
+  an undeclared extension element as out of scope rather than as an error.
+-->
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+  xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+  xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+  xmlns="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"
+  targetNamespace="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"
+  elementFormDefault="qualified" attributeFormDefault="unqualified">
+  <xsd:import namespace="http://schemas.openxmlformats.org/drawingml/2006/main"
+    schemaLocation="../iso29500-4/dml-main.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    schemaLocation="../iso29500-4/wml.xsd"/>
+  <xsd:complexType name="CT_LinkedTextboxInformation">
+    <xsd:sequence>
+      <xsd:element name="extLst" type="a:CT_OfficeArtExtensionList" minOccurs="0"/>
+    </xsd:sequence>
+    <xsd:attribute name="id" type="xsd:unsignedShort" use="required"/>
+    <xsd:attribute name="seq" type="xsd:unsignedShort" use="required"/>
+  </xsd:complexType>
+  <xsd:complexType name="CT_TextboxInfo">
+    <xsd:sequence>
+      <xsd:element ref="w:txbxContent"/>
+      <xsd:element name="extLst" type="a:CT_OfficeArtExtensionList" minOccurs="0"/>
+    </xsd:sequence>
+    <xsd:attribute name="id" type="xsd:unsignedShort" use="optional" default="0"/>
+  </xsd:complexType>
+  <xsd:complexType name="CT_WordprocessingShape">
+    <xsd:sequence>
+      <xsd:element name="cNvPr" type="a:CT_NonVisualDrawingProps" minOccurs="0"/>
+      <xsd:choice>
+        <xsd:element name="cNvSpPr" type="a:CT_NonVisualDrawingShapeProps"/>
+        <xsd:element name="cNvCnPr" type="a:CT_NonVisualConnectorProperties"/>
+      </xsd:choice>
+      <xsd:element name="spPr" type="a:CT_ShapeProperties"/>
+      <xsd:element name="style" type="a:CT_ShapeStyle" minOccurs="0"/>
+      <xsd:element name="extLst" type="a:CT_OfficeArtExtensionList" minOccurs="0"/>
+      <xsd:choice minOccurs="0">
+        <xsd:element name="txbx" type="CT_TextboxInfo"/>
+        <xsd:element name="linkedTxbx" type="CT_LinkedTextboxInformation"/>
+      </xsd:choice>
+      <xsd:element name="bodyPr" type="a:CT_TextBodyProperties"/>
+    </xsd:sequence>
+    <xsd:attribute name="normalEastAsianFlow" type="xsd:boolean" use="optional" default="false"/>
+  </xsd:complexType>
+  <xsd:element name="wsp" type="CT_WordprocessingShape"/>
+</xsd:schema>

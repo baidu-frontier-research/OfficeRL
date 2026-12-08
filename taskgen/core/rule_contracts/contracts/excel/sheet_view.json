@@ -1,0 +1,191 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_header_footer",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet to inspect."},
+          "part": {"type": "string", "enum": ["header", "footer"], "description": "Whether headers or footers are inspected."},
+          "expected_text": {"type": "string", "description": "Text as the header or footer prints it, within one section; a literal & is written once."}
+        },
+        "required": ["sheet", "part", "expected_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the odd variant selected by part, the even variant only when headerFooter@differentOddEven is set, and the first variant only when headerFooter@differentFirst is set.",
+        "assertion": "At least one printed variant must contain expected_text within one of its left, centre or right sections, as LibreOffice prints them: &L/&C/&R start sections (text before any starts the centre, and a repeated section code continues that section), && prints &, field codes (&P, &N, &D, &T, &Z, &F, &A, &G) keep their code, and font, size, colour and style codes, unknown codes and a lone & print nothing.",
+        "edge_cases": ["A phrase split across two sections is not printed as one and does not match.", "An unescaped & in stored text starts a code and prints nothing, so a header stored as \"Rights & Poetics\" prints \"Rights Poetics\"; generation must store \"&&\".", "Text stored in the even or first variant without its switch is never printed and does not count.", "A \"contains\" expectation matches a whole-token fragment: it may cross whitespace but may not end inside a longer ASCII word, number or cell address, so \"A1\" is not in \"A10\" and \"80\" is not in \"800\". A generated fragment should be a whole word, number or reference."]
+      }
+    },
+    {
+      "name": "excel_gridlines",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet whose views are inspected, offering alternative spellings separated by \"|\"."},
+          "expected_visible": {"type": "boolean", "description": "Whether gridlines are visible."}
+        },
+        "required": ["sheet", "expected_visible"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the sheetView sheet is shown in: the first one, as LibreOffice reads it, and the one whose workbookViewId is 0 (the first workbook window), as Excel reads it, or the first when none is.",
+        "assertion": "Every view read must have expected_visible, with an absent showGridLines attribute meaning visible.",
+        "edge_cases": ["A worksheet with no sheetView fails.", "A view naming any other workbook window is shown by neither application and is not read; where the first view and Excel's view differ, a value the two do not share fails both ways."]
+      }
+    },
+    {
+      "name": "excel_frozen_pane",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the pane, offering alternative spellings separated by \"|\"."},
+          "expected_state": {"type": "string", "enum": ["frozen", "split"], "description": "Exact pane state."},
+          "expected_x_split": {"type": "number", "description": "Optional exact xSplit value."},
+          "expected_y_split": {"type": "number", "description": "Optional exact ySplit value."},
+          "expected_top_left_cell": {"type": "string", "description": "Optional cell: for a frozen pane, the first cell below and right of the frozen rows and columns; for a split pane, the exact topLeftCell value."}
+        },
+        "required": ["sheet"],
+        "anyOf": [
+          {"required": ["expected_state"]},
+          {"required": ["expected_x_split"]},
+          {"required": ["expected_y_split"]},
+          {"required": ["expected_top_left_cell"]}
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the pane of the sheetView sheet is shown in: the first one, as LibreOffice reads it, and the one whose workbookViewId is 0, as Excel reads it, or the first when none is.",
+        "assertion": "Every supplied state and split must match the pane of every view read; a view read without a pane fails. A frozen pane's top-left cell asks for the splits it implies; a split pane's has to equal topLeftCell.",
+        "edge_cases": ["At least one pane property must be stated.", "A pane with no state attribute is split, the schema default; frozenSplit freezes and counts as frozen.", "For a frozen pane, a stated top-left cell requires xSplit = its column - 1 and ySplit = its row - 1 unless the splits are stated, because the frozen rows and columns are the ones above and left of it; the pane's own topLeftCell is only where the lower pane is scrolled to and is not compared. An omitted xSplit or ySplit reads as 0."]
+      }
+    },
+    {
+      "name": "excel_outline_level",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet selector; alternative spellings may be separated by a vertical bar."},
+          "element_kind": {"type": "string", "enum": ["row", "column"], "description": "Whether rows or columns are inspected."},
+          "expected_level": {"type": "integer", "description": "Expected nonzero outline level."}
+        },
+        "required": ["sheet", "element_kind", "expected_level"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads elements of element_kind on the selected worksheet.",
+        "assertion": "At least one element must have expected_level.",
+        "edge_cases": ["Rows cannot satisfy a column assertion and vice versa.", "A column takes its outline level from the first <col> covering it, as LibreOffice reads the sheet; a later <col> every column of which an earlier one already covers -- the one-column override openpyxl appends inside a wider span -- governs no column, so its outline level counts for none."]
+      }
+    },
+    {
+      "name": "excel_sheet_view_option",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet whose views are inspected, offering alternative spellings separated by \"|\"."},
+          "option": {"type": "string", "enum": ["row_col_headers", "zeros"], "description": "Which view checkbox is asked about."},
+          "expected_visible": {"type": "boolean", "description": "Whether that checkbox is ticked."}
+        },
+        "required": ["sheet", "option", "expected_visible"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the sheetView sheet is shown in: the first one, as LibreOffice reads it, and the one whose workbookViewId is 0 (the first workbook window), as Excel reads it, or the first when none is.",
+        "assertion": "Every view read has to state the requested value for that checkbox.",
+        "edge_cases": [
+          "A view naming any other workbook window is shown by neither application and is not read; where the first view and Excel's view differ, a value the two do not share fails both ways.",
+          "The attributes do not share one default: headings, zeros, the ruler and the outline symbols are shown unless cleared, while formulas are hidden unless set.",
+          "Gridlines are asked with excel_gridlines, so they are not one of the options here.",
+          "LibreOffice keeps one setting of each checkbox for the whole workbook: it reads the settings of the worksheet active when it opens the file and writes them on every worksheet it saves. It cannot store headings or zeros hidden on one worksheet and shown on another, and a workbook given with them hidden on a worksheet other than the active one is saved with them shown."
+        ]
+      }
+    },
+    {
+      "name": "excel_sheet_view_kind",
+      "libreoffice_unstorable_values": {"expected_view": ["pageLayout"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet whose views are inspected, offering alternative spellings separated by \"|\"."},
+          "expected_view": {"type": "string", "enum": ["normal", "pageBreakPreview", "pageLayout"], "description": "Which view the worksheet was saved in."}
+        },
+        "required": ["sheet", "expected_view"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the sheetView sheet is shown in: the first one, as LibreOffice reads it, and the one whose workbookViewId is 0 (the first workbook window), as Excel reads it, or the first when none is.",
+        "assertion": "Every view read has to be the requested one.",
+        "edge_cases": [
+          "A view naming any other workbook window is shown by neither application and is not read; where the first view and Excel's view differ, a value the two do not share fails both ways.",
+          "A view stating nothing is the normal one, which is what a workbook that was never switched to page-break preview carries.",
+          "LibreOffice has no page layout view and keeps one view for the whole workbook: it reads the view of the worksheet active when it opens the file and writes it on every worksheet it saves. Switching to page-break preview switches every worksheet, and a workbook given with a worksheet in page-break preview while another is active is saved in the normal view."
+        ]
+      }
+    },
+    {
+      "name": "excel_sheet_zoom_scale",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet whose views are inspected, offering alternative spellings separated by \"|\"."},
+          "expected_percent": {"type": "number", "description": "The magnification the view is displayed at, in percent."},
+          "scale_comparison": {"type": "string", "enum": ["equals", "not_equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal"], "description": "How the stored magnification is compared with the one the task states.", "default": "equals"}
+        },
+        "required": ["sheet", "expected_percent"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the sheetView sheet is shown in: the first one, as LibreOffice reads it, and the one whose workbookViewId is 0 (the first workbook window), as Excel reads it, or the first when none is.",
+        "assertion": "Every view read has to be displayed at that magnification.",
+        "edge_cases": [
+          "A view naming any other workbook window is shown by neither application and is not read; where the first view and Excel's view differ, a value the two do not share fails both ways.",
+          "A view stating no scale is shown at 100%, which is what a sheet nobody zoomed carries.",
+          "The value is a whole percentage, so it is compared at whole-percent granularity."
+        ]
+      }
+    },
+    {
+      "name": "excel_sheet_default_dimension",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet whose views are inspected, offering alternative spellings separated by \"|\"."},
+          "dimension": {"type": "string", "enum": ["row_height", "column_width"], "description": "Whether the default row height or the standard column width is asked about."},
+          "expected_size": {"type": "number", "description": "The size: points for a row height, characters for a column width."}
+        },
+        "required": ["sheet", "dimension", "expected_size"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the sheetFormatPr of sheet.",
+        "assertion": "The named attribute has to state that size; a default row height is compared to within one 96-dpi pixel (0.75pt), and a column width within 0.1 character, as excel_column_width compares one, because LibreOffice stores a width it set in hundredths of a centimetre or inch and cannot store most whole numbers of characters.",
+        "edge_cases": [
+          "These are the sizes every row and column starts at; the ones a task set on particular rows and columns are read by excel_row_height and excel_column_width.",
+          "A worksheet stating no sheetFormatPr, or no such attribute, matches nothing rather than Excel's own built-in default."
+        ]
+      }
+    },
+    {
+      "name": "excel_sheet_tab_selected",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet whose views are inspected, offering alternative spellings separated by \"|\"."},
+          "expected_selected": {"type": "boolean", "description": "Whether that sheet is showing when the workbook opens.", "default": true}
+        },
+        "required": ["sheet"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the first workbookView@activeTab (0 when absent) and the index of sheet among every sheet of the workbook, in workbook order, hidden ones included.",
+        "assertion": "The sheet is showing on open exactly when activeTab equals its index; expected_selected false asserts that another sheet is.",
+        "edge_cases": [
+          "A worksheet's own sheetView@tabSelected only groups tabs into a selection and is not read: a sheet marked selected while another is active does not open."
+        ]
+      }
+    }
+  ]
+}

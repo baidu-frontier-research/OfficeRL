@@ -1,0 +1,95 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_smartart_exists",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide index. Omit to inspect all slides."},
+          "expected_present": {"type": "boolean", "description": "Whether a SmartArt diagram must be present.", "default": true}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Follows the slide's diagramData relationship.",
+        "assertion": "At least one selected slide must own a diagramData part, or none may own one when expected_present is false.",
+        "edge_cases": ["A drawing or chart is not SmartArt.", "expected_present false also needs the seed the task started from. It reads the submission's slide at position slide, as the assertion does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is. A slide in the place of the seed's is that slide edited only when it keeps a text frame saying what the seed's said or an object drawn where the seed's drew one, other than an object of a kind another slide of the seed draws in the same place (the title box or background every slide repeats); a seed slide drawing at most one object is taken as edited by any slide in its place but a copy of another of the seed's slides. So a slide whose text frames the task all rewrites, every object left where its layout puts it, fails as a slide put in its place would. Without slide every slide of the seed that held a diagram has to still be in the deck, followed to wherever it now sits, edited or not, while deleting a slide that held none takes none away, and the slides the task added are read with them. Without the seed it fails."]
+      }
+    },
+    {
+      "name": "ppt_smartart_layout_name",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide index. Omit to inspect all slides."},
+          "expected_name": {"type": "string", "description": "Layout, as its uniqueId, the uniqueId's last segment, its Office gallery name, or a category."},
+          "comparison": {"type": "string", "enum": ["equals", "not_equals", "contains"], "description": "How the recorded layout name relates to expected_name.", "default": "equals"}
+        },
+        "required": ["expected_name"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Follows each diagram's lo relationship and reads layoutDef uniqueId and category type, and the dgm:alg types its layout nodes arrange their shapes with.",
+        "assertion": "A selected layout value satisfies comparison; not_equals requires every selected layout value to differ.",
+        "edge_cases": ["Only a definition Office ships that the scorer knows, by its uniqueId urn:microsoft.com/office/officeart/2005/8/layout/<last segment>, answers to its last segment, its gallery names and the categories Office files it under; those come from the identifier, not from the part's own dgm:cat, which drawing ignores. Any other identifier in Office's namespace answers to nothing. A definition outside Office's namespace answers to its uniqueId, its last segment, its dgm:cat types and its dgm:title.", "A layout is what it draws, and its name has to agree with how its dgm:alg arranges its shapes: in a row or column (lin), wrapped into rows (snake), round a circle (cycle), as a tree (hierRoot) or as a pyramid (pyra). An Office identifier whose layout the scorer knows to be arranged otherwise (cycle2 round a circle, process1 in a row, orgChart1 as a tree) is another layout relabelled and answers to nothing. Of a definition outside Office's namespace, a name that is a category (cycle, hierarchy, pyramid, process: lin or snake) or an Office layout's last segment answers only when the layout is arranged that way; and one arranged round a circle, as a tree or as a pyramid answers to cycle, hierarchy or pyramid whatever it files itself under, unless that word is a gallery name (Hierarchy).", "Every SmartArt diagram on the selected slides is considered.", "expected_name may be the uniqueId (urn:microsoft.com/office/officeart/2005/8/layout/process1), its last segment (process1, with any \"#N\" suffix stripped), an Office layout gallery name such as \"Basic Process\", \"Organization Chart\" or \"Hierarchy\", or a category such as \"process\". A category spelled as a gallery name answers only as the gallery name: orgChart1, in the hierarchy category, is not \"Hierarchy\". dgm:title counts only for definitions that are not Office's own, and never as a gallery name; styleLbl names are not accepted."]
+      }
+    },
+    {
+      "name": "ppt_smartart_node_type",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide index. Omit to inspect all slides."},
+          "point_text": {"type": "string", "description": "Visible text selecting one SmartArt node."},
+          "expected_type": {"type": "string", "enum": ["node", "assistant"], "description": "An ordinary node, or an assistant (dgm:pt@type asst), as an organization chart's Add Assistant makes."}
+        },
+        "required": ["point_text", "expected_type"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects a dgm:pt by text within each diagramData part.",
+        "assertion": "The same point states expected_type.",
+        "edge_cases": ["A point saying the text exactly is the one meant, so when one does only those answer (\"Act\" is not \"Practice\"); otherwise every point whose text contains it answers, a number in it never cut short.", "Text in a different node cannot satisfy the selector.", "An omitted dgm:pt@type is node.", "PowerPoint lays a SmartArt graphic out from its data model and LibreOffice draws the shapes Office cached in its drawing part (dsp:dataModelExt): a graphic whose two copies show different text - a node added to or taken from the data model alone, the drawing left as it was - has no one set of nodes, and the rule fails both ways.", "A node text more nodes on the addressed slides say than on the seed's slides now at those positions selects no node, and the rule fails both ways: a node the submission adds saying the text of the one the task is about - as an assistant, or joined where asked - does not stand in for it, and a node of the seed's that stopped saying the text while looking the same (a letter swapped for a look-alike) still counts."]
+      }
+    },
+    {
+      "name": "ppt_smartart_point_connection",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide index. Omit to inspect all slides."},
+          "first_point_text": {"type": "string", "description": "Text selecting the first endpoint."},
+          "second_point_text": {"type": "string", "description": "Text selecting the second endpoint."}
+        },
+        "required": ["first_point_text", "second_point_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves both texts to modelId values in one diagramData part.",
+        "assertion": "One dgm:cxn uses those two modelId values as its endpoints, in either order.",
+        "edge_cases": ["Only a parent-of connection (dgm:cxn@type parOf, the schema default) joins two nodes; presOf, presParOf and unknownRelationship tie a node to the shapes the layout draws for it and do not count.", "A point saying the text exactly is the one meant, so when one does only those answer (\"Act\" is not \"Practice\"); otherwise every point whose text contains it answers, a number in it never cut short.", "Two texts merely occurring in one diagram do not prove a connection.", "PowerPoint lays a SmartArt graphic out from its data model and LibreOffice draws the shapes Office cached in its drawing part (dsp:dataModelExt): a graphic whose two copies show different text - a node added to or taken from the data model alone, the drawing left as it was - has no one set of nodes, and the rule fails both ways.", "A node text more nodes on the addressed slides say than on the seed's slides now at those positions selects no node, and the rule fails both ways: a node the submission adds saying the text of the one the task is about - as an assistant, or joined where asked - does not stand in for it, and a node of the seed's that stopped saying the text while looking the same (a letter swapped for a look-alike) still counts."]
+      }
+    },
+    {
+      "name": "ppt_smartart_point_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide index. Omit to inspect all slides."},
+          "point_type": {"type": "string", "enum": ["node", "asst"], "description": "Optional dgm:pt type restricting the count."},
+          "expected_count": {"type": "integer", "description": "Required number of SmartArt points."},
+          "count_comparison": {"type": "string", "enum": ["equals", "not_equals", "less_than", "less_or_equal", "greater_than", "greater_or_equal"], "description": "How the count relates to expected_count.", "default": "equals"}
+        },
+        "required": ["expected_count"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads direct dgm:pt children of each diagramData ptLst; an omitted dgm:pt@type is node.",
+        "assertion": "One diagram's count satisfies count_comparison.",
+        "edge_cases": ["Without point_type only node and asst points are counted, so the document root, parTrans, sibTrans and presentation points are not.", "PowerPoint lays a SmartArt graphic out from its data model and LibreOffice draws the shapes Office cached in its drawing part (dsp:dataModelExt): a graphic whose two copies show different text - a node added to or taken from the data model alone, the drawing left as it was - has no one set of nodes, and the rule fails both ways.", "point_type assistant names asst; a point_type naming no point type the schema allows (node, asst, doc, pres, parTrans, sibTrans) counts nothing at all, and the rule fails whatever count is asked."]
+      }
+    }
+  ]
+}

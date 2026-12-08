@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -ne 5 ] \
+    || [ "$1" != "-png" ] \
+    || [ "$2" != "-r" ] \
+    || [ "$3" != "144" ] \
+    || [ "$5" != "page" ]; then
+    echo "taskgen: only the fixed native PDF-to-PNG command is allowed" >&2
+    exit 2
+fi
+
+pdf_name=$4
+broker_dir=${TASKGEN_LIBREOFFICE_BROKER_DIR:-}
+case "$pdf_name" in
+    ''|*/*) echo "taskgen: input must use a logical PDF file name" >&2; exit 2 ;;
+    *.pdf) ;;
+    *) echo "taskgen: input must use a logical PDF file name" >&2; exit 2 ;;
+esac
+case "$broker_dir" in
+    /*) ;;
+    *) echo "taskgen: preview broker is unavailable" >&2; exit 127 ;;
+esac
+
+wrapper_path=$(/usr/bin/realpath -e -- "$0") || exit 2
+broker_client="${wrapper_path%/*}/libreoffice-broker-client"
+if [ ! -x "$broker_client" ]; then
+    echo "taskgen: preview broker client is unavailable" >&2
+    exit 127
+fi
+exec "$broker_client" "$broker_dir" pdftoppm "$pdf_name"

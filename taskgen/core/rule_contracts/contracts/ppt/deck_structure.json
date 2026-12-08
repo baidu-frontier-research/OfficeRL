@@ -1,0 +1,278 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_slide_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_count": {
+            "type": "integer",
+            "description": "How many slides the presentation must hold."
+          },
+          "count_comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "greater_than"
+            ],
+            "description": "How the counted number must relate to expected_count.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "expected_count"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Counts the slides the presentation part lists in presentation order.",
+        "assertion": "The counted number relates to expected_count as count_comparison states.",
+        "edge_cases": [
+          "The count comes from the presentation's own slide list rather than from the cached document properties, which a solver's editor need not update."
+        ]
+      }
+    },
+    {
+      "name": "ppt_hidden_slide_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_count": {
+            "type": "integer",
+            "description": "How many slides the presentation must keep out of its show."
+          },
+          "count_comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "greater_than"
+            ],
+            "description": "How the counted number must relate to expected_count.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "expected_count"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads p:sld@show on every slide in presentation order.",
+        "assertion": "The number of slides stating that they are not shown relates to expected_count as count_comparison states.",
+        "edge_cases": [
+          "A slide stating nothing is shown, so a deck hiding nothing counts as none."
+        ]
+      }
+    },
+    {
+      "name": "ppt_original_slides_retained",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "new_slide_text": {
+            "type": "string",
+            "description": "Text one of the added slides must show, such as its title, compared with whitespace removed and letter case folded."
+          },
+          "seed_slides": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The one-based positions, in the seed, of the slides that must still be in the deck. Omit to require every slide of the seed."
+          },
+          "min_added_slides": {
+            "type": "integer",
+            "description": "How many new slides, at least, the deck must have gained: slides whose text is the text of no slide in the seed and that are no seed slide edited.",
+            "default": 1
+          }
+        },
+        "required": [
+          "new_slide_text"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads, for each slide of the seed and of the submission, the text each object on it shows -- the runs and fields of its a:p elements, with whitespace removed and letter case folded -- as an unordered collection, one entry per object; the date, footer and slide-number placeholders and slide-number or date fields anywhere are left out.",
+        "assertion": "At least min_added_slides slides of the submission show text no seed slide shows and are no seed slide edited, one object on one of them shows new_slide_text, and each named seed slide's text is the text of a distinct slide of the submission, those slides coming in the seed's order with the new ones free to stand between them.",
+        "edge_cases": [
+          "The seed is the file the task started from, which the scorer is given with the submission; without it the rule fails, since what changed cannot be read from the result alone.",
+          "A slide whose text another edit changed no longer matches its seed slide, except for its numbers: they are masked when slides are matched, so a page counter renumbered by the insertion still matches.",
+          "Slides that show no text are told apart by the pictures they draw (by their pixels).",
+          "A seed_slides entry beyond the seed's last slide fails the rule.",
+          "The seed itself adds no slide, so it never passes: this is the rule for inserting a slide without deleting any.",
+          "A new slide that does not show new_slide_text does not count towards it, so inserting a blank slide fails.",
+          "Text the slide part holds but never draws, such as a table's a:tableStyleId, does not tell slides apart, nor does the text of a slide-number or date field.",
+          "The order the objects are written in does not tell slides apart, and neither do the date, footer and slide-number placeholders, which Header and Footer switches on and which LibreOffice writes after the other objects and may add on saving: an unchanged slide saved by LibreOffice is still the seed's slide.",
+          "An object PowerPoint does not draw -- one marked hidden (p:cNvPr@hidden, which hides a group's members too) or held in an mc:AlternateContent branch PowerPoint does not take -- is not read; a table is read cell by cell.",
+          "A seed slide another edit changed -- one outside seed_slides that the task retitles, say -- is still that slide, followed by what the slides say (it keeps a text frame saying what it said or an object drawn where it was, or the seed's slide drew a single object), so it is no new slide even when it now shows new_slide_text; a slide put in the place of a seed slide drawing one object reads as that slide edited."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slides_duplicate",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "first_slide": {
+            "type": "integer",
+            "description": "One-based position of one of the two slides."
+          },
+          "second_slide": {
+            "type": "integer",
+            "description": "One-based position of the other slide."
+          }
+        },
+        "required": [
+          "first_slide",
+          "second_slide"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the text each object on the two slides shows, with whitespace removed and letter case folded, as an unordered collection one entry per object, leaving out the date, footer and slide-number placeholders and slide-number or date fields, and the bytes of every image their a:blip elements embed.",
+        "assertion": "The two positions differ, both slides exist, they show the same text and the same images, and they show at least some text or one image.",
+        "edge_cases": [
+          "Each object the slides draw is compared by its kind, the words it draws (a chart's titles and a SmartArt graphic's shapes included, slide-number and date fields and the date, footer and slide-number placeholders left out), the images it draws (by their pixels) and, for a graphic frame, the kind of graphic and what its chart part caches: a copy that lost its chart, or whose chart names a part the slide does not have, is no copy. Position, size and formatting are not compared: a copy moved or restyled is still a copy, and so is one whose objects are written in another order.",
+          "An object PowerPoint does not draw, one marked hidden (p:cNvPr@hidden) or held in an mc:AlternateContent branch PowerPoint does not take, is not read.",
+          "Naming the same slide twice fails."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_hidden",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "expected_hidden": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether the slide must be kept out of the show; false asks that it is shown."
+          }
+        },
+        "required": [
+          "slide"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads p:sld@show on the slide at the addressed position.",
+        "assertion": "The slide is hidden, show false, exactly when expected_hidden is true.",
+        "edge_cases": [
+          "A slide stating no show attribute is shown.",
+          "A position the deck does not reach fails both ways.",
+          "expected_hidden false also needs the seed the task started from, since deleting the hidden slide moves a shown slide into its place: it reads the submission's slide at position slide, as expected_hidden true does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is; without the seed it fails. Deleting the hidden last slide leaves no slide at that position, which fails too. A slide put in the seed slide's place is not that slide: unless the seed's slide drew a single object and the slide put there is no copy of another of the seed's slides, the slide there has to keep a text frame saying what it said or an object drawn where it was in a place of its own. A placeholder left where its layout puts it, whether it states that rectangle (as LibreOffice writes it) or not, does not count, since a new slide of that layout draws one there too, and nor does an object of a kind another slide of the seed draws in the same place -- the title box or full-slide background a hand-laid deck repeats on every slide -- so a slide whose every text frame was rewritten and whose objects all sit where the deck's other slides have theirs cannot be told from a copy of another slide, and fails.",
+          "Where the seed the task started from has a slide at position slide that now sits elsewhere while the submission's slide there is one the task added -- a new slide put in front of it -- or a copy of the seed's slide saying what it said stands beside it, which slide the task means is not settled and expected_hidden true fails: a hidden slide put in front of the untouched seed slide hides nothing the audience was shown. A seed slide moved into the position by slides added or deleted before it is that slide; without the seed the slide at the position answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_inserted_at",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "new_slide_text": {
+            "type": "string",
+            "description": "Text the inserted slide must show, such as its title, compared with whitespace removed and letter case folded."
+          },
+          "position": {
+            "type": "integer",
+            "description": "The one-based position the inserted slide must stand at in the finished deck."
+          }
+        },
+        "required": [
+          "new_slide_text",
+          "position"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads, for each slide of the seed and of the submission, the text each object on it shows -- the runs and fields of its a:p elements, with whitespace removed and letter case folded -- as an unordered collection, one entry per object; the date, footer and slide-number placeholders and slide-number or date fields anywhere are left out.",
+        "assertion": "The deck holds one slide more than the seed; the slide at position is no seed slide, edited or not, and one object on it shows new_slide_text; every other position holds a seed slide, the seed's slides all there in the seed's order.",
+        "edge_cases": [
+          "The seed is the file the task started from, which the scorer is given with the submission; without it the rule fails, since what changed cannot be read from the result alone.",
+          "The task says where the slide goes the way a user would -- after a named slide, before the closing slide, as the second slide -- and position is where that puts it. A slide appended at the end, or put anywhere other than position, fails.",
+          "Exactly one slide is inserted: a second new slide, a seed slide deleted or replaced, or the seed's other slides reordered fails.",
+          "A new slide that does not show new_slide_text does not count, so inserting a blank slide fails; a copy of a seed slide shows that slide's text, not new text, unless the task retitles it.",
+          "A slide whose text another edit changed no longer matches its seed slide, except for its numbers: they are masked when slides are matched, so a page counter renumbered by the insertion still matches.",
+          "A seed slide another edit changed is still that slide, followed by what the slides say: it keeps a text frame saying what it said or an object drawn where it was, or the seed's slide drew a single object.",
+          "An object PowerPoint does not draw -- one marked hidden (p:cNvPr@hidden, which hides a group's members too) or held in an mc:AlternateContent branch PowerPoint does not take -- is not read; a table is read cell by cell."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_moved",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide_text": {
+            "type": "string",
+            "description": "Text that one seed slide, and only that one, shows -- its title, say -- naming the slide to move; compared with whitespace removed and letter case folded."
+          },
+          "position": {
+            "type": "integer",
+            "description": "The one-based position the slide must stand at in the finished deck."
+          }
+        },
+        "required": [
+          "slide_text",
+          "position"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads, for each slide of the seed and of the submission, the text each object on it shows -- the runs and fields of its a:p elements, with whitespace removed and letter case folded -- as an unordered collection, one entry per object; the date, footer and slide-number placeholders and slide-number or date fields anywhere are left out.",
+        "assertion": "The seed slide showing slide_text stands at position; the deck holds as many slides as the seed, and every other position holds one of the seed's other slides, in the seed's order.",
+        "edge_cases": [
+          "The seed is the file the task started from, which the scorer is given with the submission; without it the rule fails, since what changed cannot be read from the result alone.",
+          "slide_text has to be shown by exactly one seed slide; a text no seed slide shows, or several do, names no slide and the rule fails.",
+          "The slide already standing at position in the seed is no move and fails, so the seed never passes.",
+          "Only the one slide moves: a slide added, deleted or copied, or the other slides reordered, fails. Moving it by cutting and pasting, by dragging it in the slide sorter or by rewriting the slide order gives the same deck, and all pass.",
+          "A slide whose text another edit changed no longer matches its seed slide, except for its numbers: they are masked when slides are matched, so a page counter renumbered by the insertion still matches.",
+          "A seed slide another edit changed is still that slide, followed by what the slides say: it keeps a text frame saying what it said or an object drawn where it was, or the seed's slide drew a single object.",
+          "An object PowerPoint does not draw -- one marked hidden (p:cNvPr@hidden, which hides a group's members too) or held in an mc:AlternateContent branch PowerPoint does not take -- is not read; a table is read cell by cell."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_uses_layout",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based position of the slide in the finished deck."
+          },
+          "expected_layout": {
+            "type": "string",
+            "description": "The layout the slide must use, as its whole name or a built-in layout key such as twoContent; one of the layouts the seed's masters already offer."
+          }
+        },
+        "required": [
+          "slide",
+          "expected_layout"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Follows the slide's slideLayout relationship to the layout it applies, and reads the cSld name and p:sldLayout@type of that layout and of every layout the presentation's masters own, in the submission and in the seed.",
+        "assertion": "The slide's layout is expected_layout, and it is, by its cSld name, a layout of the seed that was expected_layout there too; every layout name the seed's masters offered is still offered.",
+        "edge_cases": [
+          "The seed is the file the task started from, which the scorer is given with the submission; without it the rule fails, since what changed cannot be read from the result alone.",
+          "Applying a layout points the slide at a layout its master already owns (Home > Layout). Retyping or renaming the layout the slide already had changes no placeholder the slide shows: it leaves a seed layout name no longer offered, or makes the slide's layout one the seed's layout of that name was not, and fails.",
+          "The seed's masters offer expected_layout and the seed slide uses another layout, so the seed fails the rule.",
+          "Content the slide held moves into the new layout's placeholders or stays as it was; the rule reads only which layout the slide applies.",
+          "A layout stating no p:sldLayout@type is a custom layout (the schema's default, cust), whatever placeholders it lays out, and is matched by its name. LibreOffice writes type=\"blank\" for every layout it has no type for -- Section Header, Comparison, the caption layouts and every custom one -- so a blank-typed layout laying out a title or content placeholder says nothing by its stated type: it is the type the seed's layouts of the same cSld name state, when the scorer is given the seed and they agree, and is otherwise matched by its name.",
+          "The layout is matched as a whole name, ignoring case, spacing, punctuation and a leading \"N_\" copy prefix, or as a built-in key (titleSlide, titleAndContent, sectionHeader, twoContent, comparison, titleOnly, blank, contentWithCaption, pictureWithCaption) that also accepts that layout's English, Chinese and LibreOffice names. A fragment such as \"Title\" does not match \"Title and Content\".",
+          "A layout part stating a built-in p:sldLayout@type answers for that built-in layout under any cSld name, so a renamed or localised Title and Content layout still matches titleAndContent."
+        ]
+      }
+    }
+  ]
+}

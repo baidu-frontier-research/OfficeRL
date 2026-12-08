@@ -1,0 +1,121 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_table_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet expected to contain a table."},
+          "expected_present": {
+            "type": "boolean",
+            "description": "Whether the worksheet carries a table. False asks for Convert to Range: the table is gone and the cells it covered in the task's starting file still hold what they held.",
+            "default": true
+          }
+        },
+        "required": ["sheet"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Follows table relationships directly from sheet. For the negation it also reads the file the submission started from (the seed): the tables its sheet related to, and their ranges.",
+        "assertion": "With expected_present true at least one related table definition must exist. With expected_present false the sheet must exist and relate to no table, the seed's sheet must have related to at least one, and every cell of each seed table's ref must hold the value it held in the seed: two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed with a formula also keeps its value by keeping that formula.",
+        "edge_cases": ["Tables on other worksheets do not count.", "Deleting a table's rows also removes the table, but leaves its data gone, so it is not a conversion.", "The cells are compared headers and a totals row included, so editing the data while converting fails.", "A formula column's value is its cached result, which openpyxl leaves unwritten, so the rule is judged on a copy LibreOffice has recalculated; a number another writer reprints in its own digits, such as a date-time serial, is the same number.", "Without the seed, or when the seed's sheet carried no table, the negation fails: nothing shows a table was converted.", "A seed table covering more than 10000 cells is not compared and fails."]
+      }
+    },
+    {
+      "name": "excel_table_name",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the table."},
+          "expected_name": {"type": "string", "description": "The exact table name, as Excel's Table Name box and structured references show it."}
+        },
+        "required": ["sheet", "expected_name"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads tables directly related to sheet.",
+        "assertion": "A table's displayName must equal expected_name, ignoring case.",
+        "edge_cases": ["Substring matches do not count.", "The table's internal name attribute is not shown anywhere (LibreOffice overwrites it with the display name on save), so a table renamed only there keeps its old name."]
+      }
+    },
+    {
+      "name": "excel_table_range",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the table."},
+          "expected_range": {"type": "string", "description": "Exact A1 table range, optionally with its sheet in front (such as \"Data!A1:F31\")."},
+          "table_name": {"type": "string", "description": "Optional exact table name (its displayName, as the Table Name box shows it) that binds the range to one table."}
+        },
+        "required": ["sheet", "expected_range"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads tables directly related to sheet.",
+        "assertion": "One table ref must equal expected_range and, when supplied, that same table must equal table_name. A range stated with its sheet also has to be on that worksheet.",
+        "edge_cases": ["Overlapping ranges and a name on another table do not count.", "table_name is compared with displayName only; the internal name attribute is not shown anywhere."]
+      }
+    },
+    {
+      "name": "excel_table_autofilter",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the tables."},
+          "expected_enabled": {"type": "boolean", "description": "Whether every selected table has autoFilter."}
+        },
+        "required": ["sheet", "expected_enabled"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads all tables directly related to sheet.",
+        "assertion": "Every selected table must have autoFilter exactly when expected_enabled is true.",
+        "edge_cases": ["A worksheet with no table fails."]
+      }
+    },
+    {
+      "name": "excel_table_headers",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the table."},
+          "expected_headers": {"type": "array", "items": {"type": "string"}, "description": "Ordered table-column names."}
+        },
+        "required": ["sheet", "expected_headers"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the header-row cells in the worksheet of each table directly related to sheet; a table with headerRowCount=\"0\" has no header cells, and its tableColumn names are read instead.",
+        "assertion": "One table's complete ordered header list must equal expected_headers.",
+        "edge_cases": ["Partial header lists do not count.", "Renaming only tableColumn@name leaves the header cells the reader sees unchanged and does not count."]
+      }
+    },
+    {
+      "name": "excel_table_total_row",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet expected to contain a table."},
+          "column_name": {"type": "string", "description": "The column whose total is asked about, compared exactly with its tableColumn name or the text its header cell shows. Omit to ask about any column."},
+          "expected_function": {"type": "string", "enum": ["none", "sum", "average", "count", "countNums", "min", "max", "stdDev", "var", "custom"], "description": "What that column's total computes. Omit to ask only that the row is shown."},
+          "expected_present": {"type": "boolean", "description": "Whether the totals row is shown.", "default": true}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the tables related to sheet and their column definitions.",
+        "assertion": "With expected_present true, one table has to show the totals row and, when a function is stated, to run it on the named column. With false, no table on the sheet may show a totals row, or no table carrying a column named column_name when one is stated, and at least one such table must exist.",
+        "edge_cases": [
+          "The function is read from the totals-row cell in the named column: SUBTOTAL 109 for sum, 101 for average, 103 for count, 102 for countNums, 104 max, 105 min, 107 stdDev, 110 var; \"none\" means the cell holds no formula and \"custom\" any formula.",
+          "While no body row is hidden, the cell also counts when it holds exactly the plain function (SUM, AVERAGE, COUNTA, COUNT, MIN, MAX, STDEV, VAR) over the column's data cells or its structured reference.", "A structured reference names its column whatever its letter case, Sales[revenue] naming Revenue, as Excel and LibreOffice resolve it.",
+          "A column goes by its tableColumn name and by the text its header cell shows: a header cell renamed (as openpyxl does) leaves the tableColumn record as it was, and LibreOffice computes the column under the new header and the old name alike, so column_name and the structured reference may use either.",
+          "A constant, or a totalsRowFunction recorded on the column without a formula in the cell, does not count.",
+          "A column with no function stated shows nothing in the totals row, which is what \"none\" asks for.",
+          "A worksheet with no table matches nothing, either way."
+        ]
+      }
+    }
+  ]
+}

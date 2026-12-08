@@ -1,0 +1,513 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_chart_title_shown",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "chart": {
+            "type": "string",
+            "description": "Select the chart showing this text - its title, an axis title, or a cached label. Omit to ask about every chart the slide draws."
+          },
+          "expected_shown": {
+            "type": "boolean",
+            "description": "Whether the chart must show a title."
+          }
+        },
+        "required": [
+          "expected_shown"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts the addressed slides draw through p:graphicFrame/c:chart/@r:id, narrowed by chart to the one showing that text.",
+        "assertion": "Every addressed chart shows a title exactly when expected_shown says so, and there is at least one chart.",
+        "edge_cases": ["A one-series chart without a title that leaves c:autoTitleDeleted out is read by PowerPoint as showing its series name, and by LibreOffice so only in a package whose docProps/app.xml claims Office 2007 (Application beginning \"Microsoft\", AppVersion 12.x); in any other package LibreOffice shows no title and writes the deletion out on saving, so such a chart fails both ways.",
+          "A chart with no c:title shows an automatic title only when it plots exactly one series and c:autoTitleDeleted does not delete it; an untitled multi-series chart shows no title.",
+          "Without slide, every chart in the deck answers.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is."
+        ]
+      }
+    },
+    {
+      "name": "ppt_chart_legend_shown",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "chart": {
+            "type": "string",
+            "description": "Select the chart showing this text - its title, an axis title, or a cached label. Omit to ask about every chart the slide draws."
+          },
+          "expected_shown": {
+            "type": "boolean",
+            "description": "Whether the chart must show a legend."
+          }
+        },
+        "required": [
+          "expected_shown"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts the addressed slides draw through p:graphicFrame/c:chart/@r:id, narrowed by chart to the one showing that text.",
+        "assertion": "Every addressed chart shows a legend exactly when expected_shown says so, and there is at least one chart.",
+        "edge_cases": [
+          "A chart shows a legend exactly when it states c:legend; the schema gives c:legend no c:delete, so a legend is hidden by removing it.",
+          "Without slide, every chart in the deck answers.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is."
+        ]
+      }
+    },
+    {
+      "name": "ppt_chart_legend_position",
+      "libreoffice_unstorable_values": {"expected_position": ["corner", "tr", "右上角"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "chart": {
+            "type": "string",
+            "description": "Select the chart showing this text - its title, an axis title, or a cached label. Omit to ask about every chart the slide draws."
+          },
+          "expected_position": {
+            "type": "string",
+            "description": "Which side of the chart the legend must sit on, named in English or in Chinese."
+          }
+        },
+        "required": [
+          "expected_position"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts the addressed slides draw through p:graphicFrame/c:chart/@r:id, narrowed by chart to the one showing that text.",
+        "assertion": "One chart's legend sits on expected_position.",
+        "edge_cases": [
+          "A legend naming no side sits on the right, which is where PowerPoint puts the one it adds.",
+          "The side answers to the words the PowerPoint ribbon shows, in English or in Chinese.",
+          "Without slide, every chart in the deck answers.",
+          "A legend placed by hand (c:legend/c:layout/c:manualLayout stating c:x or c:y, which dragging it writes while leaving c:legendPos as it was) is drawn where it was dropped, which no side tells, so it answers to none.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is."
+        ]
+      }
+    },
+    {
+      "name": "ppt_chart_axis_shown",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "chart": {
+            "type": "string",
+            "description": "Select the chart showing this text - its title, an axis title, or a cached label. Omit to ask about every chart the slide draws."
+          },
+          "axis": {
+            "type": "string",
+            "enum": [
+              "category",
+              "value"
+            ],
+            "description": "Which axis: the one holding the categories or the one holding the values."
+          },
+          "expected_shown": {
+            "type": "boolean",
+            "description": "Whether that axis must be shown."
+          }
+        },
+        "required": [
+          "axis",
+          "expected_shown"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts the addressed slides draw through p:graphicFrame/c:chart/@r:id, narrowed by chart to the one showing that text. The axis elements of the chosen kind are read, a date axis counting as a category axis.",
+        "assertion": "The chart shows the kind exactly when expected_shown says so: shown while at least one axis of the kind is not deleted, hidden when every one is. Every addressed chart that has an axis of the kind has to agree, and at least one has one.",
+        "edge_cases": [
+          "A chart with no axis of that kind - a pie chart, or the category axis of a scatter chart - answers to nothing.",
+          "Without slide, every chart in the deck answers.",
+          "A combo chart plotted against a secondary value axis also states a secondary category axis, which PowerPoint writes deleted; the category axis the chart draws still shows the kind.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is."
+        ]
+      }
+    },
+    {
+      "name": "ppt_chart_axis_title_shown",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "chart": {
+            "type": "string",
+            "description": "Select the chart showing this text - its title, an axis title, or a cached label. Omit to ask about every chart the slide draws."
+          },
+          "axis": {
+            "type": "string",
+            "enum": [
+              "category",
+              "value"
+            ],
+            "description": "Which axis: the one holding the categories or the one holding the values."
+          },
+          "expected_shown": {
+            "type": "boolean",
+            "description": "Whether that axis must carry a title."
+          }
+        },
+        "required": [
+          "axis",
+          "expected_shown"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts the addressed slides draw through p:graphicFrame/c:chart/@r:id, narrowed by chart to the one showing that text. The axis elements of the chosen kind are read, a date axis counting as a category axis.",
+        "assertion": "The chart labels the kind exactly when expected_shown says so: labelled while at least one axis of the kind carries a c:title, unlabelled when none does. Every addressed chart that has an axis of the kind has to agree, and at least one has one.",
+        "edge_cases": [
+          "Only the chosen axis is read, so one axis keeping its title does not answer for the other.",
+          "Without slide, every chart in the deck answers.",
+          "The untitled secondary axis of a combo chart does not take back the title its primary axis shows, and a deleted axis still draws its title.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is."
+        ]
+      }
+    },
+    {
+      "name": "ppt_chart_axis_title_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "chart": {
+            "type": "string",
+            "description": "Select the chart showing this text - its title, an axis title, or a cached label. Omit to ask about every chart the slide draws."
+          },
+          "axis": {
+            "type": "string",
+            "enum": [
+              "category",
+              "value"
+            ],
+            "description": "Which axis: the one holding the categories or the one holding the values."
+          },
+          "expected_text": {
+            "type": "string",
+            "description": "What the axis title must say."
+          }
+        },
+        "required": [
+          "axis",
+          "expected_text"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts the addressed slides draw through p:graphicFrame/c:chart/@r:id, narrowed by chart to the one showing that text. The axis elements of the chosen kind are read, a date axis counting as a category axis.",
+        "assertion": "One such axis carries a title saying exactly expected_text.",
+        "edge_cases": [
+          "Text is compared with whitespace removed and letter case folded, because a phrase typed once is stored as however many runs PowerPoint chose.",
+          "The title is compared whole, so an axis labelled more than the task asked does not answer. A title linked to a sheet cell says the text it caches (c:strRef/c:strCache); the reference in c:f is not shown and is not read.",
+          "Without slide, every chart in the deck answers.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is."
+        ]
+      }
+    },
+    {
+      "name": "ppt_chart_axis_position",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "chart": {
+            "type": "string",
+            "description": "Select the chart showing this text - its title, an axis title, or a cached label. Omit to ask about every chart the slide draws."
+          },
+          "axis": {
+            "type": "string",
+            "enum": [
+              "category",
+              "value"
+            ],
+            "description": "Which axis: the one holding the categories or the one holding the values."
+          },
+          "expected_position": {
+            "type": "string",
+            "description": "Which side of the plot that axis must run along, named in English or in Chinese."
+          }
+        },
+        "required": [
+          "axis",
+          "expected_position"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts the addressed slides draw through p:graphicFrame/c:chart/@r:id, narrowed by chart to the one showing that text. The axis elements of the chosen kind are read, a date axis counting as a category axis.",
+        "assertion": "In every addressed chart that has such an axis, one of them runs along expected_position.",
+        "edge_cases": [
+          "The side answers to the words the PowerPoint ribbon shows, in English or in Chinese.",
+          "Without slide, every chart in the deck is addressed.",
+          "For an axis whose labels are nextTo or none, the side is worked out from where the axis crosses the axis it crosses (c:crossAx): c:crosses min, max or autoZero, or c:crossesAt, read with the crossed axis's orientation. c:axPos is ignored, as PowerPoint and LibreOffice ignore it.",
+          "Labels drawn c:tickLblPos high or low sit at the max or min end of the crossed axis (swapped when it is scaled maxMin) wherever the line crosses, and place the axis; nextTo or none labels follow the line's crossing.",
+          "A deleted axis, or one crossing mid-scale, runs along no side. c:delete@val defaults to true, so a c:delete stating no val deletes the axis; an axis stating no c:delete is shown. In a bar chart (c:barDir=\"bar\") the category axis is vertical.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is."
+        ]
+      }
+    },
+    {
+      "name": "ppt_chart_value_axis_scale",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "chart": {
+            "type": "string",
+            "description": "Select the chart showing this text - its title, an axis title, or a cached label. Omit to ask about every chart the slide draws."
+          },
+          "expected_minimum": {
+            "type": "number",
+            "description": "Where the value axis must start."
+          },
+          "expected_maximum": {
+            "type": "number",
+            "description": "Where the value axis must end."
+          },
+          "expected_major_unit": {
+            "type": "number",
+            "description": "How far apart the value axis's major divisions must be."
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "expected_minimum"
+            ]
+          },
+          {
+            "required": [
+              "expected_maximum"
+            ]
+          },
+          {
+            "required": [
+              "expected_major_unit"
+            ]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "Reads the charts the addressed slides draw through p:graphicFrame/c:chart/@r:id, narrowed by chart to the one showing that text. Every c:valAx of the chart is read.",
+        "assertion": "One value axis states every bound the rule states, matching it as a number.",
+        "edge_cases": [
+          "A bound is stated in the chart's own units, exactly as the author typed it.",
+          "An axis left to scale itself states no bound, and so answers to none.",
+          "Stating no bound at all asserts nothing and so never passes.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is."
+        ]
+      }
+    },
+    {
+      "name": "ppt_chart_gridlines_shown",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "chart": {
+            "type": "string",
+            "description": "Select the chart showing this text - its title, an axis title, or a cached label. Omit to ask about every chart the slide draws."
+          },
+          "gridlines": {
+            "type": "string",
+            "enum": [
+              "major",
+              "minor"
+            ],
+            "description": "Which gridlines to read: the ones at the major divisions or at the minor ones."
+          },
+          "expected_shown": {
+            "type": "boolean",
+            "description": "Whether those gridlines must be shown."
+          }
+        },
+        "required": [
+          "gridlines",
+          "expected_shown"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts the addressed slides draw through p:graphicFrame/c:chart/@r:id, narrowed by chart to the one showing that text. Both axes of the chart are read, because either may carry the gridlines.",
+        "assertion": "Every addressed chart that has an axis draws those gridlines exactly when expected_shown says so: an axis states them and their own line is not a:noFill. There is at least one such chart.",
+        "edge_cases": [
+          "Major and minor gridlines are separate elements, so hiding one says nothing about the other.",
+          "Gridlines whose c:spPr/a:ln is a:noFill (PowerPoint's No line, python-pptx's line.fill.background()) draw nothing and LibreOffice drops them on save, so they are not shown; removing the element hides them too.",
+          "A chart with no axis (a pie or a doughnut) has no gridlines to show or hide and answers neither expectation: a column chart turned into a pie has not hidden its gridlines. A rule addressing only such charts fails both ways.",
+          "Without slide, every chart in the deck answers.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is."
+        ]
+      }
+    },
+    {
+      "name": "ppt_chart_data_labels_shown",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "chart": {
+            "type": "string",
+            "description": "Select the chart showing this text - its title, an axis title, or a cached label. Omit to ask about every chart the slide draws."
+          },
+          "expected_shown": {
+            "type": "boolean",
+            "description": "Whether the chart must write a label beside its values."
+          }
+        },
+        "required": [
+          "expected_shown"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts the addressed slides draw through p:graphicFrame/c:chart/@r:id, narrowed by chart to the one showing that text. Each series is read with the labels it is drawn with: its own c:dLbls, which replaces its plot's whole (c:delete included), else its plot's; a c:dLbl of one point that is not deleted shows what it switches on for that point.",
+        "assertion": "Every addressed chart writes at least one kind of label exactly when expected_shown says so, and there is at least one chart.",
+        "edge_cases": [
+          "A c:dLbls stating every content as off writes no label, so it does not count as shown.",
+          "A plot switching its labels on labels nothing in a series whose own c:dLbls deletes or switches them off.",
+          "Without slide, every chart in the deck answers.",
+          "A content flag stated with a val is read as stated, and one without val is on. A flag the labels leave out is off in a presentation whose docProps/app.xml claims Office 2007 (Application beginning \"Microsoft\" and AppVersion beginning \"12.\"; python-pptx writes 14), where PowerPoint and LibreOffice both read it so; in any other LibreOffice shows it and PowerPoint does not, so it cannot be told, and neither can a flag without val in a presentation claiming Office 2007. A chart whose labels cannot be told answers neither expectation. A point c:dLbl does not take a flag it leaves out from its series.",
+          "showPercent counts only on pie, 3-D pie, doughnut and pie-of-pie plots, and showBubbleSize only on bubble plots, so a bar chart whose only flag is showPercent writes no label.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is.", "A chart plotting no series that caches a value - its series all deleted, or emptied - neither shows nor hides labels, and the rule fails both ways.", "A point's label stating its own text (c:dLbl/c:tx, as python-pptx's point.data_label.text_frame writes it) shows that text in place of the value, category, series name, percentage or bubble size its flags switch on: it shows none of them, though it is a label shown."
+        ]
+      }
+    },
+    {
+      "name": "ppt_chart_data_label_content",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "chart": {
+            "type": "string",
+            "description": "Select the chart showing this text - its title, an axis title, or a cached label. Omit to ask about every chart the slide draws."
+          },
+          "content": {
+            "type": "string",
+            "enum": ["value", "category_name", "series_name", "percentage"],
+            "description": "Which part of the data a label must write."
+          },
+          "expected_shown": {
+            "type": "boolean",
+            "description": "Whether that content must be written."
+          }
+        },
+        "required": [
+          "content",
+          "expected_shown"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts the addressed slides draw through p:graphicFrame/c:chart/@r:id, narrowed by chart to the one showing that text. Each series is read with the labels it is drawn with: its own c:dLbls, which replaces its plot's whole (c:delete included), else its plot's; a c:dLbl of one point that is not deleted shows what it switches on for that point.",
+        "assertion": "Every addressed chart drawing a plot whose labels can write content writes it exactly when expected_shown says so, and there is at least one such chart.",
+        "edge_cases": [
+          "A content flag stated with a val is read as stated, and one without val is on. A flag the labels leave out is off in a presentation whose docProps/app.xml claims Office 2007 (Application beginning \"Microsoft\" and AppVersion beginning \"12.\"; python-pptx writes 14), where PowerPoint and LibreOffice both read it so; in any other LibreOffice shows it and PowerPoint does not, so it cannot be told, and neither can a flag without val in a presentation claiming Office 2007. A chart whose labels cannot be told answers neither expectation. A point c:dLbl does not take a flag it leaves out from its series.",
+          "Without slide, every chart in the deck answers.",
+          "A percentage is written only by labels on a pie, 3-D pie, doughnut or pie-of-pie plot, and a bubble size only on a bubble plot; showPercent or showBubbleSize on any other plot writes nothing. A chart drawing no such plot can neither show the content nor leave it out and answers neither expectation: a pie showing percentages turned into a column chart has not hidden them. A rule addressing only such charts fails both ways.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is.", "A chart plotting no series that caches a value - its series all deleted, or emptied - neither shows nor hides labels, and the rule fails both ways.", "A point's label stating its own text (c:dLbl/c:tx, as python-pptx's point.data_label.text_frame writes it) shows that text in place of the value, category, series name, percentage or bubble size its flags switch on: it shows none of them, though it is a label shown."
+        ]
+      }
+    },
+    {
+      "name": "ppt_chart_axis_number_format",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "chart": {"type": "string", "description": "Select the chart showing this text - its title, an axis title, or one of the labels it caches. Omit to ask about every chart."},
+          "axis": {"type": "string", "enum": ["category", "value"], "description": "Which axis is asked about."},
+          "expected_format": {"type": "string", "description": "The number format code the axis labels its values with."}
+        },
+        "required": ["axis", "expected_format"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the number format of each axis of that kind on the selected charts.",
+        "assertion": "In every addressed chart that has such an axis, one of them has to show that format code: an axis stating no c:numFmt shows the format the chart caches for the values it measures (c:formatCode, General when none), as PowerPoint and LibreOffice both draw it; one whose c:numFmt has sourceLinked off or left out shows that code.",
+        "edge_cases": [
+          "Codes are compared with quoting and escaping made uniform and letter case folded; a space prints wherever it is written. In a section that lays out digits and holds no date/time code, an escaped letter other than the exponent E equals the same letter written bare, so LibreOffice's \\$#,##0.0\\B matches $#,##0.0B.",
+          "An axis that follows the source cells states their format here too, so a chart whose cells were reformatted reads as reformatted.", "With sourceLinked on, PowerPoint shows the source format and LibreOffice the stated code, so the axis answers only when the code is the cached format of every value it measures, and fails both ways otherwise.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is."
+        ]
+      }
+    },
+    {
+      "name": "ppt_chart_trendline",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "chart": {"type": "string", "description": "Select the chart showing this text - its title, an axis title, or one of the labels it caches. Omit to ask about every chart."},
+          "expected_type": {"type": "string", "enum": ["linear", "movingAvg"], "description": "The curve fitted through the series."}
+        },
+        "required": ["expected_type"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the trendlines of the selected charts.",
+        "assertion": "In every addressed chart, one trendline has to be of the stated kind.",
+        "edge_cases": [
+          "A trendline stating no kind is a straight line, which is what \"linear\" asks for.",
+          "Whether the trendline prints its equation or its R-squared is not read here.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is."
+        ]
+      }
+    },
+    {
+      "name": "ppt_chart_axis_tick_mark",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "chart": {"type": "string", "description": "Select the chart showing this text. Omit to ask about every chart."},
+          "axis": {"type": "string", "enum": ["category", "value"], "description": "Which axis is asked about."},
+          "tick_kind": {"type": "string", "enum": ["major"], "description": "Whether the major or the minor marks are asked about.", "default": "major"},
+          "expected_position": {"type": "string", "enum": ["out", "in", "none"], "description": "Where the marks are drawn."}
+        },
+        "required": ["axis", "expected_position"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the tick-mark setting of each axis of that kind on the selected charts.",
+        "assertion": "In every addressed chart that has such an axis, one of them has to draw them in the stated place; for none, every one of them has to draw none.",
+        "edge_cases": [
+          "An axis stating no tick mark draws its major marks outside the plot and no minor marks in PowerPoint, and LibreOffice reads it so in a presentation whose docProps/app.xml claims Office 2007 (Application beginning \"Microsoft\" and AppVersion beginning \"12.\"; python-pptx writes 14); in any other LibreOffice crosses them, so an omitted element cannot be told and answers no position.",
+          "A tick mark stated without val crosses the axis by the schema, except in a presentation claiming Office 2007, where LibreOffice reads PowerPoint's default for it and the position cannot be told.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is.", "An axis its c:delete hides draws no tick marks whatever it states: it answers none and no other place. Asking for none is not met while another axis of the kind still draws them - a combo chart's secondary axis stating none does not answer for the primary one."
+        ]
+      }
+    }
+  ]
+}

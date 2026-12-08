@@ -1,0 +1,114 @@
+#!/usr/bin/python3
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+import select
+import secrets
+import stat
+import sys
+import time
+from pathlib import Path
+
+
+_MAX_RESPONSE_BYTES = 1024 * 1024
+
+
+def _fail(message: str, returncode: int = 2) -> int:
+    print(f"taskgen: {message}", file=sys.stderr)
+    return returncode
+
+
+def _real_directory(value: str | Path, label: str) -> Path:
+    path = Path(value)
+    if (
+        not path.is_absolute()
+        or path.is_symlink()
+        or not path.is_dir()
+        or path.resolve(strict=True) != path
+    ):
+        raise ValueError(f"{label} must be canonical and non-symlinked")
+    return path
+
+
+def main() -> int:
+    if len(sys.argv) != 4 or sys.argv[2] not in {"libreoffice", "pdftoppm"}:
+        return _fail("broker client expects BROKER_DIR OPERATION LOGICAL_NAME")
+    try:
+        broker = _real_directory(sys.argv[1], "broker directory")
+        timeout = os.environ.get("TASKGEN_LIBREOFFICE_TIMEOUT_SECONDS", "")
+        if not timeout.isdecimal() or int(timeout) < 1:
+            raise ValueError("invalid preview timeout")
+
+        request_pipe = broker / "request.fifo"
+        response_pipe = broker / "response.fifo"
+        if not stat.S_ISFIFO(os.lstat(request_pipe).st_mode):
+            raise ValueError("invalid broker request pipe")
+        if not stat.S_ISFIFO(os.lstat(response_pipe).st_mode):
+            raise ValueError("invalid broker response pipe")
+
+        request_fd = os.open(
+            request_pipe,
+            os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0),
+        )
+        response_fd = os.open(
+            response_pipe,
+            os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0),
+        )
+        try:
+            # Every client of the task reads the one response pipe, so one request is in flight at a time, and a
+            # response carries its request's id: one left behind by a client that timed out is skipped.
+            fcntl.flock(request_fd, fcntl.LOCK_EX)
+            request_id = secrets.token_hex(8)
+            request = json.dumps(
+                {"operation": sys.argv[2], "name": sys.argv[3], "id": request_id},
+                ensure_ascii=False,
+                separators=(",", ":"),
+            ).encode("utf-8") + b"\n"
+            if len(request) > 4096:
+                raise ValueError("broker request exceeds 4096 bytes")
+            os.write(request_fd, request)
+            deadline = time.monotonic() + int(timeout) + 15
+            payload, response = b"", None
+            while response is None:
+                while b"\n" not in payload:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        return _fail("LibreOffice broker response timed out", 124)
+                    readable, _, _ = select.select([response_fd], [], [], remaining)
+                    if not readable:
+                        return _fail("LibreOffice broker response timed out", 124)
+                    payload += os.read(response_fd, _MAX_RESPONSE_BYTES)
+                    if len(payload) > _MAX_RESPONSE_BYTES:
+                        raise ValueError("preview broker response exceeds 1 MiB")
+                line, payload = payload.split(b"\n", 1)
+                candidate = json.loads(line.decode("utf-8"))
+                if isinstance(candidate, dict) and candidate.get("id") == request_id:
+                    response = candidate
+        finally:
+            os.close(request_fd)
+            os.close(response_fd)
+
+        if set(response) != {"returncode", "output", "error", "id"}:
+            raise ValueError("invalid broker response")
+        returncode = response["returncode"]
+        output = response["output"]
+        error = response["error"]
+        if (
+            not isinstance(returncode, int)
+            or isinstance(returncode, bool)
+            or not 0 <= returncode <= 255
+            or not isinstance(output, str)
+            or not isinstance(error, str)
+        ):
+            raise ValueError("invalid broker response values")
+        sys.stdout.write(output)
+        sys.stderr.write(error)
+        return returncode
+    except (OSError, UnicodeError, ValueError, json.JSONDecodeError) as exc:
+        return _fail(f"preview broker client failed: {exc}")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,90 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_chart_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "chart_index": {"type": "integer", "description": "One-based position among charts drawn by the document body. A chart the submission adds before the one the file the task started from has at the index -- a copy of it drawn 1.5 mm square, or hidden behind the text -- or a copy of one of its charts among those up to the index (known by the text it shows and caches, or, showing none, its size) leaves the index unsettled: none is selected and the rule fails. An index past that file's charts names a chart the task adds."},
+          "expected_texts": {"type": "array", "items": {"type": "string"}, "description": "Nonempty text fragments that must all occur in the selected chart."}
+        },
+        "required": ["chart_index", "expected_texts"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Follows the c:chart relationship at chart_index in Word body drawing order. A chart counts as w:r/w:drawing/(wp:inline|wp:anchor)[/…/wpg:graphicFrame]/a:graphic/a:graphicData/c:chart, with the w:drawing as run content (mc:Choice/Fallback wrappers resolved).",
+        "assertion": "Every expected fragment, after whitespace removal and case folding, is found within one piece of the selected chart's text -- one paragraph of a title's or label's rich text, or one cached name or value -- among its c:title, the series its plots draw (names, caches and data labels) and its axes' titles and display-units labels; a fragment running from one piece into the next, a title into a series name or one category into the next, is shown nowhere and is not found.",
+        "edge_cases": ["A series a chart filter hides (c15:filteredBarSeries and its siblings in a plot's c:extLst) is not drawn and is not read.", "An orphan chart part is never selected.", "Empty fragments and unresolved chart indexes fail.", "A drawing placed directly in w:p, or in an inline outside the wp namespace, draws no chart."]
+      }
+    },
+    {
+      "name": "word_chart_type",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "chart_index": {"type": "integer", "description": "One-based position among charts drawn by the document body. A chart the submission adds before the one the file the task started from has at the index -- a copy of it drawn 1.5 mm square, or hidden behind the text -- or a copy of one of its charts among those up to the index (known by the text it shows and caches, or, showing none, its size) leaves the index unsettled: none is selected and the rule fails. An index past that file's charts names a chart the task adds."},
+          "expected_type": {"type": "string", "enum": ["bar", "column", "line", "pie", "doughnut", "scatter", "area"], "description": "Semantic chart family."}
+        },
+        "required": ["chart_index", "expected_type"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the relationship-bound body chart at chart_index. A chart counts as w:r/w:drawing/(wp:inline|wp:anchor)[/…/wpg:graphicFrame]/a:graphic/a:graphicData/c:chart, with the w:drawing as run content (mc:Choice/Fallback wrappers resolved).",
+        "assertion": "Every series the chart draws is plotted by a plot element of the corresponding family, and it draws at least one; bar and column are distinguished by barDir.",
+        "edge_cases": ["Two-dimensional and three-dimensional variants belong to the same semantic family.", "A plot element drawing no series -- no c:ser, or only series drawing nothing -- does not count: an empty c:lineChart beside the columns neither makes a line chart nor keeps the chart a column chart. A combo chart drawing two families (columns and a line) is neither of them.", "A drawing placed directly in w:p, or in an inline outside the wp namespace, draws no chart.", "A series is drawn when its value cache (c:val, c:yVal) holds a number to draw -- in a bar, area, pie or doughnut plot one other than 0 -- and it paints something: in a line, stock, scatter or unfilled radar plot its line, unless its c:spPr states an a:ln painting nothing (a:noFill or a wholly transparent colour), or a marker whose fill and outline are not both stated to paint nothing (a stock plot also by its high-low lines or up-down bars); in any other plot its fill, unless stated to paint nothing, or a line it states; a c:dPt stating its own paint paints that point. A c:ser with no values, or painted with nothing, draws nothing."]
+      }
+    },
+    {
+      "name": "word_chart_grouping",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "chart_index": {"type": "integer", "description": "One-based position among charts drawn by the document body. A chart the submission adds before the one the file the task started from has at the index -- a copy of it drawn 1.5 mm square, or hidden behind the text -- or a copy of one of its charts among those up to the index (known by the text it shows and caches, or, showing none, its size) leaves the index unsettled: none is selected and the rule fails. An index past that file's charts names a chart the task adds."},
+          "expected_grouping": {"type": "string", "enum": ["clustered", "stacked", "percentStacked", "standard"], "description": "OOXML chart grouping value."}
+        },
+        "required": ["chart_index", "expected_grouping"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the relationship-bound body chart at chart_index. A chart counts as w:r/w:drawing/(wp:inline|wp:anchor)[/…/wpg:graphicFrame]/a:graphic/a:graphicData/c:chart, with the w:drawing as run content (mc:Choice/Fallback wrappers resolved).",
+        "assertion": "Every bar, line or area plot that draws two series or more groups them as expected_grouping (its c:grouping val, exactly), and at least one does; clustered is asked of the bar plots only, since a line or area plot has no clustered layout.",
+        "edge_cases": ["A plot drawing no series does not count, so an empty stacked plot beside the real one neither makes the chart stacked nor keeps it from being so; a stacked plot drawn beside clustered columns leaves the chart neither.", "A grouping the plot does not state is the schema default: clustered for c:barChart and c:bar3DChart (CT_BarGrouping), standard for line and area plots (CT_Grouping); this holds both for an omitted c:grouping and for one without val.", "A drawing placed directly in w:p, or in an inline outside the wp namespace, draws no chart.", "A plot drawing one series looks alike clustered, stacked or standard and does not count, except where it or expected_grouping is percentStacked, which stretches each point to the full height.", "A series is drawn when its value cache (c:val, c:yVal) holds a number to draw -- in a bar, area, pie or doughnut plot one other than 0 -- and it paints something: in a line, stock, scatter or unfilled radar plot its line, unless its c:spPr states an a:ln painting nothing (a:noFill or a wholly transparent colour), or a marker whose fill and outline are not both stated to paint nothing (a stock plot also by its high-low lines or up-down bars); in any other plot its fill, unless stated to paint nothing, or a line it states; a c:dPt stating its own paint paints that point. A c:ser with no values, or painted with nothing, draws nothing."]
+      }
+    },
+    {
+      "name": "word_chart_category_names",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "chart_index": {"type": "integer", "description": "One-based position among charts drawn by the document body. A chart the submission adds before the one the file the task started from has at the index -- a copy of it drawn 1.5 mm square, or hidden behind the text -- or a copy of one of its charts among those up to the index (known by the text it shows and caches, or, showing none, its size) leaves the index unsettled: none is selected and the rule fails. An index past that file's charts names a chart the task adds."},
+          "expected_names": {"type": "array", "items": {"type": "string"}, "description": "Complete ordered category labels a plot's category axis shows: those of the first series the plot draws."}
+        },
+        "required": ["chart_index", "expected_names"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the category (or scatter-X) cache of the first series of each plot of the selected relationship-bound chart that draws a series: Word and LibreOffice label the axis from that series, whatever a later series' cache holds. A chart counts as w:r/w:drawing/(wp:inline|wp:anchor)[/…/wpg:graphicFrame]/a:graphic/a:graphicData/c:chart, with the w:drawing as run content (mc:Choice/Fallback wrappers resolved).",
+        "assertion": "The first drawn series' complete cache, in some plot, equals expected_names in order after whitespace removal and case folding.",
+        "edge_cases": ["Partial subsequences and empty caches fail.", "A later series' category cache is not shown and is not read, so renaming only it does not rename the categories.", "Cached points (c:strCache, c:numCache, c:strLit, c:numLit) are placed by c:pt/@idx among c:ptCount points, so a point a blank cell leaves out is an empty label; a multi-level category cache (c:multiLvlStrCache) is read one c:lvl at a time, its first level holding the labels next to the axis.", "A series a chart filter hides (c15:filteredBarSeries and its siblings in a plot's c:extLst) is not drawn and is not read.", "A drawing placed directly in w:p, or in an inline outside the wp namespace, draws no chart.", "A plot drawing no series labels nothing the chart shows and is not read. A series is drawn when its value cache (c:val, c:yVal) holds a number to draw -- in a bar, area, pie or doughnut plot one other than 0 -- and it paints something: in a line, stock, scatter or unfilled radar plot its line, unless its c:spPr states an a:ln painting nothing (a:noFill or a wholly transparent colour), or a marker whose fill and outline are not both stated to paint nothing (a stock plot also by its high-low lines or up-down bars); in any other plot its fill, unless stated to paint nothing, or a line it states; a c:dPt stating its own paint paints that point. A c:ser with no values, or painted with nothing, draws nothing."]
+      }
+    },
+    {
+      "name": "word_chart_values",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "chart_index": {"type": "integer", "description": "One-based position among charts drawn by the document body. A chart the submission adds before the one the file the task started from has at the index -- a copy of it drawn 1.5 mm square, or hidden behind the text -- or a copy of one of its charts among those up to the index (known by the text it shows and caches, or, showing none, its size) leaves the index unsettled: none is selected and the rule fails. An index past that file's charts names a chart the task adds."},
+          "expected_values": {"type": "array", "items": {"type": "number"}, "description": "Complete ordered numeric values for one series cache."}
+        },
+        "required": ["chart_index", "expected_values"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads value and scatter-Y caches from selected relationship-bound charts. A chart counts as w:r/w:drawing/(wp:inline|wp:anchor)[/…/wpg:graphicFrame]/a:graphic/a:graphicData/c:chart, with the w:drawing as run content (mc:Choice/Fallback wrappers resolved).",
+        "assertion": "One complete finite numeric cache of a series the chart draws equals expected_values in order within 1e-6.",
+        "edge_cases": ["Percentage scaling is not guessed; callers state the values stored by the chart.", "Cached points are placed by c:pt/@idx among c:ptCount points: a point a blank cell leaves out is no number, so that cache matches no expected_values.", "A series a chart filter hides (c15:filteredBarSeries and its siblings in a plot's c:extLst) is not drawn and is not read.", "A drawing placed directly in w:p, or in an inline outside the wp namespace, draws no chart.", "A series painted with no fill, line or marker draws none of its values, which are not read. A series is drawn when its value cache (c:val, c:yVal) holds a number to draw -- in a bar, area, pie or doughnut plot one other than 0 -- and it paints something: in a line, stock, scatter or unfilled radar plot its line, unless its c:spPr states an a:ln painting nothing (a:noFill or a wholly transparent colour), or a marker whose fill and outline are not both stated to paint nothing (a stock plot also by its high-low lines or up-down bars); in any other plot its fill, unless stated to paint nothing, or a line it states; a c:dPt stating its own paint paints that point. A c:ser with no values, or painted with nothing, draws nothing."]
+      }
+    }
+  ]
+}

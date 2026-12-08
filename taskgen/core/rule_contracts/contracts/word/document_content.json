@@ -1,0 +1,348 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_document_text_presence",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text to find in the main document."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether the text must be present."},
+          "exact": {"type": "boolean", "default": false, "description": "Compare text character for character, for a task about whitespace itself: every space, full-width space (U+3000), tab and letter case counts, and hidden text does not show. Otherwise whitespace and letter case are ignored."}
+        },
+        "required": ["text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads visible text from each body paragraph, including paragraphs in tables, content controls, and text boxes.",
+        "assertion": "Presence of text must equal expected_present; whitespace and letter case are ignored unless exact is true, in which case text has to occur as written in what one paragraph shows.",
+        "edge_cases": ["A match cannot cross a paragraph boundary; field instructions, deleted text, headers, footers, and notes are not searched.", "Under exact a w:t without xml:space=\"preserve\" shows no leading or trailing space, as Word drops them; tabs and breaks read as \\t and \\n; runs hidden with w:vanish show nothing.", "Under exact the paragraph and run properties are not text (a w:tabs tab stop is no tab character), moved-away text (w:moveFrom) is gone like deleted text, a run whose w:caps is on shows its letters upper-cased, and of an mc:AlternateContent only the choice Word takes is read, so a text box's stale mc:Fallback copy is not searched."]
+      }
+    },
+    {
+      "name": "word_paragraph_text_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text used to count matching body paragraphs."},
+          "expected_count": {"type": "integer", "description": "Expected paragraph count."},
+          "count_comparison": {"type": "string", "enum": ["equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal", "not_equals"], "default": "equals", "description": "Numeric relation for the count."}
+        },
+        "required": ["text", "expected_count"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Every body paragraph is considered except the entries of a table of contents, index or table of figures, which repeat the text they list; text matching ignores whitespace and letter case.",
+        "assertion": "The count must satisfy count_comparison against expected_count.",
+        "edge_cases": ["A phrase split across runs still belongs to one matching paragraph."]
+      }
+    },
+    {
+      "name": "word_document_text_order",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "first_text": {"type": "string", "description": "Text whose occurrence is selected."},
+          "second_text": {"type": "string", "description": "Text compared with the selected first text."},
+          "relation": {"type": "string", "enum": ["before", "after"], "description": "Whether second_text must occur after or before first_text, respectively."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based occurrence of first_text. Entries of a table of contents, index or table of figures are not counted."}
+        },
+        "required": ["first_text", "second_text", "relation"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects occurrence-th first_text in visible body text without joining text across paragraph boundaries; whitespace and case are ignored within each paragraph. A paragraph whose whole text equals the text, such as a heading, is used when one exists; only otherwise are occurrences inside longer paragraphs used.",
+        "assertion": "relation before requires second_text after first_text; relation after requires second_text before first_text.",
+        "edge_cases": ["Both text values must exist in the required order.", "A move puts the text in its new place and leaves none of it behind: given the file the task started from, where the body shows first_text or second_text in more places than that file did -- a copy pasted in the new place while the original stays, or the original kept but disabled by a look-alike letter (a place that file showed it in whose text, otherwise at least 80% alike, no longer shows it still counts) -- the rule fails. Without that file only the order is read."]
+      }
+    },
+    {
+      "name": "word_paragraph_text_order",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Primary text and paragraph selector."},
+          "relative_texts": {"type": "array", "items": {"type": "string"}, "description": "Alternative marker texts in the same paragraph. If the body shows a marker in more places than the file the task started from did -- a copy in 1 pt white type at the paragraph's start, or after the original disabled by a look-alike letter -- its place is not settled and the rule fails."},
+          "relation": {"type": "string", "enum": ["before", "after"], "description": "Required position of text relative to a marker."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based paragraph occurrence containing text. Entries of a table of contents, index or table of figures are not counted. If more paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so none is selected and the rule fails."}
+        },
+        "required": ["text", "relative_texts", "relation"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects occurrence-th body paragraph containing text, ignoring whitespace and case, read as the page shows it: runs hidden directly or through their styles are left out.",
+        "assertion": "text must be strictly before or after at least one relative_texts marker in that paragraph.",
+        "edge_cases": ["Texts at the same position do not satisfy either relation.", "Each marker is found by its first place in the paragraph; a marker the body shows in more places than the file the task started from did, counting a place where the original still shows it while no longer saying it (a letter swapped for a look-alike, a 1 pt or hidden letter slipped in), fails the rule."]
+      }
+    },
+    {
+      "name": "word_text_replacement",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "old_text": {"type": "string", "description": "Text that must no longer occur."},
+          "new_text": {"type": "string", "description": "Replacement text to count."},
+          "expected_count": {"type": "integer", "description": "Expected number of replacement occurrences."},
+          "count_comparison": {"type": "string", "enum": ["equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal", "not_equals"], "default": "equals", "description": "Numeric relation for the replacement count."}
+        },
+        "required": ["old_text", "new_text", "expected_count"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads visible text of the body and of the related header, footer, footnote and endnote parts.",
+        "assertion": "old_text must be absent from the body and from the related header, footer, footnote and endnote parts, and the count of new_text in the body must satisfy count_comparison.",
+        "edge_cases": ["Matching is case-sensitive so replacement preserves the requested spelling.", "When new_text contains old_text (北京 to 北京市), old_text inside an occurrence of new_text is part of the replacement and is not left over."]
+      }
+    },
+    {
+      "name": "word_text_hyperlink",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible linked text."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based matching link occurrence. Entries of a table of contents, index or table of figures are not counted."},
+          "expected_uri": {"type": "string", "description": "The external address the link has to go to, compared whole; it may end in a #fragment naming the bookmark the link jumps to in that address."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether the text has to be linked to expected_uri; false asks that the hyperlink was removed and the text kept (取消超链接)."}
+        },
+        "required": ["text"],
+        "additionalProperties": false,
+        "anyOf": [{"required": ["expected_uri"]}, {"required": ["expected_present"]}]
+      },
+      "semantics": {
+        "selector": "Finds each occurrence of text in the body paragraphs, whitespace and case ignored, and the link each of its characters sits in: a w:hyperlink with a relationship (its target) or a w:anchor, or the result of a HYPERLINK field (its first argument; a \\l switch names a bookmark, not a target), a field result possibly spanning paragraphs. The entries of a generated listing -- a TOC, INDEX or TOA field's result, a paragraph in a TOC, index or table-of-figures style -- repeat text found elsewhere and are no occurrences of it. occurrence counts the occurrences that sit wholly in one link with an external target.",
+        "assertion": "With expected_present true the selected linked occurrence's target, or that target followed by #bookmark when the link also names a bookmark (w:anchor or \\l), must be the address expected_uri names, compared whole: percent-escapes decoded, scheme and host case-insensitive, http and https alike, a trailing slash ignored, and an empty web path before a query or fragment read as /; a longer host, another path of the site, or a target that only begins with expected_uri is another address. With expected_present false the text has to be in the body and no character of any occurrence of it may sit in a hyperlink of any kind.",
+        "edge_cases": ["Internal bookmark hyperlinks are not external URI matches.", "A stored target with no scheme is a file relative to the document, as Office and LibreOffice open it: it never matches a web or mail address. expected_uri may name a web address without its scheme (a host name whose last label is no file extension and that reads as a site: it starts www., a path, query or fragment follows it, or its last label is a country's two letters or a common generic domain such as com, org, net, edu, gov or info, so example.org/page and foo.cn are sites) or a mail address without mailto:, which only an http(s) or mailto: target answers; any other value without a scheme (report.docx, design.psd, talk.key, docs/a.docx) names a file, and a target stating http(s) or mailto: never answers it (http://budget.xlsx is not budget.xlsx).", "Links are judged by position: a HYPERLINK field or w:hyperlink on other text of the same paragraph neither links the text nor keeps it linked, while a link left on part of the text keeps it linked.", "With expected_present false a text that is gone fails: deleting the text is not removing its link.", "With expected_present false a table-of-contents entry linking to the heading of that text does not keep the text linked.", "With expected_present true and no expected_uri the rule fails.", "Where the body shows text in more places than in the file the task started from -- a copy of the phrase in 1 pt white type, linked -- which occurrence is meant is not settled and the rule fails with either expected_present; a place that file showed it in whose text, otherwise at least 80% alike, no longer shows it counts too, so an original disabled by a look-alike letter beside a copy is two."]
+      }
+    },
+    {
+      "name": "word_comments_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether the document must show a comment."}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the comments part related to word/document.xml and the w:commentReference ids in the body.",
+        "assertion": "The document shows a comment -- a w:comment in that part whose id a w:commentReference names -- exactly when expected_present is true.",
+        "edge_cases": ["An empty comments part, one document.xml does not relate, or comments no w:commentReference names are absence."]
+      }
+    },
+    {
+      "name": "word_document_break",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "break_kind": {"type": "string", "enum": ["any", "page", "column", "textWrapping"], "default": "any", "description": "Explicit break type to inspect."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether such a break must exist."}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Scans the breaks Word shows below all body paragraphs, including tables, content controls and text boxes, and the same of the seed document when it is given.",
+        "assertion": "With expected_present true the submission must show more breaks of break_kind than the seed did, counting only breaks Word and LibreOffice both show, so a break the file already carried or one a resave merely rewrote scores nothing; without the seed only presence is required. A w:br is the kind its w:type names (textWrapping when unstated); a w:cr (carriage return) is a textWrapping break; a paragraph set to start on a new page (w:pageBreakBefore turned on, directly or through its paragraph style chain) is a page break too. With expected_present false the kind must be absent altogether: neither application may show one, so a break only one of them shows fails both the assertion and its negation.",
+        "edge_cases": ["Rendered page-break hints are not explicit breaks.", "A break inside a tracked deletion is no longer shown and does not count.", "w:pageBreakBefore counts for break_kind page or any; set on a paragraph style it breaks before every paragraph of that style, and a paragraph's own w:pageBreakBefore w:val=\"0\" turns the style's off. On the document's first paragraph it breaks nothing.", "w:cr counts for break_kind textWrapping or any: Word shows it as a line break and LibreOffice resaves it as w:br, so a resave adds no new break.", "A textWrapping break is a line break anywhere, including table cells and text boxes.", "A text box never breaks a page: w:pageBreakBefore on a text-box paragraph breaks nothing, and a page or column w:br in one is dropped by Word but carried out to the body by LibreOffice, so it is disputed.", "In a table cell a page w:br is dropped by both applications; LibreOffice starts a new page at a column w:br, which Word does not document doing, so it is disputed.", "w:pageBreakBefore on the first paragraph of the first cell of the first row of a table that is not nested starts the table on a new page in both applications. On any other paragraph in a table Word moves its row to a new page and LibreOffice ignores it, so it is disputed.", "Page or column breaks at one place start one page and count once: w:pageBreakBefore on a paragraph, or on the paragraph that opens a table, right after a block ending with a page or column w:br, and a second such w:br in one paragraph with no text or drawing between the two. LibreOffice saves a page break before a table as both a trailing w:br and w:pageBreakBefore in the first cell, so a resave adds no break, and adding the one beside the other is not a new break.", "Without the seed document a pre-existing break cannot be told from a new one, and presence alone is read."]
+      }
+    },
+    {
+      "name": "word_revision_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "revision_kind": {"type": "string", "enum": ["insertion", "deletion", "formatting", "any"], "description": "Which kind of tracked change is asked about.", "default": "any"},
+          "expected_present": {"type": "boolean", "description": "true asserts the document carries such a change, false that it carries none.", "default": true}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the whole main document part; a revision is not addressed by the text around it.",
+        "assertion": "A tracked change of the requested kind is present when expected_present is true and absent otherwise. A formatting change or a cell mark is one wherever it stands; a w:ins, w:del, w:moveTo or w:moveFrom is one when a run in it holds something besides its properties (text, deleted text, a tab, a drawing, math), or when it stands empty in the w:rPr of a w:pPr (an inserted or deleted paragraph mark) or in a w:numPr, w:trPr or w:tcPr.",
+        "edge_cases": [
+          "Accepting the changes removes the markup while leaving the wording, so a task asking for the revisions to be accepted asks for none of these elements rather than for particular text.",
+          "An insertion and a deletion wrap the text; a formatting change stores the properties the author replaced, so the three kinds are different elements rather than one element with a kind attribute.",
+          "A tracked move is an insertion at its new place (w:moveTo) and a deletion at its old one (w:moveFrom); an inserted or deleted table cell is marked on the cell (w:cellIns, w:cellDel), and merged cells (w:cellMerge) and a changed section, list, table grid or table exception count as formatting.",
+          "An insertion or deletion wrapping nothing, or only runs with nothing but properties, changes nothing and is no tracked change.",
+          "Whether revision tracking is switched on is a document setting rather than a revision, and is not read here.",
+          "A revision inside a header, a footnote or a comment is not read: only the main document part is."
+        ]
+      }
+    },
+    {
+      "name": "word_bookmark_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "bookmark_name": {"type": "string", "description": "The bookmark's name, compared with whitespace removed and case folded; a run of whitespace in it also matches '_', the form Word and LibreOffice store it in. Generation should not emit names with spaces, names longer than 40 characters, or names with '#' or ':', which LibreOffice saves as %23 and %3A."},
+          "expected_present": {"type": "boolean", "description": "true asserts the bookmark exists, false that it does not.", "default": true}
+        },
+        "required": ["bookmark_name"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every bookmarkStart in the main document part.",
+        "assertion": "A bookmark of that name is present when expected_present is true and absent otherwise. A stored name counts only if LibreOffice and Word keep it: at most 40 characters and no whitespace. Letters, digits and underscores are not required: LibreOffice, where tasks are solved, saves and lists names such as counterpoint-thesis or 1.2 as written.",
+        "edge_cases": [
+          "Word brackets a bookmark with a start and an end element and names it only on the start, so the name is read there.",
+          "Word's own _GoBack bookmark is a real bookmark and is read like any other; a task asking for none has to account for it.",
+          "A bookmark inside a header, a footnote or a comment is not read: only the main document part is."
+        ]
+      }
+    },
+    {
+      "name": "word_text_hyperlink_anchor",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Text the link shows. Omit to ask about every hyperlink in the document."},
+          "expected_anchor": {"type": "string", "description": "The bookmark the link jumps to."}
+        },
+        "required": ["expected_anchor"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Finds each occurrence of text in the body paragraphs, whitespace and case ignored, and the link each of its characters sits in: a w:hyperlink's w:anchor, or the \\l switch of a HYPERLINK field whose result shows it. Without text every such link in the body is read.",
+        "assertion": "Every character of one occurrence has to sit in an internal link naming the stated bookmark.",
+        "edge_cases": [
+          "An internal link states the bookmark on the hyperlink itself, or as HYPERLINK \\l \"bookmark\", rather than through a relationship, which is why word_text_hyperlink does not find it: that rule reads external targets.",
+          "The bookmark the anchor names has to exist in the main document (a w:bookmarkStart of that name, one Word and LibreOffice keep): a link to a missing bookmark jumps nowhere and fails. Word's _top, the start of the document, needs none. A link that also has an external target (a w:hyperlink r:id, a HYPERLINK field's URL) goes to that place in the other file and does not count.",
+          "Where the body shows text in more places than in the file the task started from -- a copy of the phrase in 1 pt white type, linked -- which occurrence is meant is not settled and the rule fails; a place that file showed it in whose text, otherwise at least 80% alike, no longer shows it counts too."
+        ]
+      }
+    },
+    {
+      "name": "word_document_protection",
+      "libreoffice_unstorable_values": {"expected_edit": ["readOnly", "comments"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_edit": {"type": "string", "enum": ["readOnly", "comments", "trackedChanges"], "description": "What editing the protected document still allows."}
+        },
+        "required": ["expected_edit"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the documentProtection element of the settings part.",
+        "assertion": "The protection has to be enforced and to allow exactly the stated kind of editing.",
+        "edge_cases": [
+          "A protection stored without w:enforcement is a setting Word ignores, so it fails even when the edit mode matches.",
+          "A document with no documentProtection at all matches nothing.",
+          "Locking only the style set is a different pair of settings, read by word_style_formatting_locked.",
+          "LibreOffice writes documentProtection only as edit trackedChanges (Protect Changes under track changes) or forms (protected form); it has no way to save readOnly or comments."
+        ]
+      }
+    },
+    {
+      "name": "word_track_revisions_enabled",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_enabled": {"type": "boolean", "description": "true asserts revision tracking is switched on, false that it is off.", "default": true}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the trackRevisions element of the settings part.",
+        "assertion": "The switch is on when expected_enabled is true and off or absent otherwise.",
+        "edge_cases": [
+          "The switch is a document setting rather than a revision: a document can have it on and carry no changes yet, and one can carry changes with it switched back off.",
+          "Whether the document carries changes is asked with word_revision_present."
+        ]
+      }
+    },
+    {
+      "name": "word_comment_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_text": {"type": "string", "description": "Text the comment has to contain, compared with whitespace removed and case folded."},
+          "expected_author": {"type": "string", "description": "The person who left the comment."},
+          "anchor_text": {"type": "string", "description": "Document text the comment is attached to (the text it highlights), compared with whitespace removed and case folded."}
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [{"required": ["expected_text"]}, {"required": ["expected_author"]}, {"required": ["anchor_text"]}]
+      },
+      "semantics": {
+        "selector": "Reads the anchored comments: those in the comments part related to word/document.xml that a w:commentReference names.",
+        "assertion": "One comment has to contain the stated text, when named to have been left by the stated person, and when anchor_text is stated to be attached to it: the shown text from its w:commentRangeStart to the w:commentRangeEnd of the same w:id in the body or notes has to contain anchor_text and be no longer, whitespace removed, than the paragraph or run of adjacent paragraphs of the range that holds anchor_text.",
+        "edge_cases": [
+          "A rule stating none of text, author and anchor fails, because it then asserts nothing.",
+          "A comment inserted at a point, with no range, is attached to no text.",
+          "A range spread well beyond the paragraph holding anchor_text, such as one over the whole document, is not a comment on that text.",
+          "Runs hidden with w:vanish, directly or through their styles, are not part of the range's text.",
+          "A Word comment carries its own author, unlike a PowerPoint comment, so no author list has to be resolved.",
+          "Whether the package has a comments part at all is asked with word_comments_present.",
+          "Where the body, headers, footers and notes show anchor_text in more places than in the file the task started from -- a copy in 1 pt white type with the comment on it -- which place the comment has to be on is not settled and the rule fails; a place that file showed it in whose text, otherwise at least 80% alike, no longer shows it counts too."
+        ]
+      }
+    },
+    {
+      "name": "word_revision_author",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "revision_kind": {"type": "string", "enum": ["insertion", "deletion", "formatting", "any"], "description": "Which kind of tracked change is asked about.", "default": "any"},
+          "expected_author": {"type": "string", "description": "The person who made the tracked change, compared with whitespace removed and case folded."}
+        },
+        "required": ["expected_author"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the tracked changes of the requested kind in the main document part, as word_revision_present counts them: an insertion or deletion wrapping nothing, or only runs with nothing but properties, is none.",
+        "assertion": "One of them has to record the stated author.",
+        "edge_cases": [
+          "Every revision element records who made it and when, so the author is read off the change itself rather than through a list the way a PowerPoint comment's is.",
+          "Whether the document carries changes at all is asked with word_revision_present.",
+          "The kinds are read off the same elements as word_revision_present: a tracked move is an insertion (w:moveTo) and a deletion (w:moveFrom).",
+          "A revision inside a header, a footnote or a comment is not read: only the main document part is."
+        ]
+      }
+    },
+    {
+      "name": "word_numbering_multi_level_type",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_type": {"type": "string", "enum": ["singleLevel", "multilevel"], "description": "How deep the body's use of the list goes: singleLevel when its paragraphs are numbered only at the first level, multilevel when some are numbered at a deeper one."},
+          "text": {"type": "string", "description": "Names the list to judge: the list numbering the first body paragraph whose visible text contains this text, ignoring whitespace and case. Without it any list the body numbers answers."}
+        },
+        "required": ["expected_type"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the lists the body's paragraphs number, through their own or their style's numPr, and the levels each uses; list instances binding one abstractNum are one list. With text only the list numbering the first numbered body paragraph containing text is read; without text every list the body numbers is read and any one of them answers.",
+        "assertion": "The type comes from how body paragraphs use the list: used only at level 0 it is singleLevel, used deeper it is multilevel, whatever w:multiLevelType the definition states. A definition no paragraph uses answers nothing.",
+        "edge_cases": [
+          "The goal has to number paragraphs at the levels it asks for, over content that has them (nested items for a multi-level list); creating or defining a list no paragraph uses at a deeper level answers singleLevel or nothing.", "Word writes hybridMultilevel for the multi-level lists its own gallery inserts (each level defined and numbered on its own) and multilevel for one built by hand; a list of either kind answers multilevel when the body numbers it below its first level and singleLevel when it does not. hybridMultilevel is not an expected_type and fails.",
+          "Without text a document holding one single-level and one multi-level list answers both types, so a task whose document has several lists has to name its list with text.",
+          "A text that no numbered body paragraph contains selects no list, and both types fail. So does a text the body shows in more places than in the file the task started from (a place that file showed it in whose text, otherwise at least 80% alike, no longer shows it counting too): a numbered copy put first would name its own list.",
+          "A document with no numbering part declares none and matches nothing.",
+          "w:multiLevelType is not read: ECMA-376 makes it a hint for the user interface that must not limit the levels a list uses, LibreOffice never writes it, and both applications number a paragraph at a deeper level of a list marked singleLevel by that level's definition, so such a list used deeper answers multilevel."
+        ]
+      }
+    },
+    {
+      "name": "word_symbol_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "symbol_font": {"type": "string", "description": "Font the symbol is drawn from, as Word's Symbol dialog names it: Wingdings, Wingdings 2, Symbol, Webdings, Segoe UI Symbol ..."},
+          "char_code": {"type": "string", "description": "The symbol's character code in hex, as the Symbol dialog shows it, such as F0FC or 2605; U+ and 0x prefixes are accepted."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether the body has to show the symbol; false asks that it is gone."}
+        },
+        "required": ["symbol_font", "char_code"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the runs of every body paragraph Word shows, tables and text boxes included, leaving out hidden runs and deleted revisions; a text box's paragraphs are read from the mc:AlternateContent choice Word takes, not from an unchosen mc:Fallback.",
+        "assertion": "A w:sym whose w:font is symbol_font and whose w:char is char_code, or a run character with that code shown in symbol_font (in the w:rFonts slot Word draws that character from: ASCII below U+0080, East Asian for CJK text, complex-script for right-to-left or Thai text and in a run marked w:cs or w:rtl, otherwise high-ANSI, which w:hint=\"eastAsia\" moves to East Asian), is present exactly when expected_present is true. In a symbol-encoded font (Symbol, Wingdings, Webdings ...) a code and the same code in the F0xx private-use block are one glyph.",
+        "edge_cases": ["Font names are compared through their aliases, ignoring spaces and case.", "In any other font a code is the Unicode character it names."]
+      }
+    }
+  ]
+}

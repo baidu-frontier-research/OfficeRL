@@ -1,0 +1,24 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_chart_trendline",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."},
+          "series_index": {"type": "integer", "description": "One-based position of the series in the order the chart plots them. Omit to ask about every series."},
+          "series_name": {"type": "string", "description": "The title the chart's legend shows for the series. Omit to ask about every series."},
+          "expected_type": {"type": "string", "description": "The kind of trendline the series should carry.", "enum": ["linear", "movingAvg"]}
+        },
+        "required": ["expected_type"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart lists the series of every plot in the order it draws them, then narrows them by series_index and series_name. Reads the trendlines each selected series carries.",
+        "assertion": "One trendline must be of kind expected_type.",
+        "edge_cases": ["A trendline that states no kind is linear, which is what Excel adds by default.", "A series with no trendline fails.", "A series_name matching a series title exactly selects only the series titled so; otherwise every series whose title and series_name overlap is selected.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    }
+  ]
+}

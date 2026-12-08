@@ -1,0 +1,211 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_transition_slide_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_count": {"type": "integer", "description": "Count to compare with the number of slides carrying an active transition preset."},
+          "comparison": {"type": "string", "enum": ["equals", "not_equals", "less_than", "less_or_equal", "greater_than", "greater_or_equal"], "description": "How the actual count must relate to expected_count."}
+        },
+        "required": ["expected_count", "comparison"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Counts relationship-ordered slides whose direct or active Choice transition has a concrete preset child.",
+        "assertion": "The count relates to expected_count as comparison states.",
+        "edge_cases": ["Cached slide counts and inactive AlternateContent Fallback markup are ignored.",
+          "A deck with no slides fails every count, 0 included: deleting the slides does not leave them without transitions.",
+          "The preset has to be one the format defines (a CT_SlideTransition preset, or a p14 or p15 preset) with options its schema allows; an invented element such as p:uncover, or an out-of-range value such as wipe dir=\"left\", is no transition.",
+          "p15:prstTrans is one element for the Exciting presets PowerPoint 2013 added and is read as the one its prst names (curtains, wind, prestige, fracture, crush, peelOff, pageCurlDouble, pageCurlSingle, airplane, origami, drape; fallOver when prst is left out); a prst naming none of them is no transition.",
+          "A count a deck without transitions meets (equals 0, less_than 1, not_equals 3, ...) also needs the seed the task started from: every slide of the seed that had a transition has to still be in the deck, followed to wherever it now sits, edited or not, so deleting the slides that have a transition fails, while deleting a slide that had none takes none away; without the seed it fails."]
+      }
+    },
+    {
+      "name": "ppt_distinct_transition_type_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_count": {"type": "integer", "description": "Count to compare with the presentation-wide number of distinct transition presets."},
+          "comparison": {"type": "string", "enum": ["equals", "not_equals", "less_than", "less_or_equal", "greater_than", "greater_or_equal"], "description": "How the actual count must relate to expected_count."}
+        },
+        "required": ["expected_count", "comparison"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the exact active preset local name from every relationship-ordered slide.",
+        "assertion": "The distinct preset count relates to expected_count as comparison states.",
+        "edge_cases": ["Transition speed does not create another type, and a transition with only sound data has no preset.",
+          "A deck with no slides fails every count, 0 included.",
+          "The preset has to be one the format defines (a CT_SlideTransition preset, or a p14 or p15 preset) with options its schema allows; an invented element such as p:uncover, or an out-of-range value such as wipe dir=\"left\", is no transition.",
+          "p15:prstTrans is one element for the Exciting presets PowerPoint 2013 added and is read as the one its prst names (curtains, wind, prestige, fracture, crush, peelOff, pageCurlDouble, pageCurlSingle, airplane, origami, drape; fallOver when prst is left out); a prst naming none of them is no transition.",
+          "A count a deck without transitions meets (equals 0, less_than 1, not_equals 3, ...) also needs the seed the task started from: every slide of the seed that had a transition has to still be in the deck, followed to wherever it now sits, edited or not, so deleting the slides that have a transition fails, while deleting a slide that had none takes none away; without the seed it fails."]
+      }
+    },
+    {
+      "name": "ppt_slide_transition_type",
+      "libreoffice_unstorable_values": {"expected_type": ["airplane", "conveyor", "crush", "curtains", "cut", "doors", "drape", "ferris", "flip", "flythrough", "fracture", "gallery", "morph", "origami", "pageCurlDouble", "pageCurlSingle", "pan", "peelOff", "prestige", "reveal", "shred", "strips", "switch", "warp", "wheelReverse", "wind", "window", "zoom"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "expected_type": {"type": "string", "description": "Expected transition preset local name, such as fade, wipe, ripple, or morph (Morph, p159:morph); a p15:prstTrans transition is named by its prst, such as curtains, wind or fallOver."}
+        },
+        "required": ["slide", "expected_type"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the slide's direct transition or active AlternateContent Choice.",
+        "assertion": "Its concrete preset child exactly equals expected_type.",
+        "edge_cases": ["Sound and extension children are not transition presets.", "The preset has to be one the format defines (a CT_SlideTransition preset, or a p14 or p15 preset) with options its schema allows; an invented element such as p:uncover, or an out-of-range value such as wipe dir=\"left\", is no transition.",
+          "p15:prstTrans is one element for the Exciting presets PowerPoint 2013 added and is read as the one its prst names (curtains, wind, prestige, fracture, crush, peelOff, pageCurlDouble, pageCurlSingle, airplane, origami, drape; fallOver when prst is left out); a prst naming none of them is no transition."]
+      }
+    },
+    {
+      "name": "ppt_slide_transition_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "expected_present": {"type": "boolean", "description": "Whether the slide must carry a concrete transition preset."}
+        },
+        "required": ["slide", "expected_present"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the slide's direct transition or active AlternateContent Choice.",
+        "assertion": "Presence of a preset child equals expected_present.",
+        "edge_cases": ["An empty transition element and one containing only sound data count as absent.",
+          "The preset has to be one the format defines (a CT_SlideTransition preset, or a p14 or p15 preset) with options its schema allows; an invented element such as p:uncover, or an out-of-range value such as wipe dir=\"left\", is no transition.",
+          "p15:prstTrans is one element for the Exciting presets PowerPoint 2013 added and is read as the one its prst names (curtains, wind, prestige, fracture, crush, peelOff, pageCurlDouble, pageCurlSingle, airplane, origami, drape; fallOver when prst is left out); a prst naming none of them is no transition.",
+          "expected_present false also needs the seed the task started from. It reads the submission's slide at position slide, as the assertion does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is. A slide in the place of the seed's is that slide edited only when it keeps a text frame saying what the seed's said or an object drawn where the seed's drew one, other than an object of a kind another slide of the seed draws in the same place (the title box or background every slide repeats); a seed slide drawing at most one object is taken as edited by any slide in its place but a copy of another of the seed's slides. So a slide whose text frames the task all rewrites, every object left where its layout puts it, fails as a slide put in its place would. Without the seed it fails."]
+      }
+    },
+    {
+      "name": "ppt_slideshow_manual_advance",
+      "params_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads p:showPr from presentation properties or presentation.xml.",
+        "assertion": "p:showPr@useTimings is explicitly false.",
+        "edge_cases": ["An omitted show setting is not taken as proof of manual advance."]
+      }
+    },
+    {
+      "name": "ppt_all_slides_transition_type",
+      "libreoffice_unstorable_values": {"expected_type": ["airplane", "conveyor", "crush", "curtains", "cut", "doors", "drape", "ferris", "flip", "flythrough", "fracture", "gallery", "morph", "origami", "pageCurlDouble", "pageCurlSingle", "pan", "peelOff", "prestige", "reveal", "shred", "strips", "switch", "warp", "wheelReverse", "wind", "window", "zoom"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_type": {"type": "string", "description": "Transition preset every slide must use, such as fade, wipe, or morph; a p15:prstTrans transition is named by its prst, such as curtains."}
+        },
+        "required": ["expected_type"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads one active transition preset from every relationship-ordered slide.",
+        "assertion": "A nonempty presentation has the exact expected_type on every slide.",
+        "edge_cases": ["One missing transition fails the rule; cached slide counts and Fallback branches are ignored.",
+          "The preset has to be one the format defines (a CT_SlideTransition preset, or a p14 or p15 preset) with options its schema allows; an invented element such as p:uncover, or an out-of-range value such as wipe dir=\"left\", is no transition.",
+          "p15:prstTrans is one element for the Exciting presets PowerPoint 2013 added and is read as the one its prst names (curtains, wind, prestige, fracture, crush, peelOff, pageCurlDouble, pageCurlSingle, airplane, origami, drape; fallOver when prst is left out); a prst naming none of them is no transition.",
+          "Every slide is not met by deleting the slides that use another transition: every slide of the seed the task started from has to still be in the deck, followed by what the slides say to wherever it now sits, unless it already used expected_type, when deleting it took away nothing the rule asks for. Without the seed it fails."]
+      }
+    },
+    {
+      "name": "ppt_advance_time",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "Optional one-based slide position; omit to require every slide to advance itself after the minimum."},
+          "minimum_milliseconds": {"type": "integer", "multipleOf": 1000, "description": "Minimum direct p:transition@advTm value, in milliseconds: a whole number of seconds."}
+        },
+        "required": ["minimum_milliseconds"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads p:transition@advTm from one slide or from every relationship-ordered slide when slide is omitted.",
+        "assertion": "Every selected slide states a p:transition@advTm of at least minimum_milliseconds.",
+        "edge_cases": ["LibreOffice saves an advance time in whole seconds, rounding half up, so a minimum is always a whole number of seconds.",
+          "The unit is always milliseconds; seconds are not guessed. A slide with no transition, or a transition with no advTm, does not advance on its own and fails the rule, so timing only some slides does not pass an omitted-slide check.",
+          "Without slide, deleting the slides that do not advance is not timing every slide: every slide of the seed the task started from has to still be in the deck, followed by what the slides say to wherever it now sits, unless it already advanced after minimum_milliseconds. Without the seed an omitted-slide check fails.",
+          "LibreOffice keeps p:transition@advTm only on a slide whose transition runs an effect: on a slide with no transition effect it drops the advance time when it saves, so a slide timed in LibreOffice needs a transition effect as well."]
+      }
+    },
+    {
+      "name": "ppt_transition_duration",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "expected_milliseconds": {"type": "integer", "description": "How long the transition runs, in milliseconds."}
+        },
+        "required": ["slide", "expected_milliseconds"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the slide's direct transition or the transition in its active AlternateContent Choice.",
+        "assertion": "The transition has to run for that duration: its p14:dur, or, when absent, the running time of its spd (fast 500, med 750, slow 1000; omitted is fast).",
+        "edge_cases": [
+          "It is also not advTm, which is how long the slide waits before advancing and is asked with ppt_advance_time.",
+          "An unqualified @dur on p:transition is not read; the duration PowerPoint's transition tab sets is p14:dur.",
+          "The preset has to be one the format defines (a CT_SlideTransition preset, or a p14 or p15 preset) with options its schema allows; an invented element such as p:uncover, or an out-of-range value such as wipe dir=\"left\", is no transition.",
+          "p15:prstTrans is one element for the Exciting presets PowerPoint 2013 added and is read as the one its prst names (curtains, wind, prestige, fracture, crush, peelOff, pageCurlDouble, pageCurlSingle, airplane, origami, drape; fallOver when prst is left out); a prst naming none of them is no transition."
+        ]
+      }
+    },
+    {
+      "name": "ppt_transition_sound",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "expected_present": {"type": "boolean", "description": "Whether the transition plays a sound.", "default": true},
+          "source_file": {"type": "string", "description": "The sound file the transition plays, matched by its bytes against the file the task ships or, when it ships none, the media the seed holds as that file."}
+        },
+        "required": ["slide"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the sound action beside the preset in the slide's direct or active transition.",
+        "assertion": "The transition has to start a sound, and, when source_file is named, that sound's embedded WAV part has to equal the bytes of the file the task ships, or, when it ships none, the media its seed holds as that file: a media part named as the file, or the media an object the seed labels with the file's whole name or stem draws or plays (a transition sound is labelled by its p:snd@name).",
+        "edge_cases": ["The sound sits beside the preset rather than inside it, which is why finding the preset skips it.",
+          "A resave renames applause.wav to media/audio1.wav and relabels p:snd@name to match, so the embedded bytes identify the sound when the name no longer does; a p:snd@name the submission writes is a label, not the sound, and never matches on its own.",
+          "Negated, the rule requires no start sound at all.",
+          "A transition set to stop the previous sound rather than start one carries no p:stSnd and counts as no sound.",
+          "The sound counts only when its media part is in the package; a sound pointing at a missing part plays nothing, and expected_present false holds.",
+          "p:snd embeds WAV audio only; a transition sound part in another format plays nothing.",
+          "expected_present false also needs the seed the task started from. It reads the submission's slide at position slide, as the assertion does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is. A slide in the place of the seed's is that slide edited only when it keeps a text frame saying what the seed's said or an object drawn where the seed's drew one, other than an object of a kind another slide of the seed draws in the same place (the title box or background every slide repeats); a seed slide drawing at most one object is taken as edited by any slide in its place but a copy of another of the seed's slides. So a slide whose text frames the task all rewrites, every object left where its layout puts it, fails as a slide put in its place would. Without the seed it fails."]
+      }
+    },
+    {
+      "name": "ppt_transition_direction",
+      "libreoffice_unstorable_values": {"expected_direction": ["diamond", "strip", "rectangle", "hexagon", "center", "l", "r", "from_left", "from_right"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "expected_direction": {"type": "string", "description": "The effect option the preset runs with, as the format spells it: a dir (l, r, u, d, lu, ..., in, out, center), a split's orient (horz, vert), a wheel's spokes, or a p14 pattern (diamond, hexagon, strip, rectangle). dir is the way the slides move, so PowerPoint's From Bottom is u, From Top d, From Right l and From Left r; from_bottom, from_top, from_right and from_left are accepted for those four."}
+        },
+        "required": ["slide", "expected_direction"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the preset child of the slide's direct or active transition.",
+        "assertion": "That preset has to run with the requested option: its dir, its orient (split horz/vert) or its spokes (wheel), with the schema default for an option the preset omits, for the PresentationML presets and the p14 presets alike.",
+        "edge_cases": [
+          "The option lives on the preset rather than on the transition: a wipe states which way it wipes, a wheel how many spokes it turns.",
+          "A preset stating no option runs with its schema default, which answers that default: p14 vortex, pan, prism, glitter and reveal default to l, doors and window to horz, ripple to center, flythrough and shred to in, warp to out, glitter's pattern to diamond and shred's to strip.",
+          "p14 switch, flip, ferris, gallery and conveyor have no schema default for dir, so one stating none answers no direction.",
+          "Which preset the slide uses is asked with ppt_slide_transition_type.",
+          "The preset has to be one the format defines (a CT_SlideTransition preset, or a p14 or p15 preset) with options its schema allows; an invented element such as p:uncover, or an out-of-range value such as wipe dir=\"left\", is no transition.",
+          "p15:prstTrans is one element for the Exciting presets PowerPoint 2013 added and is read as the one its prst names (curtains, wind, prestige, fracture, crush, peelOff, pageCurlDouble, pageCurlSingle, airplane, origami, drape; fallOver when prst is left out); a prst naming none of them is no transition."
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+[submodule "third_party/SpreadsheetBench"]
+	path = third_party/SpreadsheetBench
+	url = https://github.com/RUCKBReasoning/SpreadsheetBench.git
+	ignore = untracked
+[submodule "third_party/ppteval"]
+	path = third_party/ppteval
+	url = https://github.com/microsoft/ppteval.git
+[submodule "third_party/OmegaUse-OfficeVal"]
+	path = third_party/OmegaUse-OfficeVal
+	url = https://github.com/baidu-frontier-research/OmegaUse-OfficeVal.git
+[submodule "third_party/WordEval"]
+	path = third_party/WordEval
+	url = https://github.com/microsoft/WordEval.git

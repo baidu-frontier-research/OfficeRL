@@ -1,0 +1,303 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_slide_picture_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to count over the whole presentation."
+          },
+          "expected_count": {
+            "type": "integer",
+            "description": "Number of pictures the scope must hold."
+          },
+          "count_comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "greater_than"
+            ],
+            "description": "How the counted number must relate to expected_count.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "expected_count"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Counts the pictures a slide draws, groups' members included. Without slide, the counts of every slide are summed. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "The counted number relates to expected_count as count_comparison states.",
+        "edge_cases": ["A picture inside a group is one of the slide's pictures, measured and turned where the group draws it; the poster frame of a sound or a movie is not a picture, and neither is the preview image of an OLE object.",
+          "An out-of-range picture_index fails instead of falling back to another picture.",
+          "A slide the deck does not have, or a slide value that is not a positive integer, fails the rule whatever expected_count and count_comparison ask: deleting a slide does not leave it with no pictures. Without slide, a deck with no slides fails likewise.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture.",
+          "A picture hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide.",
+          "A count a slide with nothing to count meets (equals 0, or greater_or_equal 0) also needs the seed the task started from. It reads the submission's slide at position slide, as the assertion does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is. A slide in the place of the seed's is that slide edited only when it keeps a text frame saying what the seed's said or an object drawn where the seed's drew one, other than an object of a kind another slide of the seed draws in the same place (the title box or background every slide repeats); a seed slide drawing at most one object is taken as edited by any slide in its place but a copy of another of the seed's slides. So a slide whose text frames the task all rewrites, every object left where its layout puts it, fails as a slide put in its place would. Without the seed it fails. Without slide every slide of the seed that showed a picture has to still be in the deck, followed to wherever it now sits (deleting a slide that showed none takes none away), and the slides the task added are counted with them."]
+      }
+    },
+    {
+      "name": "ppt_pictures_per_slide",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_count": {
+            "type": "integer",
+            "description": "Number of pictures each picture-bearing slide must hold."
+          }
+        },
+        "required": [
+          "expected_count"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Counts the pictures each slide draws, groups' members included. The slides read are those whose count is not zero and every slide of the seed the task started from that showed a picture, followed by what the slides say to wherever it now sits. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "Every slide read holds exactly expected_count pictures.",
+        "edge_cases": ["A presentation with no pictures at all fails, because there is nothing arranged the way the rule asks.",
+          "Slides without pictures, such as a title slide, are not counted against the rule, unless the seed's slide showed pictures.",
+          "Taking the pictures off a slide is not giving it the number asked, and deleting pictures is easier than adding them: a slide of the seed that showed pictures is read wherever it now sits, and fails the rule when it now shows none or another number, or when the deck no longer carries it (deleted, or another slide put in its place). A slide the task added that shows pictures is read like any other. Without the seed it fails.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture."]
+      }
+    },
+    {
+      "name": "ppt_slide_uses_image",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "source_file": {
+            "type": "string",
+            "description": "Image file the slide must show, named as the file the task ships or its seed holds."
+          }
+        },
+        "required": [
+          "slide",
+          "source_file"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the pictures the slide draws, groups' members included. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "One of those pictures is source_file: the image part it embeds has the same bytes as the file the task ships, or, when it ships none, the media its seed holds as that file: a media part named as the file, or the media an object the seed labels with the file's whole name or stem draws or plays.",
+        "edge_cases": ["An SVG picture is the SVG its asvg:svgBlip names as well as the PNG its a:blip falls back to. A picture inserted with Link to File is the file only when the file its External relationship names can be read and has the same bytes; the name the link spells does not make it the file.",
+          "The package renames what it embeds to imageN, so the file is recognised by its bytes, never by the name of the image part or of the picture.",
+          "A picture on another slide, or the same file appearing elsewhere in the package, does not satisfy the rule.",
+          "The embedded bytes must equal the file the task ships or, when it ships none, the media the seed holds as that file. The submission's own name or alternative text never makes an object the file, and with neither a shipped file nor one in the seed nothing is that file.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture.",
+          "LibreOffice saves a new image for a picture whose edit it bakes in: an a:lum (brightness or contrast), an a:duotone (any tinted Recolor preset) or an a:clrChange (Set Transparent Color) the file carries when LibreOffice opens it, or a crop or greyscale on a picture cropped to a shape other than a rectangle. That picture no longer has the file's bytes and is not the file, so a picture the seed already holds with such an edit is not to be named by its file."]
+      }
+    },
+    {
+      "name": "ppt_text_slide_uses_image",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text that identifies the slide, compared with whitespace removed and letter case folded."
+          },
+          "source_file": {
+            "type": "string",
+            "description": "Image file that slide must show, named as the file the task ships or its seed holds."
+          }
+        },
+        "required": [
+          "text",
+          "source_file"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Takes each slide whose shape text contains text, in presentation order. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "One of those slides shows a picture that is source_file: its image part has the same bytes as the file the task ships, or, when it ships none, the media its seed holds as that file: a media part named as the file, or the media an object the seed labels with the file's whole name or stem draws or plays.",
+        "edge_cases": ["An SVG picture is the SVG its asvg:svgBlip names as well as the PNG its a:blip falls back to. A picture inserted with Link to File is the file only when the file its External relationship names can be read and has the same bytes; the name the link spells does not make it the file.",
+          "No slide containing the text fails, rather than searching the whole presentation for the image.",
+          "Text inside a picture's alternative text is not slide text.",
+          "The embedded bytes must equal the file the task ships or, when it ships none, the media the seed holds as that file. The submission's own name or alternative text never makes an object the file, and with neither a shipped file nor one in the seed nothing is that file.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture.",
+          "LibreOffice saves a new image for a picture whose edit it bakes in: an a:lum (brightness or contrast), an a:duotone (any tinted Recolor preset) or an a:clrChange (Set Transparent Color) the file carries when LibreOffice opens it, or a crop or greyscale on a picture cropped to a shape other than a rectangle. That picture no longer has the file's bytes and is not the file, so a picture the seed already holds with such an edit is not to be named by its file."]
+      }
+    },
+    {
+      "name": "ppt_picture_alt_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "expected_text": {
+            "type": "string",
+            "description": "Alternative text a picture on the slide must carry."
+          }
+        },
+        "required": [
+          "slide",
+          "expected_text"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads p:cNvPr@descr of every picture the slide draws, groups' members included. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "One picture's alternative text contains expected_text, compared with whitespace removed and letter case folded.",
+        "edge_cases": [
+          "Alternative text is what a screen reader announces, which is a different field from the picture's name.",
+          "A picture with no alternative text never satisfies the rule.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture."
+        ]
+      }
+    },
+    {
+      "name": "ppt_pictures_share_offset",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "source_files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Image files of the pictures to compare, named as the files the task ships or its seed holds."
+          },
+          "edge": {
+            "type": "string",
+            "enum": [
+              "top",
+              "left"
+            ],
+            "description": "The edge the pictures must line up on.",
+            "default": "top"
+          }
+        },
+        "required": [
+          "slide",
+          "source_files"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Finds the picture that is each named image file, in the order given. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "Every picture's a:off offset on the chosen edge equals the first picture's, within a hundredth of a centimetre.",
+        "edge_cases": [
+          "An SVG picture is the SVG its asvg:svgBlip names as well as the PNG its a:blip falls back to. A picture inserted with Link to File is the file only when the file its External relationship names can be read and has the same bytes; the name the link spells does not make it the file.", "A picture placed in a placeholder that states no a:xfrm of its own - python-pptx's insert_picture writes an empty p:spPr - is measured where its layout, else its master, places that placeholder.",
+          "Fewer than two image files state nothing to compare and fail.",
+          "Each image file takes a picture of its own: two files holding the same image need two pictures of it, and among pictures with the same bytes a file takes the one labelled with its name or stem (p:cNvPr@name or @descr), as the seed labels its copies.",
+          "An image file no picture on the slide answers to fails, rather than being skipped.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture."
+        ]
+      }
+    },
+    {
+      "name": "ppt_pictures_equal_gaps",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "source_files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Image files of the pictures to compare, in left-to-right order, named as the files the task ships or its seed holds."
+          }
+        },
+        "required": [
+          "slide",
+          "source_files"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Finds the picture that is each named image file, in the order given. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "The gap between each pair of neighbours, from one picture's right edge to the next picture's left edge, equals the first gap within a hundredth of a centimetre.",
+        "edge_cases": [
+          "An SVG picture is the SVG its asvg:svgBlip names as well as the PNG its a:blip falls back to. A picture inserted with Link to File is the file only when the file its External relationship names can be read and has the same bytes; the name the link spells does not make it the file.", "A picture placed in a placeholder that states no a:xfrm of its own - python-pptx's insert_picture writes an empty p:spPr - is measured where its layout, else its master, places that placeholder.",
+          "The order of source_files is the order the gaps are measured in, so it has to be the order the pictures stand in.",
+          "Fewer than two image files state no gap and fail.",
+          "Each image file takes a picture of its own: two files holding the same image need two pictures of it, and among pictures with the same bytes a file takes the one labelled with its name or stem (p:cNvPr@name or @descr), as the seed labels its copies.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_pictures_equal_gaps",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          }
+        },
+        "required": [
+          "slide"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Takes every picture the addressed slide draws, groups' members included, where it is drawn, ordered from left to right. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "Every neighbouring edge-to-edge gap equals the first gap within a hundredth of a centimetre.",
+        "edge_cases": [
+          "A picture placed in a placeholder that states no a:xfrm of its own - python-pptx's insert_picture writes an empty p:spPr - is measured where its layout, else its master, places that placeholder.",
+          "Fewer than three pictures provide no pair of gaps to compare and fail.",
+          "Picture-shaped audio or video objects are not included.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture."
+        ]
+      }
+    },
+    {
+      "name": "ppt_pictures_symmetric",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "left_source": {
+            "type": "string",
+            "description": "Image file of the picture measured against the left slide edge."
+          },
+          "right_source": {
+            "type": "string",
+            "description": "Image file of the picture measured against the right slide edge."
+          }
+        },
+        "required": [
+          "slide",
+          "left_source",
+          "right_source"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Finds the picture that is each named image file on the slide. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "The left picture's distance from the left slide edge equals the right picture's distance from the right slide edge, within 0.05 cm.",
+        "edge_cases": [
+          "An SVG picture is the SVG its asvg:svgBlip names as well as the PNG its a:blip falls back to. A picture inserted with Link to File is the file only when the file its External relationship names can be read and has the same bytes; the name the link spells does not make it the file.", "A picture placed in a placeholder that states no a:xfrm of its own - python-pptx's insert_picture writes an empty p:spPr - is measured where its layout, else its master, places that placeholder.",
+          "Distances are measured to the outer edges of the pictures, so their widths matter.",
+          "An image file no picture answers to fails.",
+          "Each image file takes a picture of its own: two files holding the same image need two pictures of it, and among pictures with the same bytes a file takes the one labelled with its name or stem (p:cNvPr@name or @descr), as the seed labels its copies.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture."
+        ]
+      }
+    }
+  ]
+}

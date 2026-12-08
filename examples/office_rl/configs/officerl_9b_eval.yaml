@@ -1,0 +1,198 @@
+# OfficeRL / Qwen3.5-9B dense -- score one checkpoint on one pool. Not a training run.
+#
+# `val_before_train: true` plus `val_only: true` means one pass over data.val_files at
+# rollout.val_kwargs.n rollouts per task, and then the run returns without taking a step. The
+# checkpoint under test is a parameter rather than a fixed policy:
+#
+#   examples/office_rl/eval_checkpoint.sh Qwen/Qwen3.5-9B
+#   examples/office_rl/eval_checkpoint.sh \
+#       .runtime/ckpts/<project>/<run>/global_step_<n>/actor/model/huggingface
+#
+# What to read out: `val-core/<data_source>/reward/mean@n`, the pool's mean 0-1 rule score. Prefer
+# it to an all-rules-passed rate on any pool built above one goal per task -- a task is solved only
+# when every one of its groups is, so the pass rate collapses to a small integer on a multi-goal
+# pool and two policies a real distance apart land on the same value. The mean moves with partial
+# progress and separates them.
+#
+# Why a config rather than an endpoint and a script: the engines, their placement across the job's
+# nodes, DOCKER_HOST for the sandboxes and the reward reporting are all already settled here and in
+# examples/office_rl/runtime_env.yaml. Serving a checkpoint by hand means re-deciding all
+# of that, differently, next to the configuration that already works. `eval_endpoint.sh` exists for
+# the one case this cannot cover: a model served by somebody else.
+
+defaults:
+  - ppo_megatron_trainer
+  - _self_
+
+trainer:
+  project_name: OfficeRL-Qwen3.5-9B
+  # `eval_checkpoint.sh` appends a label derived from the checkpoint path, so two policies scored on
+  # one pool land in directories that say which policy each held.
+  experiment_name: officerl_9b_eval
+
+  logger: [console, swanlab]
+  log_val_generations: 10
+
+  # These two are the whole mechanism: `val_before_train` runs the pass and `val_only` returns
+  # immediately after it. Both are required -- without the first, the run falls through into
+  # training.
+  val_before_train: true
+  val_only: true
+
+  resume_mode: disable
+
+  use_v1: true
+  v1:
+    trainer_mode: colocate_async
+  nnodes: 2
+  n_gpus_per_node: 8
+
+
+data:
+  # The pool to score. `train_files` is loaded at init and never iterated -- `val_only` returns
+  # first -- but it has to exist and load, so both point at the same file.
+  #
+  # Its rules have to be ones the CURRENT scorer can evaluate: a rule with no registered evaluator
+  # scores its group 0 without judging the submission while keeping its weight in the denominator,
+  # so an older pool reads as a policy failure rather than as an error.
+  val_files: ${oc.env:REPO_ROOT}/data/officerl_val_96.parquet
+  train_files: ${oc.env:REPO_ROOT}/data/officerl_val_96.parquet
+
+  filter_overlong_prompts: true
+  shuffle: false
+  train_batch_size: 8
+  max_prompt_length: 8192
+
+  # A session directory is named by its index WITHIN the batch, so shuffling makes
+  # (batch, sample_index) unrecoverable as a row and anything reading the dumps back has to recover
+  # the task from `instance_id` in task.log instead.
+  validation_shuffle: false
+
+# The estimator's arithmetic never runs, but the line is not decorative: `critic.enable` defaults
+# to null, which hands the decision to `adv_estimator`, and the schema default is `gae` -- leaving
+# this out builds a critic model and an optimizer for it.
+algorithm:
+  adv_estimator: grpo
+
+actor_rollout_ref:
+  model:
+    # Overridden per run by `eval_checkpoint.sh`. An RL checkpoint is the huggingface/ tree under
+    # its global_step_N/actor/model/.
+    path: Qwen/Qwen3.5-9B
+    use_fused_kernels: true
+    override_config:
+      model_config:
+        max_position_embeddings: 262144
+
+  actor:
+    # No loss is computed and no step is taken, so the loss hyper-parameters are not here. What is
+    # left is what worker init actually reads: the batching contract it asserts on, and the
+    # optimizer Megatron builds and CPU-offloads whether or not it is ever stepped. `use_kl_loss`
+    # is gone rather than set false, because `need_reference_policy()` keys the worker role off it
+    # and role `actor_rollout_ref` would build a second full copy of the model for a log-prob this
+    # pass never computes. Dropping it also retires the whole `ref:` block.
+    use_dynamic_bsz: true
+    ppo_mini_batch_size: 2
+    ppo_max_token_len_per_gpu: 262144
+    optim:
+      lr: 1.0e-06
+      lr_decay_style: constant
+      lr_decay_steps: 2000
+      weight_decay: 0.1
+      override_optimizer_config:
+        optimizer_cpu_offload: true
+        optimizer_offload_fraction: 1.0
+        overlap_cpu_optimizer_d2h_h2d: true
+        use_precision_aware_optimizer: true
+    megatron:
+      tensor_model_parallel_size: 4
+      param_offload: true
+      optimizer_offload: true
+      # Kernel choices made while the module is built, kept as the RL arms have them. The actor
+      # never runs a forward here, but the build still asks for these kernels.
+      override_transformer_config:
+        apply_rope_fusion: false
+        bias_activation_fusion: true
+        bias_dropout_fusion: true
+        gradient_accumulation_fusion: false
+        attention_backend: auto
+        deallocate_pipeline_outputs: true
+
+  rollout:
+    name: vllm
+    tensor_model_parallel_size: 1
+    gpu_memory_utilization: 0.90
+
+    # Nothing consumes rollout log-probs on this path; false only stops vLLM returning the sampled
+    # token's log-prob with every completion.
+    calculate_log_probs: false
+
+    # verl's schema defaults this to true, which passes --disable_log_stats to vLLM and leaves the
+    # engine silent. The two numbers that say whether max_concurrent_sessions is set anywhere near
+    # right -- running requests and KV cache usage -- are only in that output. It is an engine
+    # argument, so it takes effect on the next submit, not on a live run.
+    disable_log_stats: false
+
+    prompt_length: 8192
+    response_length: 253952
+    max_model_len: 262144
+    max_num_batched_tokens: 32768
+    log_prob_max_token_len_per_gpu: 262144
+
+    # Not the sampling temperature: task_config_docker.yaml's agent.model supplies that (see
+    # val_kwargs). This one only has to stay above zero, which `val_kwargs.do_sample: true`
+    # asserts on at startup.
+    temperature: 1.0
+
+    val_kwargs:
+      do_sample: true
+      # Rollouts per task. Only the within-task half of the score variance divides by n, so
+      # raising it buys precision slowly: enough to separate a trained checkpoint from its base at
+      # 1, not enough to rank two neighbouring checkpoints. Raise it by override for the second kind of
+      # question -- and note that std@n / best@n / worst@n are not emitted at n=1, since verl
+      # derives them from the spread across a task's rollouts:
+      #
+      #     examples/office_rl/eval_checkpoint.sh <ckpt> actor_rollout_ref.rollout.val_kwargs.n=4
+      n: 1
+      # Only n and top_k reach the pass: the agent sends task_config_docker.yaml's temperature and
+      # top_p with every request and the gateway lets them win, so validation samples at the task
+      # config's distribution, the one every arm trains under. Change sampling there, not here.
+      temperature: 1.0
+      top_p: 0.95
+      top_k: -1
+
+    multi_turn:
+      format: qwen3_coder
+
+    agent:
+      # `num_workers` is not here: it sizes verl's own AgentLoopManagerTQ, which naming a manager
+      # class means main_ppo never constructs.
+      agent_loop_manager_class: uni_agent.framework.entry.AgentFrameworkRolloutAdapter
+
+    custom:
+      agent_framework:
+        # Gateway actors fronting the engine, placed round-robin over the nodes. Each one tokenizes
+        # and tool-parses every turn of every session it owns, single-threaded, so it follows
+        # max_concurrent_sessions rather than the GPU count.
+        gateway_count: 64
+        mask_unfinished_episode: false  # an unfinished episode is a real score, not an exclusion
+        use_reward_loop_worker: false
+        # Stamped per submit via UNI_AGENT_RUN_ID, which submit.sh ships through the Ray runtime
+        # env, so a re-run never writes into the previous pass's step_0/. A launch that bypasses
+        # submit.sh gets `unstamped` and collides with the next such launch.
+        log_dir: ${oc.env:REPO_ROOT}/.runtime/logs/${trainer.project_name}/${trainer.experiment_name}_${oc.env:UNI_AGENT_RUN_ID,unstamped}
+        agent_runners:
+          task:
+            runner_fqn: uni_agent.framework.task_runner.run_task
+            dispatch_mode: ray_task
+            # In-flight rollout sessions: a cluster-wide semaphore, so it does not follow
+            # trainer.nnodes and has to be sized by hand. Oversubscribing the container host makes
+            # the agent's `bash` calls hit command_timeout, which changes trajectories and with
+            # them the comparability of one score against another.
+            max_concurrent_sessions: 512
+            trajectory_selection: longest
+            runner_kwargs:
+              # Same task base used for training so evaluation runs in the identical environment.
+              task_config_path: examples/office_rl/task_config_docker.yaml
+              model_name: Qwen3.5-9B
+              report_reward: true

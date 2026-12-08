@@ -1,0 +1,401 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_drawing_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "drawing_type": {
+            "type": "string",
+            "enum": [
+              "picture",
+              "chart",
+              "textbox",
+              "canvas",
+              "smartart",
+              "shape"
+            ],
+            "description": "Structural kind the drawing must have: picture (a pic:pic or v:imagedata of its own; a text box holding a picture or a shape with a picture fill is not one), chart, textbox (text-box content), canvas, smartart, or shape (any DrawingML or VML shape; a text box is also a shape)."
+          },
+          "geometry": {
+            "type": "string",
+            "description": "DrawingML preset geometry the drawing must declare, compared case-insensitively, such as rect, roundRect, ellipse, line, straightConnector1 or flowChartDocument; VML rect, roundrect, oval and line shapes count as the matching preset. LibreOffice reads a VML roundrect's arcsize only as a percentage or in 1/65536 units (ending in f) and saves one with a decimal or no arcsize as rect, so a roundRect selected by geometry is DrawingML or states arcsize so."
+          },
+          "picture_name": {
+            "type": "string",
+            "description": "The name of the drawing, or of one object in its group or canvas, compared whole ignoring whitespace and case, so Picture 1 is not Picture 10: a wp:docPr or cNvPr name, title or description, a VML id, alt or title, or its own image (the relationship target, or that target's file name); in a file LibreOffice saved, the first line of a descr (where LibreOffice keeps the title) and the text after it are names too. A name the drawing carries selects the whole drawing; one only an object in its group or canvas carries selects that object alone: its fill, outline, arrowheads, text, size and image are judged without its siblings', it wraps and sits in a paragraph as its group does, and it has no position or alignment of its own. LibreOffice keeps a VML shape's name only as the id of a shape carrying o:spid that is not a text box: it saves a VML text box as a frame named FrameN and drops VML alt and title, so a drawing selected by name carries it in a DrawingML wp:docPr name."
+          },
+          "drawing_index": {
+            "type": "integer",
+            "description": "One-based document-order position among the drawings that pass every other filter; selects exactly that drawing."
+          },
+          "text": {
+            "type": "string",
+            "description": "Keep only the drawings this text names, ignoring whitespace and case: those in the first body paragraph containing it, and those whose own text -- a text box's or a shape's, not that of a drawing nested in it -- contains it, so a callout is named by the label it shows."
+          },
+          "expected_width": {
+            "type": "number",
+            "description": "Expected displayed width in centimeters."
+          },
+          "expected_height": {
+            "type": "number",
+            "description": "Expected displayed height in centimeters."
+          },
+          "comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_than",
+              "greater_or_equal",
+              "less_than",
+              "less_or_equal",
+              "not_equals"
+            ],
+            "default": "equals",
+            "description": "Numeric comparison of the actual value with the expected one."
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["expected_width"]
+          },
+          {
+            "required": ["expected_height"]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "Core drawing selector: text keeps the drawings in the first body paragraph containing it and the drawings whose own text (text-box or shape text, without that of drawings nested in it) contains it, otherwise the whole body is searched; drawing_type, geometry and picture_name keep only matching drawings, and drawing_index then picks one by document order. Markup-compatibility choices are read once, so a drawing with a fallback counts once. A w:drawing or w:pict counts only as run content (its parent after MCE resolution is w:r).",
+        "assertion": "A selected drawing has every stated dimension equal to (or comparing as stated with) its expected value within 0.05 cm.",
+        "edge_cases": [
+          "Dimensions come from wp:extent or the VML CSS size, never from the image file.",
+          "An object in a group or canvas that picture_name names is judged by the size it is drawn at, not the group's: its a:xfrm/a:ext, scaled by each group holding it from a:chExt to a:ext (a group stating neither keeps its children's size), or a VML object's width and height in its v:group's coordsize units, which the group's own width and height span.",
+          "A VML length may be in cm, mm, in, pt, pc or px; a unitless one is in pixels, as LibreOffice reads it.",
+          "A drawing without a readable dimension never satisfies the assertion.",
+          "Where the drawings the selector picks from stand for more objects than in the file the task started from, which drawing is meant is not settled: none is selected and the rule fails the assertion and its negation. Each drawing answering the selector counts -- or, where picture_name names an object in a group or canvas, each such object -- and so does each body drawing standing for one that answered in that file: drawing its image, saying its text (at least 80% alike), or, showing neither, drawn at nearly its size. So a copy of a picture under its name, the original renamed beside a copy under its old name, a 1 EMU rectangle added to the paragraph text names, or, with no name or text, any drawing added that the filters keep, fails. With drawing_index the drawings up to the index count: a drawing added before the one that file has at the index, or a copy of one of its drawings among them, fails, while one added after it does not; an index past that file's drawings names one the task adds, and nothing is compared. Likewise text names no paragraph where the body shows it in more places than in that file."
+        ]
+      }
+    },
+    {
+      "name": "word_drawing_wrap",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "drawing_type": {
+            "type": "string",
+            "enum": [
+              "picture",
+              "chart",
+              "textbox",
+              "canvas",
+              "smartart",
+              "shape"
+            ],
+            "description": "Structural kind the drawing must have: picture (a pic:pic or v:imagedata of its own; a text box holding a picture or a shape with a picture fill is not one), chart, textbox (text-box content), canvas, smartart, or shape (any DrawingML or VML shape; a text box is also a shape)."
+          },
+          "geometry": {
+            "type": "string",
+            "description": "DrawingML preset geometry the drawing must declare, compared case-insensitively, such as rect, roundRect, ellipse, line, straightConnector1 or flowChartDocument; VML rect, roundrect, oval and line shapes count as the matching preset. LibreOffice reads a VML roundrect's arcsize only as a percentage or in 1/65536 units (ending in f) and saves one with a decimal or no arcsize as rect, so a roundRect selected by geometry is DrawingML or states arcsize so."
+          },
+          "picture_name": {
+            "type": "string",
+            "description": "The name of the drawing, or of one object in its group or canvas, compared whole ignoring whitespace and case, so Picture 1 is not Picture 10: a wp:docPr or cNvPr name, title or description, a VML id, alt or title, or its own image (the relationship target, or that target's file name); in a file LibreOffice saved, the first line of a descr (where LibreOffice keeps the title) and the text after it are names too. A name the drawing carries selects the whole drawing; one only an object in its group or canvas carries selects that object alone: its fill, outline, arrowheads, text, size and image are judged without its siblings', it wraps and sits in a paragraph as its group does, and it has no position or alignment of its own. LibreOffice keeps a VML shape's name only as the id of a shape carrying o:spid that is not a text box: it saves a VML text box as a frame named FrameN and drops VML alt and title, so a drawing selected by name carries it in a DrawingML wp:docPr name."
+          },
+          "drawing_index": {
+            "type": "integer",
+            "description": "One-based document-order position among the drawings that pass every other filter; selects exactly that drawing."
+          },
+          "text": {
+            "type": "string",
+            "description": "Keep only the drawings this text names, ignoring whitespace and case: those in the first body paragraph containing it, and those whose own text -- a text box's or a shape's, not that of a drawing nested in it -- contains it, so a callout is named by the label it shows."
+          },
+          "wrap": {
+            "type": "string",
+            "enum": ["inline", "floating", "square", "tight", "top_and_bottom", "behind_text", "in_front_of_text"],
+            "description": "Word wrapping style: inline, floating (any non-inline style), square, tight, top_and_bottom, behind_text, or in_front_of_text."
+          }
+        },
+        "required": ["wrap"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Core drawing selector: text keeps the drawings in the first body paragraph containing it and the drawings whose own text (text-box or shape text, without that of drawings nested in it) contains it, otherwise the whole body is searched; drawing_type, geometry and picture_name keep only matching drawings, and drawing_index then picks one by document order. Markup-compatibility choices are read once, so a drawing with a fallback counts once. A w:drawing or w:pict counts only as run content (its parent after MCE resolution is w:r).",
+        "assertion": "A selected drawing uses wrap; floating accepts every style except inline. inline, the style a drawing starts with, is a negation: every selected drawing whose wrapping style can be read has to be inline, at least one has to be selected, and drawing_index alone cannot name the drawing (the rule fails without picture_name or text).",
+        "edge_cases": [
+          "behind_text and in_front_of_text are the anchors without wrapping, distinguished by behindDoc.",
+          "wp:wrapSquare, wp:wrapTight and wp:wrapThrough need wrapText bothSides, left, right or largest; LibreOffice draws one with a missing or other wrapText as top and bottom, so its wrapping style cannot be read and every wrap value but inline fails. The anchored drawing still floats, so inline fails too.",
+          "An absolutely positioned VML shape follows its w10:wrap type or z-index.",
+          "Where the drawings the selector picks from stand for more objects than in the file the task started from, which drawing is meant is not settled: none is selected and the rule fails the assertion and its negation. Each drawing answering the selector counts -- or, where picture_name names an object in a group or canvas, each such object -- and so does each body drawing standing for one that answered in that file: drawing its image, saying its text (at least 80% alike), or, showing neither, drawn at nearly its size. So a copy of a picture under its name, the original renamed beside a copy under its old name, a 1 EMU rectangle added to the paragraph text names, or, with no name or text, any drawing added that the filters keep, fails. With drawing_index the drawings up to the index count: a drawing added before the one that file has at the index, or a copy of one of its drawings among them, fails, while one added after it does not; an index past that file's drawings names one the task adds, and nothing is compared. Likewise text names no paragraph where the body shows it in more places than in that file."
+        ]
+      }
+    },
+    {
+      "name": "word_drawing_position",
+      "libreoffice_unstorable_values": {"relative_from": ["insideMargin", "outsideMargin"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "drawing_type": {
+            "type": "string",
+            "enum": [
+              "picture",
+              "chart",
+              "textbox",
+              "canvas",
+              "smartart",
+              "shape"
+            ],
+            "description": "Structural kind the drawing must have: picture (a pic:pic or v:imagedata of its own; a text box holding a picture or a shape with a picture fill is not one), chart, textbox (text-box content), canvas, smartart, or shape (any DrawingML or VML shape; a text box is also a shape)."
+          },
+          "geometry": {
+            "type": "string",
+            "description": "DrawingML preset geometry the drawing must declare, compared case-insensitively, such as rect, roundRect, ellipse, line, straightConnector1 or flowChartDocument; VML rect, roundrect, oval and line shapes count as the matching preset. LibreOffice reads a VML roundrect's arcsize only as a percentage or in 1/65536 units (ending in f) and saves one with a decimal or no arcsize as rect, so a roundRect selected by geometry is DrawingML or states arcsize so."
+          },
+          "picture_name": {
+            "type": "string",
+            "description": "The name of the drawing, or of one object in its group or canvas, compared whole ignoring whitespace and case, so Picture 1 is not Picture 10: a wp:docPr or cNvPr name, title or description, a VML id, alt or title, or its own image (the relationship target, or that target's file name); in a file LibreOffice saved, the first line of a descr (where LibreOffice keeps the title) and the text after it are names too. A name the drawing carries selects the whole drawing; one only an object in its group or canvas carries selects that object alone: its fill, outline, arrowheads, text, size and image are judged without its siblings', it wraps and sits in a paragraph as its group does, and it has no position or alignment of its own. LibreOffice keeps a VML shape's name only as the id of a shape carrying o:spid that is not a text box: it saves a VML text box as a frame named FrameN and drops VML alt and title, so a drawing selected by name carries it in a DrawingML wp:docPr name."
+          },
+          "drawing_index": {
+            "type": "integer",
+            "description": "One-based document-order position among the drawings that pass every other filter; selects exactly that drawing."
+          },
+          "text": {
+            "type": "string",
+            "description": "Keep only the drawings this text names, ignoring whitespace and case: those in the first body paragraph containing it, and those whose own text -- a text box's or a shape's, not that of a drawing nested in it -- contains it, so a callout is named by the label it shows."
+          },
+          "axis": {
+            "type": "string",
+            "enum": ["horizontal", "vertical"],
+            "description": "Position axis to inspect."
+          },
+          "alignment": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right",
+              "inside",
+              "outside",
+              "top",
+              "bottom"
+            ],
+            "description": "Required anchor alignment keyword on axis."
+          },
+          "relative_from": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "margin",
+                "page",
+                "column",
+                "character",
+                "leftMargin",
+                "rightMargin",
+                "insideMargin",
+                "outsideMargin",
+                "paragraph",
+                "line",
+                "topMargin",
+                "bottomMargin"
+              ]
+            },
+            "description": "Accepted references of the position on axis; any one may match."
+          },
+          "offset": {
+            "type": "number",
+            "description": "Required absolute offset on axis in centimeters."
+          },
+          "comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_than",
+              "greater_or_equal",
+              "less_than",
+              "less_or_equal",
+              "not_equals"
+            ],
+            "default": "equals",
+            "description": "Numeric comparison of the actual value with the expected one."
+          }
+        },
+        "required": ["axis"],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["alignment"]
+          },
+          {
+            "required": ["relative_from"]
+          },
+          {
+            "required": ["offset"]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "Core drawing selector: text keeps the drawings in the first body paragraph containing it and the drawings whose own text (text-box or shape text, without that of drawings nested in it) contains it, otherwise the whole body is searched; drawing_type, geometry and picture_name keep only matching drawings, and drawing_index then picks one by document order. Markup-compatibility choices are read once, so a drawing with a fallback counts once. A w:drawing or w:pict counts only as run content (its parent after MCE resolution is w:r).",
+        "assertion": "A selected floating drawing has, on axis, the stated alignment, a reference listed in relative_from, and an offset comparing to offset within 0.05 cm.",
+        "edge_cases": [
+          "Inline drawings have no anchor position and never satisfy this rule.",
+          "An object in a group or canvas that picture_name names has no anchor of its own, and never satisfies this rule: the group's position is not the object's.",
+          "Alignment and offset are alternatives in Word, so a drawing aligned by keyword has no offset.",
+          "An offset keeps its sign: a negative posOffset or VML margin-left/margin-top is left of or above the reference. A VML length may be in cm, mm, in, pt, pc or px; a unitless one is in pixels.",
+          "Where the drawings the selector picks from stand for more objects than in the file the task started from, which drawing is meant is not settled: none is selected and the rule fails the assertion and its negation. Each drawing answering the selector counts -- or, where picture_name names an object in a group or canvas, each such object -- and so does each body drawing standing for one that answered in that file: drawing its image, saying its text (at least 80% alike), or, showing neither, drawn at nearly its size. So a copy of a picture under its name, the original renamed beside a copy under its old name, a 1 EMU rectangle added to the paragraph text names, or, with no name or text, any drawing added that the filters keep, fails. With drawing_index the drawings up to the index count: a drawing added before the one that file has at the index, or a copy of one of its drawings among them, fails, while one added after it does not; an index past that file's drawings names one the task adds, and nothing is compared. Likewise text names no paragraph where the body shows it in more places than in that file."
+        ]
+      }
+    },
+    {
+      "name": "word_drawing_alignment",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "drawing_type": {
+            "type": "string",
+            "enum": [
+              "picture",
+              "chart",
+              "textbox",
+              "canvas",
+              "smartart",
+              "shape"
+            ],
+            "description": "Structural kind the drawing must have: picture (a pic:pic or v:imagedata of its own; a text box holding a picture or a shape with a picture fill is not one), chart, textbox (text-box content), canvas, smartart, or shape (any DrawingML or VML shape; a text box is also a shape)."
+          },
+          "geometry": {
+            "type": "string",
+            "description": "DrawingML preset geometry the drawing must declare, compared case-insensitively, such as rect, roundRect, ellipse, line, straightConnector1 or flowChartDocument; VML rect, roundrect, oval and line shapes count as the matching preset. LibreOffice reads a VML roundrect's arcsize only as a percentage or in 1/65536 units (ending in f) and saves one with a decimal or no arcsize as rect, so a roundRect selected by geometry is DrawingML or states arcsize so."
+          },
+          "picture_name": {
+            "type": "string",
+            "description": "The name of the drawing, or of one object in its group or canvas, compared whole ignoring whitespace and case, so Picture 1 is not Picture 10: a wp:docPr or cNvPr name, title or description, a VML id, alt or title, or its own image (the relationship target, or that target's file name); in a file LibreOffice saved, the first line of a descr (where LibreOffice keeps the title) and the text after it are names too. A name the drawing carries selects the whole drawing; one only an object in its group or canvas carries selects that object alone: its fill, outline, arrowheads, text, size and image are judged without its siblings', it wraps and sits in a paragraph as its group does, and it has no position or alignment of its own. LibreOffice keeps a VML shape's name only as the id of a shape carrying o:spid that is not a text box: it saves a VML text box as a frame named FrameN and drops VML alt and title, so a drawing selected by name carries it in a DrawingML wp:docPr name."
+          },
+          "drawing_index": {
+            "type": "integer",
+            "description": "One-based document-order position among the drawings that pass every other filter; selects exactly that drawing."
+          },
+          "text": {
+            "type": "string",
+            "description": "Keep only the drawings this text names, ignoring whitespace and case: those in the first body paragraph containing it, and those whose own text -- a text box's or a shape's, not that of a drawing nested in it -- contains it, so a callout is named by the label it shows."
+          },
+          "alignment": {
+            "type": "string",
+            "enum": ["left", "center", "right"],
+            "description": "Required horizontal alignment."
+          },
+          "minimum_count": {
+            "type": "integer",
+            "default": 1,
+            "description": "How many selected drawings must satisfy the assertion; use it for tasks about every picture."
+          }
+        },
+        "required": ["alignment"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Core drawing selector: text keeps the drawings in the first body paragraph containing it and the drawings whose own text (text-box or shape text, without that of drawings nested in it) contains it, otherwise the whole body is searched; drawing_type, geometry and picture_name keep only matching drawings, and drawing_index then picks one by document order. Markup-compatibility choices are read once, so a drawing with a fallback counts once. A w:drawing or w:pict counts only as run content (its parent after MCE resolution is w:r).",
+        "assertion": "At least minimum_count selected drawings are aligned as stated: a floating drawing by its anchor alignment, an inline drawing by the justification of its paragraph.",
+        "edge_cases": [
+          "A floating drawing positioned by an absolute offset has no alignment.",
+          "An object in a group or canvas that picture_name names is aligned by neither an anchor nor a paragraph of its own, and never satisfies this rule: it sits inside the group the alignment places.",
+          "Justified or distributed paragraphs match no alignment value.",
+          "Where the drawings the selector picks from stand for more objects than in the file the task started from, which drawing is meant is not settled: none is selected and the rule fails the assertion and its negation. Each drawing answering the selector counts -- or, where picture_name names an object in a group or canvas, each such object -- and so does each body drawing standing for one that answered in that file: drawing its image, saying its text (at least 80% alike), or, showing neither, drawn at nearly its size. So a copy of a picture under its name, the original renamed beside a copy under its old name, a 1 EMU rectangle added to the paragraph text names, or, with no name or text, any drawing added that the filters keep, fails. With drawing_index the drawings up to the index count: a drawing added before the one that file has at the index, or a copy of one of its drawings among them, fails, while one added after it does not; an index past that file's drawings names one the task adds, and nothing is compared. Likewise text names no paragraph where the body shows it in more places than in that file."
+        ]
+      }
+    },
+    {
+      "name": "word_drawing_keep_next",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "drawing_type": {
+            "type": "string",
+            "enum": [
+              "picture",
+              "chart",
+              "textbox",
+              "canvas",
+              "smartart",
+              "shape"
+            ],
+            "description": "Structural kind the drawing must have: picture (a pic:pic or v:imagedata of its own; a text box holding a picture or a shape with a picture fill is not one), chart, textbox (text-box content), canvas, smartart, or shape (any DrawingML or VML shape; a text box is also a shape)."
+          },
+          "geometry": {
+            "type": "string",
+            "description": "DrawingML preset geometry the drawing must declare, compared case-insensitively, such as rect, roundRect, ellipse, line, straightConnector1 or flowChartDocument; VML rect, roundrect, oval and line shapes count as the matching preset. LibreOffice reads a VML roundrect's arcsize only as a percentage or in 1/65536 units (ending in f) and saves one with a decimal or no arcsize as rect, so a roundRect selected by geometry is DrawingML or states arcsize so."
+          },
+          "picture_name": {
+            "type": "string",
+            "description": "The name of the drawing, or of one object in its group or canvas, compared whole ignoring whitespace and case, so Picture 1 is not Picture 10: a wp:docPr or cNvPr name, title or description, a VML id, alt or title, or its own image (the relationship target, or that target's file name); in a file LibreOffice saved, the first line of a descr (where LibreOffice keeps the title) and the text after it are names too. A name the drawing carries selects the whole drawing; one only an object in its group or canvas carries selects that object alone: its fill, outline, arrowheads, text, size and image are judged without its siblings', it wraps and sits in a paragraph as its group does, and it has no position or alignment of its own. LibreOffice keeps a VML shape's name only as the id of a shape carrying o:spid that is not a text box: it saves a VML text box as a frame named FrameN and drops VML alt and title, so a drawing selected by name carries it in a DrawingML wp:docPr name."
+          },
+          "drawing_index": {
+            "type": "integer",
+            "description": "One-based document-order position among the drawings that pass every other filter; selects exactly that drawing."
+          },
+          "text": {
+            "type": "string",
+            "description": "Keep only the drawings this text names, ignoring whitespace and case: those in the first body paragraph containing it, and those whose own text -- a text box's or a shape's, not that of a drawing nested in it -- contains it, so a callout is named by the label it shows."
+          },
+          "keep_next": {
+            "type": "boolean",
+            "description": "Required keep-with-next state."
+          },
+          "minimum_count": {
+            "type": "integer",
+            "default": 1,
+            "description": "How many selected drawings must satisfy the assertion; use it for tasks about every picture."
+          }
+        },
+        "required": ["keep_next"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Core drawing selector: text keeps the drawings in the first body paragraph containing it and the drawings whose own text (text-box or shape text, without that of drawings nested in it) contains it, otherwise the whole body is searched; drawing_type, geometry and picture_name keep only matching drawings, and drawing_index then picks one by document order. Markup-compatibility choices are read once, so a drawing with a fallback counts once. A w:drawing or w:pict counts only as run content (its parent after MCE resolution is w:r).",
+        "assertion": "With keep_next true, at least minimum_count selected drawings sit in a paragraph that keeps with the next one, directly or from its style. keep_next false is a negation: at least minimum_count selected drawings have to sit in a paragraph, none of those paragraphs may keep with the next one, and drawing_index alone cannot name the drawing (the rule fails without picture_name or text).",
+        "edge_cases": [
+          "A drawing in a header is checked against its paragraph in the header part.",
+          "Where the drawings the selector picks from stand for more objects than in the file the task started from, which drawing is meant is not settled: none is selected and the rule fails the assertion and its negation. Each drawing answering the selector counts -- or, where picture_name names an object in a group or canvas, each such object -- and so does each body drawing standing for one that answered in that file: drawing its image, saying its text (at least 80% alike), or, showing neither, drawn at nearly its size. So a copy of a picture under its name, the original renamed beside a copy under its old name, a 1 EMU rectangle added to the paragraph text names, or, with no name or text, any drawing added that the filters keep, fails. With drawing_index the drawings up to the index count: a drawing added before the one that file has at the index, or a copy of one of its drawings among them, fails, while one added after it does not; an index past that file's drawings names one the task adds, and nothing is compared. Likewise text names no paragraph where the body shows it in more places than in that file."
+        ]
+      }
+    },
+    {
+      "name": "word_drawing_group",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "drawing_names": {"type": "array", "description": "Two or more names of the drawings that are to be grouped, each compared whole with a DrawingML wp:docPr or cNvPr name (or title), or a VML id, ignoring whitespace and case."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether the drawings have to be in one group; false asks that they were ungrouped."}
+        },
+        "required": ["drawing_names"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Finds every body object carrying each name, top-level or inside a group, in the markup Word shows.",
+        "assertion": "One group -- a wpg:wgp, a wpg:grpSp nested in it, or a VML v:group -- holds an object of every name exactly when expected_present is true.",
+        "edge_cases": ["A name no object carries fails both ways, as does a list with fewer than two distinct names.", "A drawing canvas is not a group.", "A name more than one object carries answers only when they agree: every object carrying each name has to sit in the shared group for the names to be grouped, and none of them may for them to be no longer grouped; grouped copies behind ungrouped originals, or ungrouped copies beside the group, fail both ways."]
+      }
+    },
+    {
+      "name": "word_drawing_stacking",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "front_name": {"type": "string", "description": "Name of the floating drawing that is to be in front, compared whole with its wp:docPr name or title (a VML shape's id), ignoring whitespace and case."},
+          "back_name": {"type": "string", "description": "Name of the floating drawing it is to be in front of."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether front_name has to be in front of back_name; false asks that it is behind it."}
+        },
+        "required": ["front_name", "back_name"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Each name selects the one body drawing whose own wp:docPr (or first VML shape) carries it; both have to float.",
+        "assertion": "A drawing in front of the text (behindDoc off, VML z-index 0 or more) is in front of one behind it; within one layer the higher wp:anchor@relativeHeight (VML z-index) is in front. front_name is in front of back_name exactly when expected_present is true.",
+        "edge_cases": ["Two drawings at one height, or a DrawingML and a VML drawing in one layer, have no order the file states and answer neither way.", "An inline drawing is part of the text and has no stacking order."]
+      }
+    }
+  ]
+}

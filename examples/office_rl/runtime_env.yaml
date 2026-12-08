@@ -1,0 +1,33 @@
+working_dir: ./
+excludes:
+  - "/.git/"
+  - "/.runtime/"
+  # The benchmark checkouts and their data, about 1GB. Rollouts read their inputs from the
+  # repository itself, through REPO_ROOT, never from the job's copy.
+  - "/third_party/"
+  # Same reason: large data read from the repository on the trainer nodes, not from the job
+  # package. Without these the working dir is ~37GB and `ray job submit` dies on the 100MB
+  # upload cap. Only the data dirs are excluded -- uni_agent lazily imports taskgen.core.
+  - "/data/"
+  - "/taskgen/core/commoncrawl_data/"
+  - "/taskgen/real_doc/real_docs/"
+  - "/tests/"
+  - "/swanlog/"
+  # Core dumps from crashed local processes land in the repo root and are GBs each.
+  - "/core.*"
+
+env_vars:
+  # Expose the vendored veRL package to the Ray job and its workers.
+  PYTHONPATH: "verl"
+  TORCH_NCCL_AVOID_RECORD_STREAMS: "1"
+  CUDA_DEVICE_MAX_CONNECTIONS: "1"
+  VLLM_DISABLE_COMPILE_CACHE: "1"
+  # vLLM emits its periodic engine stats at INFO; verl defaults this to WARN when unset.
+  VLLM_LOGGING_LEVEL: "INFO"
+  HF_HUB_OFFLINE: "1"
+  TRANSFORMERS_OFFLINE: "1"
+  LOG_FLUSH_EACH_LINE: "1"
+  DOCKER_HOST: "unix:///var/run/docker.sock"
+  RAY_USE_UVLOOP: "0"
+  PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+  VERL_MEM_PROBE: "1"

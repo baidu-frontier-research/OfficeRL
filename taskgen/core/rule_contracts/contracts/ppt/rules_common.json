@@ -1,0 +1,27 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "office_student_file_exists",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_filename": {
+            "type": "string",
+            "description": "Expected filename or path; only its final path component is compared."
+          }
+        },
+        "required": ["expected_filename"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Normalizes backslashes in expected_filename, takes its basename, resolves context.result_path's parent, and enumerates direct children.",
+        "assertion": "At least one direct regular file must have a case-insensitively identical filename.",
+        "edge_cases": [
+          "Subdirectories in expected_filename are discarded.",
+          "The presentation document itself is not inspected."
+        ]
+      }
+    }
+  ]
+}

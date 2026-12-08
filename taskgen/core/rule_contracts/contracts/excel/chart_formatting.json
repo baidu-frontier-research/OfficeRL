@@ -1,0 +1,42 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_chart_area_fill",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "area": {
+            "type": "string",
+            "description": "Which surface: the chart area or the plot area.",
+            "enum": ["chart_area", "plot_area"]
+          },
+          "fill_kind": {
+            "type": "string",
+            "description": "How the surface should be filled.",
+            "enum": ["solid", "gradient", "none"]
+          },
+          "expected_color": {
+            "type": "string",
+            "description": "The colour asked for, as an RGB value or the name of a theme colour. Omit when the task names no colour."
+          },
+          "expected_luminance_percent": {
+            "type": "number",
+            "description": "The lighten or darken step asked for, as a signed percentage of the theme colour: -25 for darker 25%, 60 for lighter 60%. Omit when the task names the colour without such a step. Compared within 0.0005 percentage point, half the smallest a:lumMod or a:lumOff encoding step."
+          }
+        },
+        "required": ["area", "fill_kind"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Reads the shape properties of the named surface, taking the chartSpace root itself for the chart area.",
+        "assertion": "The surface must carry a fill of fill_kind, and that fill must carry expected_color when the rule states one.",
+        "edge_cases": ["A gradient fill answers a colour when any of its stops carries it.", "A surface left to its chart style states no fill and so fails.", "A theme colour is resolved through the workbook's theme, so it answers both its own name and the hex it paints. A theme colour asked for is also answered by the hex the workbook's theme gives it, stated as an RGB value, as a LibreOffice save writes a chart colour back and a script typing the hex writes it; tx1, bg1, tx2 and bg2 paint as dk1, lt1, dk2 and lt2.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    }
+  ]
+}

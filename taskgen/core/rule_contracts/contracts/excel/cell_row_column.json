@@ -1,0 +1,215 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_column_width",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "columns": {
+            "type": "string",
+            "description": "The columns the rule reads, as column letters, one-based column numbers, or \"first:last\" ranges separated by \"|\". Every one of them has to satisfy the rule."
+          },
+          "expected_width": {
+            "type": "number",
+            "description": "How wide the columns are, counted as the number of characters of the workbook's standard font that fit including the padding either side, which is about 0.625 more than the number Excel's own column-width box shows."
+          },
+          "width_comparison": {
+            "type": "string",
+            "enum": ["equals", "not_equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal"],
+            "description": "How the width the workbook records is compared with the one the task states.",
+            "default": "equals"
+          }
+        },
+        "required": ["columns", "expected_width"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every column columns names, on each worksheet sheet names. With sheet omitted, one worksheet satisfying the rule is enough, but not_equals, on a worksheet giving one of the columns a width of its own, is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every column has to be stored at a width standing in the stated relation to the expected one, within a tenth of a character: equality and inequality allow it either way, an inclusive bound lets the width fall short by it, and a strict bound has to be passed by more than it, since a width within it of the bound is the bound's width.",
+        "edge_cases": ["A rule naming no column fails, because it then asserts nothing.", "A part of columns that is not one column letter, one number or a first:last range of them, such as B,D or B、D for two columns, or a cell address, names no column, and the rule fails both ways; two columns are named B|D.", "A column the worksheet says nothing about is left at the sheet default and has no width of its own to compare.", "A task asking for a width between two bounds states this rule twice in one group, once for each bound.", "LibreOffice sets a width in centimetres or inches to two decimals, so a whole number of characters is generally between two widths it can store; the tenth of a character covers that, and a width a whole character off still fails."]
+      }
+    },
+    {
+      "name": "excel_any_column_width",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "expected_width": {
+            "type": "number",
+            "description": "How wide the column is, in the same character unit as excel_column_width."
+          },
+          "width_comparison": {
+            "type": "string",
+            "enum": ["equals", "not_equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal"],
+            "description": "How the width the workbook records is compared with the one the task states.",
+            "default": "equals"
+          }
+        },
+        "required": ["expected_width"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the worksheets sheet names, and is satisfied when one of them satisfies the rule.",
+        "assertion": "One column of the worksheet has to be stored at a width standing in the stated relation to the expected one, compared as excel_column_width compares it.",
+        "edge_cases": ["This is the rule for a task that asks for a column to be widened without saying which one; a task naming the column states excel_column_width.", "A column takes its width from the first <col> covering it, as LibreOffice reads the sheet; a later <col> every column of which an earlier one already covers -- the one-column override openpyxl appends inside a wider span -- governs no column, so its width counts for none."]
+      }
+    },
+    {
+      "name": "excel_columns_hidden",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "columns": {
+            "type": "string",
+            "description": "The columns the rule reads, as column letters, one-based column numbers, or \"first:last\" ranges separated by \"|\". Every one of them has to satisfy the rule."
+          },
+          "expected_hidden": {
+            "type": "boolean",
+            "description": "Whether the columns are hidden. Clear it to ask for them to be shown again.",
+            "default": true
+          }
+        },
+        "required": ["columns"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every column columns names, on each worksheet sheet names. With sheet omitted, one worksheet satisfying the rule is enough, but expected_hidden cleared is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every column has to be marked hidden, or, with expected_hidden cleared, not be.",
+        "edge_cases": ["A rule naming no column fails, because it then asserts nothing.", "A part of columns that is not one column letter, one number or a first:last range of them, such as B,D or B、D for two columns, or a cell address, names no column, and the rule fails both ways; two columns are named B|D.", "A column the worksheet says nothing about is not hidden.", "expected_hidden cleared is a negation, and given the file the submission started from (the seed) every cell the seed holds a value or a formula in along the named columns also has to hold it still, so deleting a hidden column, which leaves the column after it shown in its place, fails; read on the seed's own worksheet (the first of the sheet alternatives the seed has): two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed keeps its value by keeping its formula. A worksheet the seed lacks keeps nothing, and without the seed only the format is read."]
+      }
+    },
+    {
+      "name": "excel_row_height",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "rows": {
+            "type": "string",
+            "description": "The rows the rule reads, as row numbers or \"first:last\" ranges separated by \"|\". Every one of them has to satisfy the rule."
+          },
+          "expected_height": {
+            "type": "number",
+            "description": "How tall the rows are, in points."
+          },
+          "height_comparison": {
+            "type": "string",
+            "enum": ["equals", "not_equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal"],
+            "description": "How the height the workbook records is compared with the one the task states.",
+            "default": "equals"
+          }
+        },
+        "required": ["rows", "expected_height"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every row rows names, on each worksheet sheet names. With sheet omitted, one worksheet satisfying the rule is enough, but not_equals, on a worksheet giving one of the rows a height of its own, is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every row has to be stored at a height standing in the stated relation to the expected one. Row heights are compared to within one 96-dpi pixel (0.75pt): equals and not_equals allow under a pixel either way, greater_or_equal and less_or_equal may miss the bound by under a pixel, and strict bounds stay exact.",
+        "edge_cases": ["A rule naming no row fails, because it then asserts nothing.", "A row the worksheet gives no height of its own is left at the sheet default and has no height to compare.", "A row number outside the worksheet leaves the whole parameter naming nothing, so the rule fails rather than asking about the rows it could still read."]
+      }
+    },
+    {
+      "name": "excel_row_height_ratio",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "source_row": {
+            "type": "integer",
+            "description": "The row whose height is multiplied."
+          },
+          "target_row": {
+            "type": "integer",
+            "description": "The row whose height the product has to match."
+          },
+          "factor": {
+            "type": "number",
+            "description": "How many times the source row's height the target row's height has to be."
+          }
+        },
+        "required": ["source_row", "target_row", "factor"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the two rows on each worksheet sheet names.",
+        "assertion": "The source row's height times factor has to match the target row's height to within one 96-dpi pixel scaled by the factor: |source*factor - target| < 0.75pt * max(factor, 1).",
+        "edge_cases": ["This is the rule for a task that asks for a title row to be made half again as tall as the rows beneath it without naming a height.", "A row with no height of its own is drawn at the worksheet's default row height, sheetFormatPr defaultRowHeight, or 15pt when the worksheet states none, and is read at that height."]
+      }
+    },
+    {
+      "name": "excel_rows_hidden",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "rows": {
+            "type": "string",
+            "description": "The rows the rule reads, as row numbers or \"first:last\" ranges separated by \"|\". Every one of them has to satisfy the rule."
+          },
+          "expected_hidden": {
+            "type": "boolean",
+            "description": "Whether the rows are hidden. Clear it to ask for them to be shown again, which is how a task hiding some rows and keeping others states the second half.",
+            "default": true
+          }
+        },
+        "required": ["rows"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every row rows names, on each worksheet sheet names. With sheet omitted, one worksheet satisfying the rule is enough, but expected_hidden cleared is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every row has to be hidden, or, with expected_hidden cleared, be visible.",
+        "edge_cases": ["A rule naming no row fails, because it then asserts nothing.", "A worksheet can hide every row at once by defaulting them to no height, which reaches only the rows it has no element for: a row it lists is shown unless that row says it is hidden.", "expected_hidden cleared is a negation, and given the file the submission started from (the seed) every cell the seed holds a value or a formula in along the named rows also has to hold it still, so deleting a hidden row, which leaves the row below it shown in its place, fails; read on the seed's own worksheet (the first of the sheet alternatives the seed has): two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed keeps its value by keeping its formula. A worksheet the seed lacks keeps nothing, and without the seed only the format is read."]
+      }
+    },
+    {
+      "name": "excel_rows_custom_height",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "rows": {
+            "type": "string",
+            "description": "The rows the rule reads, as row numbers or \"first:last\" ranges separated by \"|\". Every one of them has to satisfy the rule."
+          },
+          "expected_custom": {
+            "type": "boolean",
+            "description": "Whether the rows were given a height of their own. Clear it to ask for them to be left at the sheet default.",
+            "default": true
+          }
+        },
+        "required": ["rows"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every row rows names, on each worksheet sheet names, and the same rows of that worksheet in the file the submission started from (the seed), when there is one. With sheet omitted, one worksheet satisfying the rule is enough, but expected_custom cleared is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every row has to be marked as carrying a height of its own (customHeight) and be stored at a height other than the worksheet's default row height and other than a height the seed stored for it without the mark, or, with expected_custom cleared, not be.",
+        "edge_cases": ["A rule naming no row fails, because it then asserts nothing.", "This is the rule for a task that asks for a row height to be set without saying what it should be; a task naming the height states excel_row_height.", "LibreOffice marks rows it left alone as custom at the default height, so a marked row within one 96-dpi pixel (0.75pt) of sheetFormatPr's defaultRowHeight, or stating no height, is still at the sheet default.", "A default row height the worksheet itself marks as set by hand (sheetFormatPr customHeight, as Standard Height sets it) is a height given to the rows, so marked rows at it count; a worksheet stating no default leaves the mark to decide.", "LibreOffice stores the height it fitted a row to with customHeight=\"false\" (ht=\"22.05\"), and openpyxl, loading and saving such a seed, marks every row stating a height as custom; so a row within one pixel of a height the seed stored for it without the mark keeps that fitted height and was given none of its own. Without the seed the mark decides.", "expected_custom cleared is a negation, and given the file the submission started from (the seed) every cell the seed holds a value or a formula in along the named rows also has to hold it still, so deleting a row given a height, which leaves the row below it at its own height in its place, fails; read on the seed's own worksheet (the first of the sheet alternatives the seed has): two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed keeps its value by keeping its formula. A worksheet the seed lacks keeps nothing, and without the seed only the format is read."]
+      }
+    }
+  ]
+}

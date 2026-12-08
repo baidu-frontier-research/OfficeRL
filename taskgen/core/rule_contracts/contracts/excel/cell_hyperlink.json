@@ -1,0 +1,59 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_cell_hyperlink_location",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_locations": {
+            "type": "string",
+            "description": "Where the hyperlink goes inside the workbook, offering alternatives separated by \"|\", such as \"'Sheet2'!A1\"."
+          }
+        },
+        "required": ["addresses", "expected_locations"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the hyperlinks the worksheet records over every cell addresses names, and the HYPERLINK formula producing each such cell's value, on each worksheet sheet names.",
+        "assertion": "Every cell has to carry a hyperlink -- a worksheet hyperlink over it, or a HYPERLINK formula whose first argument is a text starting with \"#\", the rest of that text being its place -- whose location is one of the stated places, compared as a whole reference: anchoring, sheet quoting and a leading \"=\" do not matter, but a link to A10 does not go to A1. A stated place naming only a worksheet, either bare (Poster Bank) or followed by a bare \"!\" ('Poster Bank'!), matches a link to any place on that sheet; with the \"!\" it names the sheet even when the name looks like a cell address. A place naming a cell or a range but no sheet (location=\"B30\", a \"#B30\" target or HYPERLINK(\"#B30\")) is on the worksheet holding the link, where Excel and LibreOffice jump, so it matches Data!B30 for a link on Data.",
+        "edge_cases": ["A rule naming no cell fails, because it then asserts nothing.", "A hyperlink can cover a range rather than one cell, so a cell inside such a range carries it.", "A link to an address outside the workbook goes to no place in it, even with a location beside its relationship, and a task about one states excel_hyperlinks.", "LibreOffice saves a link to a place in this workbook as an External relationship whose Target is the workbook's own file (its name, percent-encoded, relative to the folder it is saved in), with the place as @location, its spaces percent-encoded as %20. A Target whose file name is the scored file's own is this workbook, and the decoded @location is compared as a place in it; a Target naming another file goes outside the workbook whatever @location says.", "A link openpyxl writes with the target \"#Sheet!A1\" stores it as a relationship target rather than a location, and that target counts as the location.", "HYPERLINK(\"#Sheet2!A1\",\"Go\") goes to Sheet2!A1, and so does LibreOffice's own spelling HYPERLINK(\"#Sheet2.A1\",\"Go\"); only a HYPERLINK call producing the cell's value is read, and only a first argument written as one text, not one computed from cells or joined with &."]
+      }
+    },
+    {
+      "name": "excel_cell_hyperlink_display",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_texts": {
+            "type": "string",
+            "description": "The text the hyperlink shows in place of its target, offering alternatives separated by \"|\"."
+          }
+        },
+        "required": ["addresses", "expected_texts"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names: its hyperlinks, its formula and the value it shows.",
+        "assertion": "Every cell has to carry a link -- a worksheet hyperlink over it, or a HYPERLINK() formula as its whole formula -- and its shown value has to hold one of the stated values, compared with whitespace removed and case ignored.",
+        "edge_cases": ["A rule naming no cell fails, because it then asserts nothing.", "A hyperlink can cover a range rather than one cell, so a cell inside such a range carries it.", "What a linked cell shows is its own value; the hyperlink's display attribute is a copy neither Excel nor LibreOffice draws, and is not read.", "The value of a HYPERLINK() formula is its cached result, so the rule is judged on a recalculated copy.", "A \"contains\" expectation matches a whole-token fragment: it may cross whitespace but may not end inside a longer ASCII word, number or cell address, so \"A1\" is not in \"A10\" and \"80\" is not in \"800\". A generated fragment should be a whole word, number or reference."]
+      }
+    }
+  ]
+}

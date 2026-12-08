@@ -1,0 +1,157 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_slide_layout_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_count": {"type": "integer", "description": "Required number of slide-layout parts."},
+          "count_comparison": {"type": "string", "enum": ["equals", "not_equals", "less_than", "less_or_equal", "greater_than", "greater_or_equal"], "description": "How the count relates to expected_count.", "default": "equals"}
+        },
+        "required": ["expected_count"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Counts the layouts listed by the masters in p:sldMasterIdLst.",
+        "assertion": "The count satisfies count_comparison.",
+        "edge_cases": ["A layout its master lists counts whether or not a slide uses it; a layout part no listed master owns does not."]
+      }
+    },
+    {
+      "name": "ppt_master_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_count": {"type": "integer", "description": "Required number of slide-master parts."},
+          "count_comparison": {"type": "string", "enum": ["equals", "not_equals", "less_than", "less_or_equal", "greater_than", "greater_or_equal"], "description": "How the count relates to expected_count.", "default": "equals"}
+        },
+        "required": ["expected_count"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Counts the masters listed in p:sldMasterIdLst of ppt/presentation.xml.",
+        "assertion": "The count satisfies count_comparison.",
+        "edge_cases": ["PowerPoint shows every listed master, but LibreOffice takes masters sharing one theme part for one master and saves them as one, so in a presentation where two listed masters share a theme no count holds, whatever count_comparison asks.", "A master part the presentation does not list is not counted."]
+      }
+    },
+    {
+      "name": "ppt_master_has_layout",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "master_index": {"type": "integer", "description": "One-based position of the master among the presentation's masters, in p:sldMasterIdLst order."},
+          "expected_layout": {"type": "string", "description": "The layout, as its whole name or a built-in layout key such as titleAndContent or blank."},
+          "expected_present": {"type": "boolean", "description": "Whether that layout must belong to the master.", "default": true}
+        },
+        "required": ["master_index", "expected_layout"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Follows only slideLayout relationships directly owned by the master_index-th master p:sldMasterIdLst lists (LibreOffice names a master it adds after the layouts it imported, so the second master of a deck it saved can be slideMaster12.xml).",
+        "assertion": "A related layout has expected_layout, or none does when expected_present is false.",
+        "edge_cases": ["Layouts owned by another master do not answer.", "The layout is matched as a whole name, ignoring case, spacing, punctuation and a leading \"N_\" copy prefix, or as a built-in key (titleSlide, titleAndContent, sectionHeader, twoContent, comparison, titleOnly, blank, contentWithCaption, pictureWithCaption) that also accepts that layout's English, Chinese and LibreOffice names. A fragment such as \"Title\" does not match \"Title and Content\".", "A built-in layout counts only when its p:sldLayout@type is that layout's type and its cSld@name, which the Layout gallery shows, is the task's name or one of PowerPoint's names for that layout (English, Chinese or another UI language). A layout stating no p:sldLayout@type is a custom layout (the schema's default, cust), whatever placeholders it lays out, and is matched by its name. LibreOffice writes type=\"blank\" for every layout it has no type for -- Section Header, Comparison, the caption layouts and every custom one -- so a blank-typed layout laying out a title or content placeholder says nothing by its stated type: it is the type the seed's layouts of the same cSld name state, when the scorer is given the seed and they agree, and is otherwise matched by its name.", "Renaming a layout of another type does not create it, and a built-in type under an unrelated name does not satisfy a request for a named layout.", "Custom layouts are matched by name."]
+      }
+    },
+    {
+      "name": "ppt_slide_master_layout_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide index. Omit to inspect all slides."},
+          "expected_count": {"type": "integer", "description": "Required number of layouts owned by the linked master."},
+          "count_comparison": {"type": "string", "enum": ["equals", "not_equals", "less_than", "less_or_equal", "greater_than", "greater_or_equal"], "description": "How the count relates to expected_count.", "default": "equals"}
+        },
+        "required": ["expected_count"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Follows slide to layout to master, then counts that master's slideLayout relationships.",
+        "assertion": "One selected slide's master count satisfies count_comparison.",
+        "edge_cases": ["Stored layouts belonging to other masters are excluded."]
+      }
+    },
+    {
+      "name": "ppt_slide_master_has_layout",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide index. Omit to inspect all slides."},
+          "expected_layout": {"type": "string", "description": "The layout, as its whole name or a built-in layout key such as titleAndContent or blank."}
+        },
+        "required": ["expected_layout"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Follows slide to layout to master and reads names from that master's related layouts.",
+        "assertion": "At least one related layout matches expected_layout.",
+        "edge_cases": ["The layout need not be the one currently applied to the slide.", "The layout is matched as a whole name, ignoring case, spacing, punctuation and a leading \"N_\" copy prefix, or as a built-in key (titleSlide, titleAndContent, sectionHeader, twoContent, comparison, titleOnly, blank, contentWithCaption, pictureWithCaption) that also accepts that layout's English, Chinese and LibreOffice names. A fragment such as \"Title\" does not match \"Title and Content\".", "A built-in layout counts only when its p:sldLayout@type is that layout's type and its cSld@name, which the Layout gallery shows, is the task's name or one of PowerPoint's names for that layout (English, Chinese or another UI language). A layout stating no p:sldLayout@type is a custom layout (the schema's default, cust), whatever placeholders it lays out, and is matched by its name. LibreOffice writes type=\"blank\" for every layout it has no type for -- Section Header, Comparison, the caption layouts and every custom one -- so a blank-typed layout laying out a title or content placeholder says nothing by its stated type: it is the type the seed's layouts of the same cSld name state, when the scorer is given the seed and they agree, and is otherwise matched by its name.", "Renaming a layout of another type does not create it, and a built-in type under an unrelated name does not satisfy a request for a named layout.", "Custom layouts are matched by name."]
+      }
+    },
+    {
+      "name": "ppt_layout_shape_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide index. Omit to inspect all slides."},
+          "layout_name": {"type": "string", "description": "The layout owned by the slide's master, as its whole name or a built-in layout key such as titleAndContent."},
+          "shape_name": {"type": "string", "description": "Recorded cNvPr name selecting one shape on the layout."},
+          "expected_text": {"type": "string", "description": "Visible text required inside that shape."}
+        },
+        "required": ["layout_name", "shape_name", "expected_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Within layouts owned by the slide's master, selects cSld name then the shapes shape_name names: a shape filling no placeholder whose cNvPr name contains it, a number in it never cut short, or a placeholder of the kind PowerPoint's name for it says.",
+        "assertion": "The same selected shape contains expected_text.",
+        "edge_cases": ["LibreOffice renames every layout placeholder \"PlaceHolder N\" when it saves, so a placeholder answers only to the name PowerPoint gives a placeholder of its kind, number aside: \"Title 1\" (标题 1) the title, \"Subtitle\" the subtitle, \"Text Placeholder\" and \"Content Placeholder\" (文本占位符, 内容占位符) a body or content placeholder, \"Date Placeholder\", \"Footer Placeholder\", \"Slide Number Placeholder\", \"Header Placeholder\" theirs. Such a placeholder never answers to a name of its own, which does not survive a LibreOffice save. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name, and that is what it answers to.", "XML tags or text from another layout shape cannot satisfy the assertion.", "The layout is matched as a whole name, ignoring case, spacing, punctuation and a leading \"N_\" copy prefix, or as a built-in key (titleSlide, titleAndContent, sectionHeader, twoContent, comparison, titleOnly, blank, contentWithCaption, pictureWithCaption) that also accepts that layout's English, Chinese and LibreOffice names. A fragment such as \"Title\" does not match \"Title and Content\".", "A layout part stating a built-in p:sldLayout@type answers for that built-in layout under any cSld name, so a renamed or localised Title and Content layout still matches titleAndContent. A layout stating no p:sldLayout@type is a custom layout (the schema's default, cust), whatever placeholders it lays out, and is matched by its name. LibreOffice writes type=\"blank\" for every layout it has no type for -- Section Header, Comparison, the caption layouts and every custom one -- so a blank-typed layout laying out a title or content placeholder says nothing by its stated type: it is the type the seed's layouts of the same cSld name state, when the scorer is given the seed and they agree, and is otherwise matched by its name."]
+      }
+    },
+    {
+      "name": "ppt_header_footer_option",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "part": {"type": "string", "enum": ["master", "layout"], "description": "Whether the slide masters or the slide layouts are asked about.", "default": "master"},
+          "field": {"type": "string", "enum": ["date_time", "slide_number", "footer"], "description": "Which checkbox of the header-and-footer dialog is asked about."},
+          "expected_shown": {"type": "boolean", "description": "Whether that field is shown.", "default": true}
+        },
+        "required": ["field"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "The slides that apply the slide masters, or the slide layouts, the deck uses.",
+        "assertion": "Every such slide carries the field's placeholder (p:ph type dt, sldNum or ftr) printing something, or, negated, none of them does.",
+        "edge_cases": ["A placeholder prints the field when it states no p:txBody of its own (it shows its layout's), or its text body holds the field (an a:fld of type datetime* for the date, slidenum for the slide number) or some text; a body of empty paragraphs prints nothing, though the placeholder is there.",
+          "PowerPoint and LibreOffice print a date, slide number or footer on the slides carrying that placeholder and on no other; the placeholders of the layout and master are not drawn on a slide that lacks its own.",
+          "p:hf on a master or layout only remembers the dialog's choice for slides added later; it changes nothing on screen, LibreOffice drops it on every save, and it is not read.",
+          "When the slides of one master or layout carry the placeholder and the others do not, neither answer holds.",
+          "Masters and layouts no slide uses are not read.",
+          "An unknown field or part fails both the assertion and its negation."
+        ]
+      }
+    },
+    {
+      "name": "ppt_theme_color_scheme",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_name": {"type": "string", "description": "The colour scheme's name."},
+          "color_slot": {"type": "string", "enum": ["dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"], "description": "One slot of the scheme to check the colour of."},
+          "expected_color": {"type": "string", "description": "The colour that slot holds."}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the colour scheme of the theme a slide master of the deck applies (any master), not the theme presentation.xml relates.",
+        "assertion": "The scheme has to carry the stated name and, when a slot is named, the stated colour in it.",
+        "edge_cases": [
+          "The scheme is what the ribbon's colour gallery picks; the colours a shape actually draws with are asked with ppt_shape_style and the fill rules, which read the accent a shape references.",
+          "A rule stating neither a name nor a slot-and-colour pair fails, because it then asserts nothing.",
+          "Naming a slot without a colour asserts nothing either."
+        ]
+      }
+    }
+  ]
+}

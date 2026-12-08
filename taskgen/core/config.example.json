@@ -1,0 +1,23 @@
+{
+  "claude": {
+    "base_url": "https://api.anthropic.com",
+    "auth_token": "sk-ant-replace-me",
+    "model": "claude-sonnet-4-5",
+    "effort": "medium",
+    "max_turns": 200,
+    "request_timeout": 300,
+    "max_retries": 5
+  },
+  "codex": {
+    "auth": {
+      "mode": "api_key",
+      "api_key": "sk-replace-me",
+      "base_url": "https://api.openai.com/v1"
+    },
+    "model": "gpt-5",
+    "reasoning_effort": "medium",
+    "stream_idle_timeout_ms": 300000,
+    "max_retries": 3,
+    "app_server_cpus": 16
+  }
+}

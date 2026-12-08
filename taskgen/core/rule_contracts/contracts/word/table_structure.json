@@ -1,0 +1,212 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_table_exists",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "Optional one-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one, read against the seed as for the other table rules (a table put before the seed's table, or a copy of it, fails the rule both ways); omit to search all tables."},
+          "expected_rows": {"type": "integer", "description": "Optional expected physical row count."},
+          "expected_columns": {"type": "integer", "description": "Optional expected count of visible grid columns the widest row reaches."},
+          "count_comparison": {"type": "string", "enum": ["equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal"], "default": "equals", "description": "Comparison for each supplied dimension."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether such a table has to exist; false asks that the body has no table left (删除表格), and takes no table_index, expected_rows or expected_columns."}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one top-level body table by index or searches all top-level tables when table_index is omitted.",
+        "assertion": "With expected_present true some selected table exists with every supplied row or column count satisfying count_comparison. With expected_present false the body has no top-level table at all.",
+        "edge_cases": ["Columns are visible grid columns: a merged cell spanning two counts as two, and a w:gridCol narrower than 20 twips (a sliver LibreOffice saves when rows' cell widths differ by a twip or two) counts as none; with no dimensions the rule checks only presence.", "The negation takes no table_index, because deleting any earlier table moves another one off that index, and no expected_rows or expected_columns, because resizing the table would meet it without deleting it; it fails when any of them is stated.", "A table nested in a cell is never a body table."]
+      }
+    },
+    {
+      "name": "word_section_contains_table",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "section_index": {"type": "integer", "description": "One-based document section index."}
+        },
+        "required": ["table_index", "section_index"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one top-level body table and one document section by physical indexes.",
+        "assertion": "The selected section's table list contains the selected table object.",
+        "edge_cases": ["Tables nested inside another table are not top-level table targets."]
+      }
+    },
+    {
+      "name": "word_table_row_cell_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "expected_count": {"type": "integer", "description": "Expected number of physical cell elements in the row."}
+        },
+        "required": ["table_index", "row_index", "expected_count"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one physical row in one top-level table.",
+        "assertion": "The number of direct tc children equals expected_count.",
+        "edge_cases": ["A horizontally spanned cell counts as one physical cell."]
+      }
+    },
+    {
+      "name": "word_table_row_height",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "expected_height_cm": {"type": "number", "description": "Expected direct row height in centimeters."},
+          "height_comparison": {"type": "string", "enum": ["equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal"], "default": "equals", "description": "Height comparison."},
+          "height_rule": {"type": "string", "enum": ["exact", "at_least"], "description": "Which kind of height the row has to have: exact (固定值) or at_least (最小值); omit it to accept either."}
+        },
+        "required": ["table_index", "row_index", "expected_height_cm"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one physical table row and reads trPr/trHeight.",
+        "assertion": "The twip height converted to centimeters satisfies height_comparison within 0.05 cm, and when height_rule is stated w:hRule is exact for exact, and atLeast or omitted for at_least.",
+        "edge_cases": ["A row with no explicit trHeight fails, and so does hRule=\"auto\", which states no height. An omitted hRule is the at-least height."]
+      }
+    },
+    {
+      "name": "word_table_equal_columns",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."}
+        },
+        "required": ["table_index"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the width of each visible column from the cells filling exactly it: their tcW and the gridCol widths they cover.",
+        "assertion": "At least two widths exist, every one can be told, and they differ by no more than five twips.",
+        "edge_cases": ["A table without explicit grid or first-row cell widths fails.", "A cell's width is its tcW in dxa, which Word lays out, and the gridCol widths it covers, which LibreOffice lays out and saves as its tcW; either stands in where the other is missing (a tcW in pct or auto counts as missing), and where they differ by more than two twips the cell's width cannot be told and matches no width. Columns are visible columns: a w:gridCol narrower than 20 twips (a sliver LibreOffice saves when rows' cell widths differ by a twip or two) counts as none, so a cell spanning a sliver and one real column fills that column."]
+      }
+    },
+    {
+      "name": "word_table_column_width",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "column_index": {"type": "integer", "description": "One-based visible column index."},
+          "expected_width_cm": {"type": "number", "description": "Expected column width in centimeters."}
+        },
+        "required": ["table_index", "column_index", "expected_width_cm"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the width of every cell filling exactly the selected visible column: its tcW and the tblGrid columns it covers.",
+        "assertion": "Every such width, stored in whole twips, equals expected_width_cm within three twips (LibreOffice moves some widths by a twip on each save).",
+        "edge_cases": ["A missing column or width fails.", "A cell's width is its tcW in dxa, which Word lays out, and the gridCol widths it covers, which LibreOffice lays out and saves as its tcW; either stands in where the other is missing (a tcW in pct or auto counts as missing), and where they differ by more than two twips the cell's width cannot be told and matches no width. column_index is a visible column: a w:gridCol narrower than 20 twips (a sliver LibreOffice saves when rows' cell widths differ by a twip or two) counts as none, so a cell spanning a sliver and one real column fills that column; every cell filling exactly the column must match."]
+      }
+    },
+    {
+      "name": "word_table_header_row",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "default": 1, "description": "One-based physical row index."},
+          "expected_repeat": {"type": "boolean", "default": true, "description": "Whether the row must repeat as a header."}
+        },
+        "required": ["table_index"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one physical row and reads its direct tblHeader marker.",
+        "assertion": "The marker's on/off state equals expected_repeat.",
+        "edge_cases": ["An absent marker means the row does not repeat.", "Only the unbroken run of tblHeader rows starting at row 1 repeats, as Word and LibreOffice lay it out; a marked row below an unmarked one does not."]
+      }
+    },
+    {
+      "name": "word_table_merged_cell_exists",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "Optional one-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one, read against the seed as for the other table rules (a table put before the seed's table, or a copy of it, fails the rule both ways); omit to search all tables."},
+          "merge_direction": {"type": "string", "enum": ["any", "horizontal", "vertical"], "default": "any", "description": "Merge direction to detect."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether a matching merged cell must be present."}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one top-level table by index or all top-level tables when table_index is omitted.",
+        "assertion": "Presence of an effective merged cell in merge_direction equals expected_present. A horizontal gridSpan counts only when it covers at least two visible columns (a w:gridCol narrower than 20 twips is a sliver that adds none), the row does not reach past the w:tblGrid columns (gridBefore + spans + gridAfter) and every visible boundary inside the span is a cell start in another row; a span that does not cover table columns leaves the cell one column wide and is no merge. A vertical merge is a direct vMerge restart paired with a continuation below it.",
+        "edge_cases": ["A missing explicitly indexed table fails; nested tables are not searched.", "A gridSpan greater than one that does not cover table columns is not a horizontal merge.", "A gridSpan that only takes in sliver grid columns, as LibreOffice writes when rows' cell widths differ by a twip or two, is not a merge.", "A vertical merge needs a restart with a continue below it in the same grid column; an unpaired restart or continue reads as none. Legacy hMerge pairs count as a horizontal merge."]
+      }
+    },
+    {
+      "name": "word_table_sort",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "column_index": {"type": "integer", "description": "One-based physical column index."},
+          "direction": {"type": "string", "enum": ["ascending", "descending"], "description": "Required sort direction."},
+          "header_rows": {"type": "integer", "default": 1, "description": "Number of leading header rows excluded from sorting."}
+        },
+        "required": ["table_index", "column_index", "direction"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one top-level table of the submission and the same table of the seed document, and the rows below header_rows of each.",
+        "assertion": "The data rows are a permutation of the seed table's data rows, whole rows compared, and the column_index values of at least two rows are in the requested order; values that are all numbers compare numerically (also when every value carries the same unit, as 9 kg, 10 kg and 100 kg do), values that are all times of day (9:00, 14:30, 2:30 pm) by time, values that are all dates (2024-03-05, 2024年3月5日, 12/01/2022, 01.12.2022, March 5, 2024) by date, and other text in the applications' collations: case, width and accents ignored, a space before any letter or digit (Li Na before Lim Ah), and Chinese by pinyin before or after Latin letters or by radical and stroke.",
+        "edge_cases": ["Sorting moves whole rows, so rewriting one column alone, dropping a row or adding one fails.", "Numeric values may carry currency symbols, thousands separators or a \"%\".", "Numbers with different units (500 g, 1 kg) are not ordered by their numbers and compare as text.", "A year-last date column is read month first and day first; where both readings read every value, an order by date under either passes.", "Without the seed document the rows cannot be told apart from a column rewritten on its own, and the rule fails.", "A missing cell aborts the column check; mixed text and numbers compare as text."]
+      }
+    },
+    {
+      "name": "word_table_row_cant_split",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "expected_present": {"type": "boolean", "description": "true asserts the row may not break across pages, false that it may.", "default": true}
+        },
+        "required": ["table_index", "row_index"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "table_index and row_index name one physical row, both one-based.",
+        "assertion": "The row's w:cantSplit is on when expected_present is true and off or absent otherwise.",
+        "edge_cases": [
+          "The flag forbids the split, so the row that carries it is the one whose \"allow row to break across pages\" box is cleared: expected_present true is the cleared box.",
+          "A row stating nothing may break, which satisfies the negated rule."
+        ]
+      }
+    },
+    {
+      "name": "word_table_caption_position",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "expected_caption": {"type": "string", "description": "Text the caption paragraph contains."},
+          "expected_position": {"type": "string", "enum": ["above", "below"], "description": "Whether it sits before or after the table."}
+        },
+        "required": ["table_index", "expected_caption", "expected_position"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Finds the table among the body blocks, looking through block content controls and passing over bookmark, permission, proofing and range markers, and reads the paragraph immediately before or after it.",
+        "assertion": "That neighbouring paragraph has to contain the stated caption text.",
+        "edge_cases": [
+          "A caption stored as table metadata has no position at all -- it is not a paragraph -- so this reads the visible paragraph beside the table, which is the one a task about placement means; hidden text does not count.",
+          "Only the immediately adjacent block is read: a blank paragraph between the caption and the table puts them out of reach.",
+          "Whether a caption exists at all, in either form, is asked with word_table_caption."
+        ]
+      }
+    }
+  ]
+}

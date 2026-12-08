@@ -1,0 +1,456 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_table_cell_alignment",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical row. Omit to address every row of the table."
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical column. Omit to address every column of the table."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the paragraphs holding this text. Omit to address every paragraph of the cells."
+          },
+          "expected_alignment": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right",
+              "justify"
+            ],
+            "description": "How the paragraphs must be aligned across the cell."
+          }
+        },
+        "required": [
+          "expected_alignment"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:tbl the addressed slides draw, in document order, and within each the cells row and column address. Within each cell, text narrows the paragraphs.",
+        "assertion": "Every addressed paragraph states expected_alignment, and there is at least one.",
+        "edge_cases": [
+          "A paragraph stating no algn takes it from its cell's lstStyle, then the master's p:otherStyle, then the presentation's p:defaultTextStyle, and is left-aligned when none states one. The value is read as ST_TextAlignType spells it (dist is not justify).",
+          "A row or column beyond the table's size addresses no cell there, so a table too small to hold it never answers.",
+          "A position swallowed by a merge reads the merged cell drawn over it.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it.", "A paragraph showing no text draws nothing to align and is not read: a header row whose blank corner cell keeps its empty paragraph unaligned is centred when every paragraph holding text is. Addressed cells holding no text at all answer neither way."
+        ]
+      }
+    },
+    {
+      "name": "ppt_table_cell_anchor",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical row. Omit to address every row of the table."
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical column. Omit to address every column of the table."
+          },
+          "expected_anchor": {
+            "type": "string",
+            "enum": [
+              "top",
+              "center",
+              "bottom"
+            ],
+            "description": "Where the cell must hold its text between its top and its bottom."
+          }
+        },
+        "required": [
+          "expected_anchor"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:tbl the addressed slides draw, in document order, and within each the cells row and column address.",
+        "assertion": "Every addressed cell states expected_anchor, and there is at least one.",
+        "edge_cases": [
+          "A cell stating no anchoring holds its text at the top, which is what PowerPoint shows.",
+          "A row or column beyond the table's size addresses no cell there, so a table too small to hold it never answers.",
+          "A position swallowed by a merge (hMerge/vMerge) reads the anchoring of the merged cell drawn over it, not the swallowed cell's own tcPr.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it."
+        ]
+      }
+    },
+    {
+      "name": "ppt_table_cell_font",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical row. Omit to address every row of the table."
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical column. Omit to address every column of the table."
+          },
+          "script": {
+            "type": "string",
+            "enum": [
+              "east_asian",
+              "latin"
+            ],
+            "description": "Which script's typeface to read. Omit to require the face of every script each run's text is written in."
+          },
+          "expected_font": {
+            "type": "string",
+            "description": "The typeface the cell's text must be set in."
+          }
+        },
+        "required": [
+          "expected_font"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:tbl the addressed slides draw, in document order, and within each the cells row and column address. Within each cell, every a:r is read.",
+        "assertion": "Every run showing text in the addressed cells is set in expected_font.",
+        "edge_cases": [
+          "Neither script takes the other's face: East Asian text whose chain names no East Asian face renders in the theme's minor font for it (the a:font the font scheme lists for its language, else its a:ea), and in no face that can be told when the theme names none - LibreOffice then draws it in a CJK face of its own, not in the Latin face. Without script, the face of each script the run's characters are written in is read and every one has to be expected_font: Chinese characters and full-width punctuation are drawn in the East Asian face, digits and Latin letters in the Latin face, so a run whose a:latin alone names the face (python-pptx's font.name) still shows its Chinese in the theme's East Asian face.",
+          "A row or column beyond the table's size addresses no cell there, so a table too small to hold it never answers.",
+          "A run with no face of its own takes one from the cell's list style, then the master's otherStyle, then the presentation's defaultTextStyle, then the theme's minor font for its script; a theme font reference (+mn-lt, +mj-ea) resolves through the master's theme.",
+          "Runs in a cell swallowed by a merge are not drawn and are not read. A position a merge covers is answered by the merged cell drawn over it.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it."
+        ]
+      }
+    },
+    {
+      "name": "ppt_table_cell_font_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical row. Omit to address every row of the table."
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical column. Omit to address every column of the table."
+          },
+          "expected_size_pt": {
+            "type": "number",
+            "description": "The size in points the cell's text must be set in."
+          },
+          "size_comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "greater_than",
+              "less_or_equal",
+              "less_than"
+            ],
+            "description": "How the size read must relate to expected_size_pt.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "expected_size_pt"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:tbl the addressed slides draw, in document order, and within each the cells row and column address. Within each cell, every a:r is read.",
+        "assertion": "Every run showing text in the addressed cells has a size relating to expected_size_pt as size_comparison says.",
+        "edge_cases": [
+          "a:rPr@sz is hundredths of a point, so 20 points is stored as 2000.",
+          "A run with no size of its own takes one from the cell's list style, then the master's otherStyle, then the presentation's defaultTextStyle.",
+          "A row or column beyond the table's size addresses no cell there, so a table too small to hold it never answers.",
+          "Runs in a cell swallowed by a merge are not drawn and are not read. A position a merge covers is answered by the merged cell drawn over it.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it."
+        ]
+      }
+    },
+    {
+      "name": "ppt_table_cell_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical row. Omit to address every row of the table."
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical column. Omit to address every column of the table."
+          },
+          "expected_color": {
+            "type": "string",
+            "description": "The colour the cell's text must be set in, as a hex value or a theme colour name."
+          }
+        },
+        "required": [
+          "expected_color"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:tbl the addressed slides draw, in document order, and within each the cells row and column address. Each a:r is painted by the fill its own a:rPr or its cell's list style states, else by the colour the table style's a:tcTxStyle (its own colour, else its a:fontRef's) sets for the cell's position, the last formatting part stating one winning, else by the master's p:otherStyle and the presentation's defaults.",
+        "assertion": "Every run showing text in the addressed cells is painted in expected_color.",
+        "edge_cases": [
+          "A theme colour answers to its own name as well as to the hex value it resolves to, and a theme slot named in expected_color (bg1) to the colour it renders as.",
+          "A built-in table style the file names only by its identifier sets the text colours LibreOffice draws it with: a python-pptx table's Medium Style 2 header row is set in lt1 (white). Dark Style 1, and a style defined nowhere, cannot be read, and a run stating no colour of its own in such a table fails.",
+          "A letter fill that is not solid paints no one colour and fails.",
+          "A row or column beyond the table's size addresses no cell there, so a table too small to hold it never answers.",
+          "A theme slot named in expected_color by any of its names (accent1 or \"Accent 1\", tx1, \"Text 1\" or 文字1, bg1, \"Background 1\" or 背景1, dk1, lt1, dk2, lt2, hlink, folHlink) matches the unmodified slot and the colour that slot renders through the slide's colour map and theme, which is how LibreOffice saves it; a darker or lighter swatch of it renders another colour and has to be stated as the hex colour it renders as.",
+          "Runs in a cell swallowed by a merge are not drawn and are not read. A position a merge covers is answered by the merged cell drawn over it.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it.", "A built-in table style whose identifier the deck's table style part (ppt/tableStyles.xml) defines as an empty a:tblStyle cannot be read: LibreOffice draws that empty entry, so no style, where PowerPoint draws the built-in style, so what the style shows is not settled."
+        ]
+      }
+    },
+    {
+      "name": "ppt_table_cell_border",
+      "libreoffice_unstorable_values": {"side": ["diagonal_down", "diagonal_up"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical row. Omit to address every row of the table."
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical column. Omit to address every column of the table."
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "diagonal_down",
+              "diagonal_up"
+            ],
+            "description": "Which side of the cell to read."
+          },
+          "expected_present": {
+            "type": "boolean",
+            "description": "Whether the cell must draw a border on that side."
+          }
+        },
+        "required": [
+          "side",
+          "expected_present"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:tbl the addressed slides draw, in document order, and within each the cells row and column address. A side is drawn by one line, as LibreOffice draws an edge two cells share: of the line the cell's a:tcPr states on it and, for left, right, top and bottom, the one the neighbouring cell states on the same edge (the left cell's a:lnR, the upper cell's a:lnB), the wider, and of two as wide the lower or right cell's. A line filled with nothing takes part too, as wide as its own w or else as the table style's line on that edge, and when it is the one chosen the edge shows no line. What is drawn at a position is the cell drawn there: a merged cell, laid out where it starts, and never the cell a merge swallowed. What a cell's line leaves unstated - its fill, its width, or the whole line - is the table style's: the a:tcBdr edge (left/right/top/bottom on a part's outline, insideH/insideV within it, tl2br/tr2bl) of the last formatting part stating it, as an a:ln or an a:lnRef to a theme line.",
+        "assertion": "Every addressed cell draws a line on side exactly when expected_present says so, and there is at least one.",
+        "edge_cases": ["A cell's fill painted partly see-through shows no one colour of its own except over a table background of one opaque colour, where it shows the blend, so a line beside it is not blended into it otherwise.",
+          "A side filled with a:noFill, or a line stating no fill where the table style draws none, is a side the audience sees no border on, so it counts as absent; and when it is chosen over the line the neighbouring cell states on the same edge - wider, or as wide and the lower or right cell's - it erases that line too: an a:noFill top written on the lower cell alone, as python-pptx removes a border, takes away the 1 pt line the table style draws between the two cells, and a 1 pt red bottom line on the upper cell over it does not show. In a table naming no a:tableStyleId an a:noFill side stating no w is as wide as nothing in PowerPoint and as LibreOffice's thin 1 pt line, so an edge whose line depends on that fails both ways.",
+          "A line is drawn across its edge, half over each cell, so a solid line in the colour either cell beside the edge shows, or one too close to it to tell apart (a CIE 1976 colour difference of 3 or less: a white line beside FFFDF9), (its own cell alone, for a diagonal or the table's outer edge), each cell's fill read as ppt_table_cell_fill reads it with the table style and table background, blends into that cell and only seems to extend it: it counts as absent. A white inside line of Medium Style 2, python-pptx's default, beside a white-filled cell shows no border, whatever colour the cell across the edge has.",
+          "A line stated on one cell alone is drawn over by the one the table style gives the cell across the edge when that one is as wide and belongs to the lower or right cell: a 1 pt bottom line stated on a cell of a Medium Style 2 table is covered by the white 1 pt top line the style gives the cell below, as LibreOffice draws it. A border shows when it is stated on both cells, as PowerPoint writes one, or wider than the style's line.",
+          "A built-in table style the file names only by its identifier draws the lines LibreOffice draws it with: \"No Style, Table Grid\" and Medium Style 2 draw every line, \"No Style, No Grid\" none. A style defined nowhere cannot be read, and a side no cell states in such a table fails both ways.",
+          "A table naming no a:tableStyleId draws a left, right, top or bottom side no cell states differently in the two applications: PowerPoint draws nothing, LibreOffice a thin black line that its save writes out as the cells' own. Such a side cannot be read and fails both ways, and a baseline holding one is no task for it. An unstated diagonal is drawn by neither.",
+          "An edge inside a merged cell is drawn by nothing. A cell a merge swallowed (hMerge, vMerge) is not drawn, so the lines its own a:tcPr states draw nothing, as LibreOffice shows it and drops them on saving; the merged cell's lines are drawn along the whole edge it spans.",
+          "A row or column beyond the table's size addresses no cell there, so a table too small to hold it never answers.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it.", "A built-in table style whose identifier the deck's table style part (ppt/tableStyles.xml) defines as an empty a:tblStyle cannot be read: LibreOffice draws that empty entry, so no style, where PowerPoint draws the built-in style, so what the style shows is not settled."
+        ]
+      }
+    },
+    {
+      "name": "ppt_table_border",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ],
+            "description": "Which lines of the table to read: the ones between rows, or the ones between columns."
+          },
+          "expected_width_pt": {
+            "type": "number",
+            "description": "The width in points every such line must be drawn at."
+          },
+          "expected_color": {
+            "type": "string",
+            "description": "The colour every such line must be drawn in."
+          }
+        },
+        "required": [
+          "side"
+        ],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "expected_width_pt"
+            ]
+          },
+          {
+            "required": [
+              "expected_color"
+            ]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "Reads every a:tbl the addressed slides draw, in document order. Every boundary between two rows (horizontal) or two columns (vertical) is collected, with the line drawn on each cell edge along it (one line, as ppt_table_cell_border reads a shared edge); the table's outer edges and the edges inside a merged cell are not read.",
+        "assertion": "One table draws every such boundary, and every line on it matches the stated width and colour.",
+        "edge_cases": ["A cell's fill painted partly see-through shows no one colour of its own except over a table background of one opaque colour, where it shows the blend, so a line beside it is not blended into it otherwise.",
+          "a:ln@w is EMUs, 12700 to the point, so a half-point line is stored as 6350.",
+          "The line between two rows is the one of the upper cell's bottom border and the lower cell's top border that LibreOffice draws, read as ppt_table_cell_border reads it, the table style included; every such boundary has to be drawn, and every line drawn on it matches. A one-row table has no horizontal boundary and so never passes \"horizontal\".",
+          "A line whose width neither the cell nor its table style states has no width to compare. LibreOffice draws a built-in style's whole-table lines and its header row's bottom line 1 pt wide and states no width for the rest.",
+          "A boundary a table style the scorer cannot read may draw fails, and so does one no cell states in a table naming no a:tableStyleId, which PowerPoint leaves undrawn and LibreOffice draws (and saves) as a thin black line; a baseline whose addressed slides hold such a boundary is no task for it.",
+          "Stating neither a width nor a colour asserts nothing and so never passes.",
+          "Asked for a width alone, a boundary has to be seen too: a solid line in the colour of either cell it divides, or too close to it to tell apart, read as ppt_table_cell_border reads it, draws nothing. With expected_color the line is read as stated, so a white line between white cells matches \"FFFFFF\".",
+          "A theme slot named in expected_color by any of its names (accent1 or \"Accent 1\", tx1, \"Text 1\" or 文字1, bg1, \"Background 1\" or 背景1, dk1, lt1, dk2, lt2, hlink, folHlink) matches the unmodified slot and the colour that slot renders through the slide's colour map and theme, which is how LibreOffice saves it; a darker or lighter swatch of it renders another colour and has to be stated as the hex colour it renders as.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it.", "A built-in table style whose identifier the deck's table style part (ppt/tableStyles.xml) defines as an empty a:tblStyle cannot be read: LibreOffice draws that empty entry, so no style, where PowerPoint draws the built-in style, so what the style shows is not settled."
+        ]
+      }
+    },
+    {
+      "name": "ppt_table_cell_fill",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical row. Omit to address every row of the table."
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical column. Omit to address every column of the table."
+          },
+          "fill_kind": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "gradient",
+              "pattern",
+              "picture",
+              "none"
+            ],
+            "default": "solid",
+            "description": "The kind of fill the cells must show behind their text; none asks that nothing is painted there."
+          },
+          "expected_color": {
+            "type": "string",
+            "description": "A colour the fill must paint with, as a hex value, a colour name or a theme colour name: the colour of a solid fill, a stop of a gradient or a colour of a pattern. Omit to ask only for the kind."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:tbl the addressed slides draw and, within each, the cells drawn at the positions row and column address; a merged cell is read once, at the position it starts at.",
+        "assertion": "Every addressed cell shows a fill of fill_kind, painting with expected_color when it is stated, and there is at least one such cell.",
+        "edge_cases": ["A colour with an a:alpha below 100% shows blended with what lies behind it, so it is not itself: a solid one answers to its blend with the table background when that is one opaque colour (a Themed Style 2 band of lt1 at 20% over an accent background is a tint of the accent), and to no colour over anything else (a Light Style band of accent 1 at 20% is a pale tint, not accent 1). A fill whose every colour is fully transparent paints nothing, and the table background shows.",
+          "A theme colour name in expected_color (accent1, \"Text 1\") also matches the colour that slot renders as, since LibreOffice writes a theme swatch back as its hex.",
+          "A cell's own a:tcPr fill decides. A cell stating none shows the fill its table style gives its position: the whole table, then the column and row bands the table turns on (the first row under a header row is the first band, and a header or total row, or a first or last column the table turns on, is in no band), then the edge columns, the total and header rows, and last the corner cells. Where neither paints, the cell shows the table background, a:tblPr's fill or the style's a:tblBg.",
+          "A built-in table style is read from its identifier, as ECMA-376 presetTableStyles.xml defines it: every Themed, Light, Medium and Dark style, plain and with each accent, except Dark Style 2 - Accent 3/Accent 4 and Accent 5/Accent 6, whose definition PowerPoint and LibreOffice do not agree on. Any other style is read from its a:tblStyle entry in ppt/tableStyles.xml. A cell that takes its fill from a style read in neither way has no fill this rule can read, and fails whatever it asks, none included; a task is generated only where every addressed cell's fill can be read, since such a seed may already show the fill asked for.",
+          "LibreOffice writes a table's style out as each cell's own fill, which reads the same.",
+          "A theme colour is compared as the colour it renders through the slide master's colour map and theme, tint and shade applied, within two units per channel; an unmodified scheme slot also answers to its name.",
+          "expected_color with fill_kind picture or none fails.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it.", "A built-in table style whose identifier the deck's table style part (ppt/tableStyles.xml) defines as an empty a:tblStyle cannot be read: LibreOffice draws that empty entry, so no style, where PowerPoint draws the built-in style, so what the style shows is not settled."
+        ]
+      }
+    },
+    {
+      "name": "ppt_table_cell_text_style",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical row. Omit to address every row of the table."
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical column. Omit to address every column of the table."
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "bold",
+              "italic",
+              "underline"
+            ],
+            "description": "Which emphasis of the cells' text to check."
+          },
+          "expected_on": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether the text must carry the emphasis; false asks that none of it does."
+          }
+        },
+        "required": [
+          "style"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:tbl the addressed slides draw, the cells drawn at the positions row and column address, and every run showing text in them.",
+        "assertion": "Every run showing text in every addressed cell carries style when expected_on is true and does not when it is false, and there is at least one run.",
+        "edge_cases": [
+          "A run's own a:rPr b, i or u decides, then its cell's list style. Bold and italic it leaves unstated come from the table style's a:tcTxStyle for the cell's part (the header row of a Medium Style 2 the table style part defines is bold), then from the master's p:otherStyle and the presentation's p:defaultTextStyle, and are off when nothing states them. An underline is any a:rPr@u but none.",
+          "A cell in a header, total or edge part of a table style the scorer cannot read (see ppt_table_cell_fill) whose runs state no weight has no known weight, and fails either way; the bands and the body of such a table are not bold. A bold or italic task is generated only where the table style's emphasis for every addressed cell can be read, since such a header may already be bold.",
+          "A built-in style named only by its a:tableStyleId, with no entry in ppt/tableStyles.xml (python-pptx's default Medium Style 2 - Accent 1), sets its header, total and edge text bold in PowerPoint, but LibreOffice draws it regular, except the header row and edge columns of Light Style 1, and writes b=\"0\" on those runs when it saves. A cell whose runs state no weight and that the two draw differently has no known weight and fails either way, so no bold task is generated there; the same style defined in the table style part is bold in both.",
+          "One styled run of a cell does not answer for the rest, and a run in a cell swallowed by a merge is not drawn and is not read.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it.", "A built-in table style whose identifier the deck's table style part (ppt/tableStyles.xml) defines as an empty a:tblStyle cannot be read: LibreOffice draws that empty entry, so no style, where PowerPoint draws the built-in style, so what the style shows is not settled."
+        ]
+      }
+    }
+  ]
+}

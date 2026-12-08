@@ -1,0 +1,2755 @@
+{
+  "office_version": "Microsoft 365 16.0.20326.20132 (O365HomePremRetail)",
+  "os": "Windows-11-10.0.26100-SP0",
+  "automation": "pywin32 COM",
+  "notes": "The explicit file list contains 16 base files, not 15. Five variants per base yield 96 files. Localized layout names are exact equivalents, not substitutions. Office generated all native objects through COM. Final ZIP normalization translated localized cached default PivotTable labels, cleared embedded metadata, and restored four chart range references without altering their cached content. Word previews were exported through native Word because the packaged LibreOffice renderer was unavailable.",
+  "seeds": [
+    {
+      "id": "PV-01-xlsx",
+      "base_id": "PV-01",
+      "variant": 1,
+      "file": "pivot/PV-01_basic.xlsx",
+      "app": "Excel",
+      "notes": "Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Summary",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 13736,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "sha256": "9d4ae54f42488263041273cfd6e63859e2f504092adfc904a6ea048f11baeb6a"
+    },
+    {
+      "id": "PV-01-xlsx-v2",
+      "base_id": "PV-01",
+      "variant": 2,
+      "file": "pivot/PV-01_basic_v2.xlsx",
+      "app": "Excel",
+      "notes": "Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Summary",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 13719,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "sha256": "914cb294b96323e0f873ac0845c9b1ed68694f2730c2c641add0044387514c58"
+    },
+    {
+      "id": "PV-01-xlsx-v3",
+      "base_id": "PV-01",
+      "variant": 3,
+      "file": "pivot/PV-01_basic_v3.xlsx",
+      "app": "Excel",
+      "notes": "Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Summary",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 13718,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "sha256": "e23a3bcbd9dd4ace6901e987c36fc396e4a3ab8e13ceb4a8d62e461a7203085a"
+    },
+    {
+      "id": "PV-01-xlsx-v4",
+      "base_id": "PV-01",
+      "variant": 4,
+      "file": "pivot/PV-01_basic_v4.xlsx",
+      "app": "Excel",
+      "notes": "Cache source rewritten from the SalesLog table reference to the equivalent Source!A1:F31 range so excel_pivot_source can bind. Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Summary",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 13729,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "sha256": "10b8096aab3cc9019c521964bb748e136cb152c79c688ff2bd668e3d296e7f58"
+    },
+    {
+      "id": "PV-01-xlsx-v5",
+      "base_id": "PV-01",
+      "variant": 5,
+      "file": "pivot/PV-01_basic_v5.xlsx",
+      "app": "Excel",
+      "notes": "Cache source rewritten from the SalesLog table reference to the equivalent Source!A1:F31 range so excel_pivot_source can bind. Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Summary",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 13732,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "sha256": "3577680fc0223747c7ad1b4544e43e61c38b2b258a7545588b9ef0fec9b52000"
+    },
+    {
+      "id": "PV-01-xlsx-v6",
+      "base_id": "PV-01",
+      "variant": 6,
+      "file": "pivot/PV-01_basic_v6.xlsx",
+      "app": "Excel",
+      "notes": "Cache source rewritten from the SalesLog table reference to the equivalent Source!A1:F31 range so excel_pivot_source can bind. Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Summary",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 13740,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "sha256": "a6ce6aaa088e1828367d564d20965ae7cd725fe39612e7001978fc775193c472"
+    },
+    {
+      "id": "PV-02-xlsx",
+      "base_id": "PV-02",
+      "variant": 1,
+      "file": "pivot/PV-02_matrix.xlsx",
+      "app": "Excel",
+      "notes": "Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Matrix",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 14492,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region",
+          "Channel"
+        ],
+        "columns": [
+          "Quarter"
+        ],
+        "filter": [
+          "Product"
+        ],
+        "data": "Units",
+        "aggregation": "sum"
+      },
+      "sha256": "0b08d9c20005eb0de02bfc22ee645f7a489b8e745ecd2958e97a494c91f3fe7e"
+    },
+    {
+      "id": "PV-02-xlsx-v2",
+      "base_id": "PV-02",
+      "variant": 2,
+      "file": "pivot/PV-02_matrix_v2.xlsx",
+      "app": "Excel",
+      "notes": "Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Matrix",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 14489,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region",
+          "Channel"
+        ],
+        "columns": [
+          "Quarter"
+        ],
+        "filter": [
+          "Product"
+        ],
+        "data": "Units",
+        "aggregation": "sum"
+      },
+      "sha256": "400830343b4732068304a1f0ec10f3ec0929dd27fd34c08a1f5c67b77797a8e8"
+    },
+    {
+      "id": "PV-02-xlsx-v3",
+      "base_id": "PV-02",
+      "variant": 3,
+      "file": "pivot/PV-02_matrix_v3.xlsx",
+      "app": "Excel",
+      "notes": "Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Matrix",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 14470,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region",
+          "Channel"
+        ],
+        "columns": [
+          "Quarter"
+        ],
+        "filter": [
+          "Product"
+        ],
+        "data": "Units",
+        "aggregation": "sum"
+      },
+      "sha256": "7ff7d656a5654290475362937b5cc589c413aa53279f5188dfed1f20f63c1e5a"
+    },
+    {
+      "id": "PV-02-xlsx-v4",
+      "base_id": "PV-02",
+      "variant": 4,
+      "file": "pivot/PV-02_matrix_v4.xlsx",
+      "app": "Excel",
+      "notes": "Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Matrix",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 14479,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region",
+          "Channel"
+        ],
+        "columns": [
+          "Quarter"
+        ],
+        "filter": [
+          "Product"
+        ],
+        "data": "Units",
+        "aggregation": "sum"
+      },
+      "sha256": "0e45927afc16ffd2850e68cbc4dd5c50778187d4f7af47723f2baee641dff913"
+    },
+    {
+      "id": "PV-02-xlsx-v5",
+      "base_id": "PV-02",
+      "variant": 5,
+      "file": "pivot/PV-02_matrix_v5.xlsx",
+      "app": "Excel",
+      "notes": "Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Matrix",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 14481,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region",
+          "Channel"
+        ],
+        "columns": [
+          "Quarter"
+        ],
+        "filter": [
+          "Product"
+        ],
+        "data": "Units",
+        "aggregation": "sum"
+      },
+      "sha256": "dbcfe3c9d615832220f3de5890f72ee0cde1b8799435165cb5287fd43312be5a"
+    },
+    {
+      "id": "PV-02-xlsx-v6",
+      "base_id": "PV-02",
+      "variant": 6,
+      "file": "pivot/PV-02_matrix_v6.xlsx",
+      "app": "Excel",
+      "notes": "Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Matrix",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 14483,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region",
+          "Channel"
+        ],
+        "columns": [
+          "Quarter"
+        ],
+        "filter": [
+          "Product"
+        ],
+        "data": "Units",
+        "aggregation": "sum"
+      },
+      "sha256": "6f7b4b598e0d25237c64a0aeea561fd2fdb2e903fd876f227fe4a7f25b82745f"
+    },
+    {
+      "id": "PV-03-xlsx",
+      "base_id": "PV-03",
+      "variant": 1,
+      "file": "pivot/PV-03_totals.xlsx",
+      "app": "Excel",
+      "notes": "showDrill=\"0\" written explicitly so excel_pivot_boolean_option has a non-default option to read; every other option stays at the insertion default. Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Totals",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 13745,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "sha256": "af6639acffeb791f47f2be23213d26c774706527e04b8b035dddc3b98127b7d2"
+    },
+    {
+      "id": "PV-03-xlsx-v2",
+      "base_id": "PV-03",
+      "variant": 2,
+      "file": "pivot/PV-03_totals_v2.xlsx",
+      "app": "Excel",
+      "notes": "showDrill=\"0\" written explicitly so excel_pivot_boolean_option has a non-default option to read; every other option stays at the insertion default. Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Totals",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 13728,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "sha256": "f04f6774cf21b0cd15c620906b30bc5360effdc8cb9a6d262e7a053fa6c4ace0"
+    },
+    {
+      "id": "PV-03-xlsx-v3",
+      "base_id": "PV-03",
+      "variant": 3,
+      "file": "pivot/PV-03_totals_v3.xlsx",
+      "app": "Excel",
+      "notes": "showDrill=\"0\" written explicitly so excel_pivot_boolean_option has a non-default option to read; every other option stays at the insertion default. Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Totals",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 13722,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "sha256": "61f197f1317f4c4c8d1601209080b7342a1e42a3deed62c2a406d81bfe95c15f"
+    },
+    {
+      "id": "PV-03-xlsx-v4",
+      "base_id": "PV-03",
+      "variant": 4,
+      "file": "pivot/PV-03_totals_v4.xlsx",
+      "app": "Excel",
+      "notes": "showDrill=\"0\" written explicitly so excel_pivot_boolean_option has a non-default option to read; every other option stays at the insertion default. Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Totals",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 13731,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "sha256": "d975458dabd70bac7af176ac57e755cbe4d662af9fbd59f7d66d65da06596bee"
+    },
+    {
+      "id": "PV-03-xlsx-v5",
+      "base_id": "PV-03",
+      "variant": 5,
+      "file": "pivot/PV-03_totals_v5.xlsx",
+      "app": "Excel",
+      "notes": "showDrill=\"0\" written explicitly so excel_pivot_boolean_option has a non-default option to read; every other option stays at the insertion default. Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Totals",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 13733,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "sha256": "bfb6b1e409e42fbff39f97b03e253876fb97285f6c474b04925f9bf8390a9e77"
+    },
+    {
+      "id": "PV-03-xlsx-v6",
+      "base_id": "PV-03",
+      "variant": 6,
+      "file": "pivot/PV-03_totals_v6.xlsx",
+      "app": "Excel",
+      "notes": "showDrill=\"0\" written explicitly so excel_pivot_boolean_option has a non-default option to read; every other option stays at the insertion default. Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Totals",
+        "cell": "A3",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 13744,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Region"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "sha256": "aa60bc9485c69649d2f6dc4e7343e752a7737b264ba487d600bb111451c5babd"
+    },
+    {
+      "id": "SL-01-xlsx",
+      "base_id": "SL-01",
+      "variant": 1,
+      "file": "slicer/SL-01_table_pivot_slicer.xlsx",
+      "app": "Excel",
+      "notes": "Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Dashboard",
+        "cell": "A3",
+        "slicer_name": "RegionSlicer",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable and Slicer",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 16054,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Channel"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "slicer_button_count": 5,
+      "sha256": "0ac6f3db602f5bf8bf311bb302cdbbd2b913fb3cdb00ea4675b2cd6cfb63abdd"
+    },
+    {
+      "id": "SL-01-xlsx-v2",
+      "base_id": "SL-01",
+      "variant": 2,
+      "file": "slicer/SL-01_table_pivot_slicer_v2.xlsx",
+      "app": "Excel",
+      "notes": "Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Dashboard",
+        "cell": "A3",
+        "slicer_name": "RegionSlicer",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable and Slicer",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 16054,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Channel"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "slicer_button_count": 5,
+      "sha256": "20a5a48e40a11448d959024f78cdf30003e2877faa06ce8a7098173cc038181d"
+    },
+    {
+      "id": "SL-01-xlsx-v3",
+      "base_id": "SL-01",
+      "variant": 3,
+      "file": "slicer/SL-01_table_pivot_slicer_v3.xlsx",
+      "app": "Excel",
+      "notes": "Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Dashboard",
+        "cell": "A3",
+        "slicer_name": "RegionSlicer",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable and Slicer",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 16048,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Channel"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "slicer_button_count": 5,
+      "sha256": "3acd41f83f9d367c60cea8a68db2b91174e32ad31b22290f057d19560d608df9"
+    },
+    {
+      "id": "SL-01-xlsx-v4",
+      "base_id": "SL-01",
+      "variant": 4,
+      "file": "slicer/SL-01_table_pivot_slicer_v4.xlsx",
+      "app": "Excel",
+      "notes": "Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Dashboard",
+        "cell": "A3",
+        "slicer_name": "RegionSlicer",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable and Slicer",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 16046,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Channel"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "slicer_button_count": 5,
+      "sha256": "343fe9c8d5def250363415af61fdeffc2bf46d6c3b6dda2461b142561b4a20c9"
+    },
+    {
+      "id": "SL-01-xlsx-v5",
+      "base_id": "SL-01",
+      "variant": 5,
+      "file": "slicer/SL-01_table_pivot_slicer_v5.xlsx",
+      "app": "Excel",
+      "notes": "Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Dashboard",
+        "cell": "A3",
+        "slicer_name": "RegionSlicer",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable and Slicer",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 16040,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Channel"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "slicer_button_count": 5,
+      "sha256": "5e96d7a40a01cad79c2c5afc304f749836bb28b7da2ba7c2466d7a3c93f54b23"
+    },
+    {
+      "id": "SL-01-xlsx-v6",
+      "base_id": "SL-01",
+      "variant": 6,
+      "file": "slicer/SL-01_table_pivot_slicer_v6.xlsx",
+      "app": "Excel",
+      "notes": "Chinese Office cached default labels were translated to their English Office equivalents. No custom grand-total caption was set; styles and field arrangement remain at insertion defaults.",
+      "location": {
+        "sheet": "Dashboard",
+        "cell": "A3",
+        "slicer_name": "RegionSlicer",
+        "pivot_table_name": "PivotSeed",
+        "source_table_name": "SalesLog"
+      },
+      "object": "PivotTable and Slicer",
+      "left_at_default": [
+        "PivotTable style",
+        "number format",
+        "slicer style",
+        "grand-total caption"
+      ],
+      "cached_record_count": 30,
+      "size_bytes": 16063,
+      "self_check": "PASS",
+      "field_arrangement": {
+        "rows": [
+          "Channel"
+        ],
+        "columns": [],
+        "filter": [],
+        "data": "Revenue",
+        "aggregation": "sum"
+      },
+      "slicer_button_count": 5,
+      "sha256": "ccd6390977d4855fed4980bbe4d312b8c39271a55af37c0e931409b4b145bcfd"
+    },
+    {
+      "id": "SA-01-docx",
+      "base_id": "SA-01",
+      "variant": 1,
+      "file": "smartart/SA-01_process_4step.docx",
+      "app": "Word",
+      "notes": "",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Collect",
+        "Review",
+        "Approve",
+        "Publish"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 19245,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "4b6293c0e78da1f1573b5a39f5536cf271e7fa66069f7fe3b1fe976282a486ff",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-01-pptx",
+      "base_id": "SA-01",
+      "variant": 1,
+      "file": "smartart/SA-01_process_4step.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Collect",
+        "Review",
+        "Approve",
+        "Publish"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 40665,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "c97802457382e33ed2bed30db1bcf3ef68608d0de2197269137b81c1d8508de4",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-01-docx-v2",
+      "base_id": "SA-01",
+      "variant": 2,
+      "file": "smartart/SA-01_process_4step_v2.docx",
+      "app": "Word",
+      "notes": "",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Gather",
+        "Inspect",
+        "Accept",
+        "Release"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 19242,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "98a9e0886469e78ea66628eb7b80a133d841129f8376c4073e0b25884353bd64",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-01-pptx-v2",
+      "base_id": "SA-01",
+      "variant": 2,
+      "file": "smartart/SA-01_process_4step_v2.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Gather",
+        "Inspect",
+        "Accept",
+        "Release"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 40697,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "d2dfa0468ff82ad352152a464a5e844e635d8253571a536bd468d4d03217cdae",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-01-docx-v3",
+      "base_id": "SA-01",
+      "variant": 3,
+      "file": "smartart/SA-01_process_4step_v3.docx",
+      "app": "Word",
+      "notes": "",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Request",
+        "Check",
+        "Confirm",
+        "Deliver"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 19246,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "0d9c29be728692945e03dbc1edcf40593ed9f83ddddeb5cd745e8b1143ed7751",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-01-pptx-v3",
+      "base_id": "SA-01",
+      "variant": 3,
+      "file": "smartart/SA-01_process_4step_v3.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Request",
+        "Check",
+        "Confirm",
+        "Deliver"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 40688,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "4038e903f1934ef8f2e4aecb6d3486919e1cdba71d388fa181622234c78a51a3",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-01-docx-v4",
+      "base_id": "SA-01",
+      "variant": 4,
+      "file": "smartart/SA-01_process_4step_v4.docx",
+      "app": "Word",
+      "notes": "",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Capture",
+        "Analyze",
+        "Validate",
+        "Archive"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 19252,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "877223cd62151dff58a05a959554e7caa94c98fe27f2e616f24e64a5c6323efc",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-01-pptx-v4",
+      "base_id": "SA-01",
+      "variant": 4,
+      "file": "smartart/SA-01_process_4step_v4.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Capture",
+        "Analyze",
+        "Validate",
+        "Archive"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 40745,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "df87e661b78d3134b3fbcb5fc76bb819799bc61c47b2bd00573d01524f89f6e8",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-01-docx-v5",
+      "base_id": "SA-01",
+      "variant": 5,
+      "file": "smartart/SA-01_process_4step_v5.docx",
+      "app": "Word",
+      "notes": "",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Receive",
+        "Evaluate",
+        "Authorize",
+        "Issue"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 19241,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "1fdee7d06233e92983f3ff46b3f0689e014f11820c12559899e188ce977a9cbe",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-01-pptx-v5",
+      "base_id": "SA-01",
+      "variant": 5,
+      "file": "smartart/SA-01_process_4step_v5.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Receive",
+        "Evaluate",
+        "Authorize",
+        "Issue"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 40533,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "922f0cfa5af16a230386c862bb06612bb24c884bacbd3a1eb064b0cacfb31969",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-01-docx-v6",
+      "base_id": "SA-01",
+      "variant": 6,
+      "file": "smartart/SA-01_process_4step_v6.docx",
+      "app": "Word",
+      "notes": "",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Draft",
+        "Verify",
+        "Endorse",
+        "Submit"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 19242,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "605de884143b3393d4d14767f279684d24d99f06c704b3ed3819150915c6b2d4",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-01-pptx-v6",
+      "base_id": "SA-01",
+      "variant": 6,
+      "file": "smartart/SA-01_process_4step_v6.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Draft",
+        "Verify",
+        "Endorse",
+        "Submit"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 40588,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "51a10acb042734d26f72f879a81bb7a2550253271d09e739b72c2df8cb4ca89b",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-02-docx",
+      "base_id": "SA-02",
+      "variant": 1,
+      "file": "smartart/SA-02_orgchart_assistant.docx",
+      "app": "Word",
+      "notes": "This Office build rejects AddNode(msoSmartArtNodeBelow, assistant). AddNode(msoSmartArtNodeDefault, assistant) creates the correct native assistant under the Director. Native assistant markup and hierarchy were verified.",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Director",
+        "Coordinator",
+        "Field Team",
+        "Lab Team",
+        "Records"
+      ],
+      "requested_layout_name": "Organization Chart",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/orgChart1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 23048,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "0dd9a13928f228e6eac31df149cca913df2264cad7bf65a4dafb686d0f3500ac",
+      "smartart_layout_name_localized": "组织结构图"
+    },
+    {
+      "id": "SA-02-pptx",
+      "base_id": "SA-02",
+      "variant": 1,
+      "file": "smartart/SA-02_orgchart_assistant.pptx",
+      "app": "PowerPoint",
+      "notes": "This Office build rejects AddNode(msoSmartArtNodeBelow, assistant). AddNode(msoSmartArtNodeDefault, assistant) creates the correct native assistant under the Director. Native assistant markup and hierarchy were verified.",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Director",
+        "Coordinator",
+        "Field Team",
+        "Lab Team",
+        "Records"
+      ],
+      "requested_layout_name": "Organization Chart",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/orgChart1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 45128,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "481ad26868f7e1dfc0863980900a1b246dfb456ac073ca68e367b7cbc0dc1d6d",
+      "smartart_layout_name_localized": "组织结构图"
+    },
+    {
+      "id": "SA-02-docx-v2",
+      "base_id": "SA-02",
+      "variant": 2,
+      "file": "smartart/SA-02_orgchart_assistant_v2.docx",
+      "app": "Word",
+      "notes": "This Office build rejects AddNode(msoSmartArtNodeBelow, assistant). AddNode(msoSmartArtNodeDefault, assistant) creates the correct native assistant under the Director. Native assistant markup and hierarchy were verified.",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Manager",
+        "Assistant",
+        "Sales Team",
+        "Tech Team",
+        "Admin"
+      ],
+      "requested_layout_name": "Organization Chart",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/orgChart1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 23036,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "3dabe03adf8ccd335af890a0ec6e63a4fadc596c63f67ef41104181218df4797",
+      "smartart_layout_name_localized": "组织结构图"
+    },
+    {
+      "id": "SA-02-pptx-v2",
+      "base_id": "SA-02",
+      "variant": 2,
+      "file": "smartart/SA-02_orgchart_assistant_v2.pptx",
+      "app": "PowerPoint",
+      "notes": "This Office build rejects AddNode(msoSmartArtNodeBelow, assistant). AddNode(msoSmartArtNodeDefault, assistant) creates the correct native assistant under the Director. Native assistant markup and hierarchy were verified.",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Manager",
+        "Assistant",
+        "Sales Team",
+        "Tech Team",
+        "Admin"
+      ],
+      "requested_layout_name": "Organization Chart",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/orgChart1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 45150,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "de515658081e39c7990c2722e95e2bf28609596c3eb858e7a30607bc443018b1",
+      "smartart_layout_name_localized": "组织结构图"
+    },
+    {
+      "id": "SA-02-docx-v3",
+      "base_id": "SA-02",
+      "variant": 3,
+      "file": "smartart/SA-02_orgchart_assistant_v3.docx",
+      "app": "Word",
+      "notes": "This Office build rejects AddNode(msoSmartArtNodeBelow, assistant). AddNode(msoSmartArtNodeDefault, assistant) creates the correct native assistant under the Director. Native assistant markup and hierarchy were verified.",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Principal",
+        "Secretary",
+        "Math Team",
+        "Art Team",
+        "Library"
+      ],
+      "requested_layout_name": "Organization Chart",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/orgChart1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 23063,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "dcec027f4d58e2218186e13a2188270aeb89ca6d756a3f0e8d4fbfc8153cfdfa",
+      "smartart_layout_name_localized": "组织结构图"
+    },
+    {
+      "id": "SA-02-pptx-v3",
+      "base_id": "SA-02",
+      "variant": 3,
+      "file": "smartart/SA-02_orgchart_assistant_v3.pptx",
+      "app": "PowerPoint",
+      "notes": "This Office build rejects AddNode(msoSmartArtNodeBelow, assistant). AddNode(msoSmartArtNodeDefault, assistant) creates the correct native assistant under the Director. Native assistant markup and hierarchy were verified.",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Principal",
+        "Secretary",
+        "Math Team",
+        "Art Team",
+        "Library"
+      ],
+      "requested_layout_name": "Organization Chart",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/orgChart1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 45163,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "eec31785375bdedd93a330af56cc77a4e4d9018274214317837c6a13eb7c281d",
+      "smartart_layout_name_localized": "组织结构图"
+    },
+    {
+      "id": "SA-02-docx-v4",
+      "base_id": "SA-02",
+      "variant": 4,
+      "file": "smartart/SA-02_orgchart_assistant_v4.docx",
+      "app": "Word",
+      "notes": "This Office build rejects AddNode(msoSmartArtNodeBelow, assistant). AddNode(msoSmartArtNodeDefault, assistant) creates the correct native assistant under the Director. Native assistant markup and hierarchy were verified.",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Chief",
+        "Liaison",
+        "Site Team",
+        "Test Team",
+        "Support"
+      ],
+      "requested_layout_name": "Organization Chart",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/orgChart1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 23032,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "78c550dd4a047e9edbece161a4177a07c243870f1f5d47b5be73d4c8c1cc9f9d",
+      "smartart_layout_name_localized": "组织结构图"
+    },
+    {
+      "id": "SA-02-pptx-v4",
+      "base_id": "SA-02",
+      "variant": 4,
+      "file": "smartart/SA-02_orgchart_assistant_v4.pptx",
+      "app": "PowerPoint",
+      "notes": "This Office build rejects AddNode(msoSmartArtNodeBelow, assistant). AddNode(msoSmartArtNodeDefault, assistant) creates the correct native assistant under the Director. Native assistant markup and hierarchy were verified.",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Chief",
+        "Liaison",
+        "Site Team",
+        "Test Team",
+        "Support"
+      ],
+      "requested_layout_name": "Organization Chart",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/orgChart1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 45234,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "78a2917c67b0d7852f7281b0352332f036667072ded3283581e3f4ade136c152",
+      "smartart_layout_name_localized": "组织结构图"
+    },
+    {
+      "id": "SA-02-docx-v5",
+      "base_id": "SA-02",
+      "variant": 5,
+      "file": "smartart/SA-02_orgchart_assistant_v5.docx",
+      "app": "Word",
+      "notes": "This Office build rejects AddNode(msoSmartArtNodeBelow, assistant). AddNode(msoSmartArtNodeDefault, assistant) creates the correct native assistant under the Director. Native assistant markup and hierarchy were verified.",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Head",
+        "Scheduler",
+        "Design Team",
+        "Build Team",
+        "Quality"
+      ],
+      "requested_layout_name": "Organization Chart",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/orgChart1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 23029,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "7ff6b1fd206811948c630940ea499fe3a2ab7c493ee0bf7323b0a9a388e3cb15",
+      "smartart_layout_name_localized": "组织结构图"
+    },
+    {
+      "id": "SA-02-pptx-v5",
+      "base_id": "SA-02",
+      "variant": 5,
+      "file": "smartart/SA-02_orgchart_assistant_v5.pptx",
+      "app": "PowerPoint",
+      "notes": "This Office build rejects AddNode(msoSmartArtNodeBelow, assistant). AddNode(msoSmartArtNodeDefault, assistant) creates the correct native assistant under the Director. Native assistant markup and hierarchy were verified.",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Head",
+        "Scheduler",
+        "Design Team",
+        "Build Team",
+        "Quality"
+      ],
+      "requested_layout_name": "Organization Chart",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/orgChart1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 45264,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "b675263b50674ac486617614107b09609d97334a02ad14af0d0fddf62b65ac48",
+      "smartart_layout_name_localized": "组织结构图"
+    },
+    {
+      "id": "SA-02-docx-v6",
+      "base_id": "SA-02",
+      "variant": 6,
+      "file": "smartart/SA-02_orgchart_assistant_v6.docx",
+      "app": "Word",
+      "notes": "This Office build rejects AddNode(msoSmartArtNodeBelow, assistant). AddNode(msoSmartArtNodeDefault, assistant) creates the correct native assistant under the Director. Native assistant markup and hierarchy were verified.",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Lead",
+        "Planner",
+        "North Team",
+        "South Team",
+        "Service"
+      ],
+      "requested_layout_name": "Organization Chart",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/orgChart1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 23048,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "2e3b5ffc9ad36ff1e36bdbd879405951c980d67163f1023886f94bb4bcb307b7",
+      "smartart_layout_name_localized": "组织结构图"
+    },
+    {
+      "id": "SA-02-pptx-v6",
+      "base_id": "SA-02",
+      "variant": 6,
+      "file": "smartart/SA-02_orgchart_assistant_v6.pptx",
+      "app": "PowerPoint",
+      "notes": "This Office build rejects AddNode(msoSmartArtNodeBelow, assistant). AddNode(msoSmartArtNodeDefault, assistant) creates the correct native assistant under the Director. Native assistant markup and hierarchy were verified.",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Lead",
+        "Planner",
+        "North Team",
+        "South Team",
+        "Service"
+      ],
+      "requested_layout_name": "Organization Chart",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/orgChart1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 45153,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "86c0360b6380f5a0c57f4dab4cf39605d5c6b4ac533ecb973d092a5fa1615dd1",
+      "smartart_layout_name_localized": "组织结构图"
+    },
+    {
+      "id": "SA-03-pptx",
+      "base_id": "SA-03",
+      "variant": 1,
+      "file": "smartart/SA-03_cycle_5step.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Plan",
+        "Do",
+        "Check",
+        "Act",
+        "Review"
+      ],
+      "requested_layout_name": "Basic Cycle",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/cycle2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 42008,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "e0200900d799f36b8900aecec8896183d9ec2681ee19e7a192b2b28f892061fa",
+      "smartart_layout_name_localized": "基本循环"
+    },
+    {
+      "id": "SA-03-pptx-v2",
+      "base_id": "SA-03",
+      "variant": 2,
+      "file": "smartart/SA-03_cycle_5step_v2.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Define",
+        "Build",
+        "Test",
+        "Adapt",
+        "Repeat"
+      ],
+      "requested_layout_name": "Basic Cycle",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/cycle2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 42022,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "9144ddf27dbab630ecdba6a5aa285a64f925e9d84450b7d2dfeaa31613e71321",
+      "smartart_layout_name_localized": "基本循环"
+    },
+    {
+      "id": "SA-03-pptx-v3",
+      "base_id": "SA-03",
+      "variant": 3,
+      "file": "smartart/SA-03_cycle_5step_v3.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Discover",
+        "Design",
+        "Develop",
+        "Deploy",
+        "Learn"
+      ],
+      "requested_layout_name": "Basic Cycle",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/cycle2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 41952,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "6d3cc292f2385094f14a5bce27c64e3f7f91db7cf1bdb3e8bf7e7b3e70877787",
+      "smartart_layout_name_localized": "基本循环"
+    },
+    {
+      "id": "SA-03-pptx-v4",
+      "base_id": "SA-03",
+      "variant": 4,
+      "file": "smartart/SA-03_cycle_5step_v4.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Prepare",
+        "Run",
+        "Measure",
+        "Adjust",
+        "Renew"
+      ],
+      "requested_layout_name": "Basic Cycle",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/cycle2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 41997,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "81d237606884f2749bc0facc89282fac6173659ea8cb294a6fd0f7c62ebc9ec1",
+      "smartart_layout_name_localized": "基本循环"
+    },
+    {
+      "id": "SA-03-pptx-v5",
+      "base_id": "SA-03",
+      "variant": 5,
+      "file": "smartart/SA-03_cycle_5step_v5.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Explore",
+        "Select",
+        "Execute",
+        "Assess",
+        "Refine"
+      ],
+      "requested_layout_name": "Basic Cycle",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/cycle2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 42023,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "883c1fc8677145ad2e19147e0937ac33414b154db55ca984cee72d8a5d26ec37",
+      "smartart_layout_name_localized": "基本循环"
+    },
+    {
+      "id": "SA-03-pptx-v6",
+      "base_id": "SA-03",
+      "variant": 6,
+      "file": "smartart/SA-03_cycle_5step_v6.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Observe",
+        "Frame",
+        "Trial",
+        "Apply",
+        "Reflect"
+      ],
+      "requested_layout_name": "Basic Cycle",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/cycle2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 41972,
+      "self_check": "PASS",
+      "node_count": 5,
+      "sha256": "4cebc3f147093329c4ba3aaa1c351d70f1cb12a7557da0c00eb964155a2dc491",
+      "smartart_layout_name_localized": "基本循环"
+    },
+    {
+      "id": "SA-04-pptx",
+      "base_id": "SA-04",
+      "variant": 1,
+      "file": "smartart/SA-04_picture_accent_process.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Site",
+        "Sample",
+        "Result"
+      ],
+      "requested_layout_name": "Picture Accent Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hProcess10",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 44758,
+      "self_check": "PASS",
+      "picture_png_count": 3,
+      "node_count": 3,
+      "sha256": "f816f13e0008e09628f4e87150dd804dbf590aeac90997759422d782353e6054",
+      "smartart_layout_name_localized": "图片重点流程"
+    },
+    {
+      "id": "SA-04-pptx-v2",
+      "base_id": "SA-04",
+      "variant": 2,
+      "file": "smartart/SA-04_picture_accent_process_v2.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Place",
+        "Item",
+        "Finding"
+      ],
+      "requested_layout_name": "Picture Accent Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hProcess10",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 44796,
+      "self_check": "PASS",
+      "picture_png_count": 3,
+      "node_count": 3,
+      "sha256": "419cf9db0fd7454c09cf2524a0fa52b86c9145279a9c0610726613a81fca4e13",
+      "smartart_layout_name_localized": "图片重点流程"
+    },
+    {
+      "id": "SA-04-pptx-v3",
+      "base_id": "SA-04",
+      "variant": 3,
+      "file": "smartart/SA-04_picture_accent_process_v3.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Depot",
+        "Batch",
+        "Report"
+      ],
+      "requested_layout_name": "Picture Accent Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hProcess10",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 44822,
+      "self_check": "PASS",
+      "picture_png_count": 3,
+      "node_count": 3,
+      "sha256": "84ea8aab4a5c4eb812e15a4471fd0813ebab0f7b05b897ab6f76cee3e7b8ba9a",
+      "smartart_layout_name_localized": "图片重点流程"
+    },
+    {
+      "id": "SA-04-pptx-v4",
+      "base_id": "SA-04",
+      "variant": 4,
+      "file": "smartart/SA-04_picture_accent_process_v4.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Area",
+        "Specimen",
+        "Outcome"
+      ],
+      "requested_layout_name": "Picture Accent Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hProcess10",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 44548,
+      "self_check": "PASS",
+      "picture_png_count": 3,
+      "node_count": 3,
+      "sha256": "84bf7329968f9c6af722691450d44ef84278022fe5af3080852a57460bf447cc",
+      "smartart_layout_name_localized": "图片重点流程"
+    },
+    {
+      "id": "SA-04-pptx-v5",
+      "base_id": "SA-04",
+      "variant": 5,
+      "file": "smartart/SA-04_picture_accent_process_v5.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Office",
+        "Record",
+        "Decision"
+      ],
+      "requested_layout_name": "Picture Accent Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hProcess10",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 44716,
+      "self_check": "PASS",
+      "picture_png_count": 3,
+      "node_count": 3,
+      "sha256": "789662d248b22253c71647ccaf18f9723341aab153c153486050354f369e3f8a",
+      "smartart_layout_name_localized": "图片重点流程"
+    },
+    {
+      "id": "SA-04-pptx-v6",
+      "base_id": "SA-04",
+      "variant": 6,
+      "file": "smartart/SA-04_picture_accent_process_v6.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Station",
+        "Reading",
+        "Summary"
+      ],
+      "requested_layout_name": "Picture Accent Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hProcess10",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 44636,
+      "self_check": "PASS",
+      "picture_png_count": 3,
+      "node_count": 3,
+      "sha256": "e7378a073b03a94b9a61a31713ce256874ba38df8a3487741d2a56235db0e7ce",
+      "smartart_layout_name_localized": "图片重点流程"
+    },
+    {
+      "id": "SA-05-pptx",
+      "base_id": "SA-05",
+      "variant": 1,
+      "file": "smartart/SA-05_vertical_block_list.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Scope",
+        "Method",
+        "Output"
+      ],
+      "requested_layout_name": "Vertical Block List",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/vList5",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 40110,
+      "self_check": "PASS",
+      "node_count": 3,
+      "sha256": "754c2a7530b2f74caeb3f88ee88e735bd0543287925b9c58102ff23bdabb1e48",
+      "smartart_layout_name_localized": "垂直块列表"
+    },
+    {
+      "id": "SA-05-pptx-v2",
+      "base_id": "SA-05",
+      "variant": 2,
+      "file": "smartart/SA-05_vertical_block_list_v2.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Aim",
+        "Approach",
+        "Finding"
+      ],
+      "requested_layout_name": "Vertical Block List",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/vList5",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 39698,
+      "self_check": "PASS",
+      "node_count": 3,
+      "sha256": "7287149e71a27f4285c06e7769a37df48d2d1d001979bfc4d5fcd11aff69f89a",
+      "smartart_layout_name_localized": "垂直块列表"
+    },
+    {
+      "id": "SA-05-pptx-v3",
+      "base_id": "SA-05",
+      "variant": 3,
+      "file": "smartart/SA-05_vertical_block_list_v3.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Goal",
+        "Action",
+        "Result"
+      ],
+      "requested_layout_name": "Vertical Block List",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/vList5",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 40144,
+      "self_check": "PASS",
+      "node_count": 3,
+      "sha256": "68b7c25603d696dbea1edb33949926335c3f311cfce9f2c420304d106bc8026d",
+      "smartart_layout_name_localized": "垂直块列表"
+    },
+    {
+      "id": "SA-05-pptx-v4",
+      "base_id": "SA-05",
+      "variant": 4,
+      "file": "smartart/SA-05_vertical_block_list_v4.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Input",
+        "Activity",
+        "Outcome"
+      ],
+      "requested_layout_name": "Vertical Block List",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/vList5",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 39787,
+      "self_check": "PASS",
+      "node_count": 3,
+      "sha256": "b4b8f4126abed95c49ec4cf0ce4caa11b6bea1ac6338ea78826ed7a69552a8ba",
+      "smartart_layout_name_localized": "垂直块列表"
+    },
+    {
+      "id": "SA-05-pptx-v5",
+      "base_id": "SA-05",
+      "variant": 5,
+      "file": "smartart/SA-05_vertical_block_list_v5.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Brief",
+        "Plan",
+        "Report"
+      ],
+      "requested_layout_name": "Vertical Block List",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/vList5",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 40051,
+      "self_check": "PASS",
+      "node_count": 3,
+      "sha256": "f20f22bad5e8711adbfe2568281fdb9280b45f0c0d0b06105f6d9c2fd38294e3",
+      "smartart_layout_name_localized": "垂直块列表"
+    },
+    {
+      "id": "SA-05-pptx-v6",
+      "base_id": "SA-05",
+      "variant": 6,
+      "file": "smartart/SA-05_vertical_block_list_v6.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Need",
+        "Process",
+        "Deliverable"
+      ],
+      "requested_layout_name": "Vertical Block List",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/vList5",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 39646,
+      "self_check": "PASS",
+      "node_count": 3,
+      "sha256": "c8009780d51c2b661b7e85d5f3c18d90eac6570b17edcc2c84d5c7f26e7a0208",
+      "smartart_layout_name_localized": "垂直块列表"
+    },
+    {
+      "id": "SA-06-docx",
+      "base_id": "SA-06",
+      "variant": 1,
+      "file": "smartart/SA-06_horizontal_hierarchy.docx",
+      "app": "Word",
+      "notes": "",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Director",
+        "Field Team",
+        "Lab Team",
+        "Records"
+      ],
+      "requested_layout_name": "Horizontal Hierarchy",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 20350,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "78618e5dd2e322796e18b76bd103e8dcf1fc7ad6e835bdee5871f51131ceb8cb",
+      "smartart_layout_name_localized": "水平层次结构"
+    },
+    {
+      "id": "SA-06-pptx",
+      "base_id": "SA-06",
+      "variant": 1,
+      "file": "smartart/SA-06_horizontal_hierarchy.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Director",
+        "Field Team",
+        "Lab Team",
+        "Records"
+      ],
+      "requested_layout_name": "Horizontal Hierarchy",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 42688,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "256e2408a765fe803d6b6fe215b53bfc9d48394d53cc6bf297d64db8aa4dee08",
+      "smartart_layout_name_localized": "水平层次结构"
+    },
+    {
+      "id": "SA-06-docx-v2",
+      "base_id": "SA-06",
+      "variant": 2,
+      "file": "smartart/SA-06_horizontal_hierarchy_v2.docx",
+      "app": "Word",
+      "notes": "",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Manager",
+        "Sales Team",
+        "Tech Team",
+        "Admin"
+      ],
+      "requested_layout_name": "Horizontal Hierarchy",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 20331,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "11fbc0223632ec29a6af385028cc590570b0a90d31e485ea10a888bc95edb92e",
+      "smartart_layout_name_localized": "水平层次结构"
+    },
+    {
+      "id": "SA-06-pptx-v2",
+      "base_id": "SA-06",
+      "variant": 2,
+      "file": "smartart/SA-06_horizontal_hierarchy_v2.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Manager",
+        "Sales Team",
+        "Tech Team",
+        "Admin"
+      ],
+      "requested_layout_name": "Horizontal Hierarchy",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 42551,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "a77189eba6c118635d24cf0b40a03f8ef8a60ba8a1a57e9dc77febd8931ad595",
+      "smartart_layout_name_localized": "水平层次结构"
+    },
+    {
+      "id": "SA-06-docx-v3",
+      "base_id": "SA-06",
+      "variant": 3,
+      "file": "smartart/SA-06_horizontal_hierarchy_v3.docx",
+      "app": "Word",
+      "notes": "",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Principal",
+        "Math Team",
+        "Art Team",
+        "Library"
+      ],
+      "requested_layout_name": "Horizontal Hierarchy",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 20339,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "3d227794300089f61f50a76d2a63780151f36f7801c91c8b0e52722804d78bbf",
+      "smartart_layout_name_localized": "水平层次结构"
+    },
+    {
+      "id": "SA-06-pptx-v3",
+      "base_id": "SA-06",
+      "variant": 3,
+      "file": "smartart/SA-06_horizontal_hierarchy_v3.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Principal",
+        "Math Team",
+        "Art Team",
+        "Library"
+      ],
+      "requested_layout_name": "Horizontal Hierarchy",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 42547,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "78c5d7f3553ba0eabf52ccdf6fd660ba4eab45fa7f7f070ff02bd20edfc0c68a",
+      "smartart_layout_name_localized": "水平层次结构"
+    },
+    {
+      "id": "SA-06-docx-v4",
+      "base_id": "SA-06",
+      "variant": 4,
+      "file": "smartart/SA-06_horizontal_hierarchy_v4.docx",
+      "app": "Word",
+      "notes": "",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Chief",
+        "Site Team",
+        "Test Team",
+        "Support"
+      ],
+      "requested_layout_name": "Horizontal Hierarchy",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 20334,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "06188b56748179d57c5d6ac07af82a1f52caf0b26655edb96811ed056179c245",
+      "smartart_layout_name_localized": "水平层次结构"
+    },
+    {
+      "id": "SA-06-pptx-v4",
+      "base_id": "SA-06",
+      "variant": 4,
+      "file": "smartart/SA-06_horizontal_hierarchy_v4.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Chief",
+        "Site Team",
+        "Test Team",
+        "Support"
+      ],
+      "requested_layout_name": "Horizontal Hierarchy",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 42607,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "5f6f72d6ec1dff411396a0071f95241ffad2ece1824f0e4f812e97732191185d",
+      "smartart_layout_name_localized": "水平层次结构"
+    },
+    {
+      "id": "SA-06-docx-v5",
+      "base_id": "SA-06",
+      "variant": 5,
+      "file": "smartart/SA-06_horizontal_hierarchy_v5.docx",
+      "app": "Word",
+      "notes": "",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Head",
+        "Design Team",
+        "Build Team",
+        "Quality"
+      ],
+      "requested_layout_name": "Horizontal Hierarchy",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 20337,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "4b0142813ef523346caa815ff26e5e08f383a063d1ec731880da70d9d468df42",
+      "smartart_layout_name_localized": "水平层次结构"
+    },
+    {
+      "id": "SA-06-pptx-v5",
+      "base_id": "SA-06",
+      "variant": 5,
+      "file": "smartart/SA-06_horizontal_hierarchy_v5.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Head",
+        "Design Team",
+        "Build Team",
+        "Quality"
+      ],
+      "requested_layout_name": "Horizontal Hierarchy",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 42525,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "50b381b9807fe5babcf1fe4787fbf6a263dbfad180bc2528ed9a67f78c37262e",
+      "smartart_layout_name_localized": "水平层次结构"
+    },
+    {
+      "id": "SA-06-docx-v6",
+      "base_id": "SA-06",
+      "variant": 6,
+      "file": "smartart/SA-06_horizontal_hierarchy_v6.docx",
+      "app": "Word",
+      "notes": "",
+      "location": {
+        "page": 1,
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Lead",
+        "North Team",
+        "South Team",
+        "Service"
+      ],
+      "requested_layout_name": "Horizontal Hierarchy",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 20336,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "53a43eada144fe5cd9d1d2e195df4ed26b4d722d04f7081c86c37bf5316f9444",
+      "smartart_layout_name_localized": "水平层次结构"
+    },
+    {
+      "id": "SA-06-pptx-v6",
+      "base_id": "SA-06",
+      "variant": 6,
+      "file": "smartart/SA-06_horizontal_hierarchy_v6.pptx",
+      "app": "PowerPoint",
+      "notes": "",
+      "location": {
+        "slide": 1,
+        "shape_name": "Diagram 2"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Lead",
+        "North Team",
+        "South Team",
+        "Service"
+      ],
+      "requested_layout_name": "Horizontal Hierarchy",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy2",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 42366,
+      "self_check": "PASS",
+      "node_count": 4,
+      "sha256": "886760e6baba826640813ff19561fe10b3138b08f8b4a9761a63fa625c4de8be",
+      "smartart_layout_name_localized": "水平层次结构"
+    },
+    {
+      "id": "SA-07-xlsx",
+      "base_id": "SA-07",
+      "variant": 1,
+      "file": "smartart/SA-07_process_3step.xlsx",
+      "app": "Excel",
+      "notes": "",
+      "location": {
+        "sheet": "Workflow",
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Intake",
+        "Assess",
+        "Close"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 14291,
+      "self_check": "PASS",
+      "node_count": 3,
+      "sha256": "8c610dcf6e7c30bb4cbf8781872c5efe067e9fec34257fb0038e8aeac1d854bc",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-07-xlsx-v2",
+      "base_id": "SA-07",
+      "variant": 2,
+      "file": "smartart/SA-07_process_3step_v2.xlsx",
+      "app": "Excel",
+      "notes": "",
+      "location": {
+        "sheet": "Workflow",
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Receive",
+        "Review",
+        "Finish"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 14287,
+      "self_check": "PASS",
+      "node_count": 3,
+      "sha256": "7f4255d8cd41fabf033812476d90b225d2e1de8d54c29652c5a7c1356738a02a",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-07-xlsx-v3",
+      "base_id": "SA-07",
+      "variant": 3,
+      "file": "smartart/SA-07_process_3step_v3.xlsx",
+      "app": "Excel",
+      "notes": "",
+      "location": {
+        "sheet": "Workflow",
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Open",
+        "Check",
+        "Resolve"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 14293,
+      "self_check": "PASS",
+      "node_count": 3,
+      "sha256": "3079d714b89bf53657247afe49df59ab72721262854dfdd1a1746f671ec1a059",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-07-xlsx-v4",
+      "base_id": "SA-07",
+      "variant": 4,
+      "file": "smartart/SA-07_process_3step_v4.xlsx",
+      "app": "Excel",
+      "notes": "",
+      "location": {
+        "sheet": "Workflow",
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Capture",
+        "Evaluate",
+        "Archive"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 14294,
+      "self_check": "PASS",
+      "node_count": 3,
+      "sha256": "bb68af0c2c3acfa53d56847dde76867455c6ca627686b2b704c70c2ed484cab2",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-07-xlsx-v5",
+      "base_id": "SA-07",
+      "variant": 5,
+      "file": "smartart/SA-07_process_3step_v5.xlsx",
+      "app": "Excel",
+      "notes": "",
+      "location": {
+        "sheet": "Workflow",
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Register",
+        "Analyze",
+        "Complete"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 14298,
+      "self_check": "PASS",
+      "node_count": 3,
+      "sha256": "738ffa6def2aa62d80d46d65489ee6a0b57236a9ca59b84ffba70170df802fec",
+      "smartart_layout_name_localized": "基本流程"
+    },
+    {
+      "id": "SA-07-xlsx-v6",
+      "base_id": "SA-07",
+      "variant": 6,
+      "file": "smartart/SA-07_process_3step_v6.xlsx",
+      "app": "Excel",
+      "notes": "",
+      "location": {
+        "sheet": "Workflow",
+        "shape_name": "Diagram 1"
+      },
+      "object": "SmartArt",
+      "node_texts": [
+        "Start",
+        "Validate",
+        "Release"
+      ],
+      "requested_layout_name": "Basic Process",
+      "smartart_layout_id": "urn:microsoft.com/office/officeart/2005/8/layout/process1",
+      "left_at_default": [
+        "SmartArt style",
+        "color scheme",
+        "fonts"
+      ],
+      "size_bytes": 14291,
+      "self_check": "PASS",
+      "node_count": 3,
+      "sha256": "5e099116b843ad146d0e0f7e70b0676e35949389ccd5e21fb7aac30a0de804ef",
+      "smartart_layout_name_localized": "基本流程"
+    }
+  ],
+  "validation_summary": {
+    "expected_files": 96,
+    "delivered_files": 96,
+    "pass": 96,
+    "fail": 0,
+    "nested_metadata_check": "PASS",
+    "all_files_under_200_KB": true,
+    "maximum_file_size_bytes": 48670
+  },
+  "validation_notes": "Self-check strings are adapted to each declared content variant. All base-file requirements use the original exact strings. Object topology, node counts, assistant type, cached pivot records, field orientation, chart relationship and split, metadata, and size were additionally validated.",
+  "verified_native_constants": {
+    "xlSplitByPosition": 1,
+    "xlPieOfPie": 68,
+    "xlBarOfPie": 71,
+    "xlRDIAll": 99
+  },
+  "hand_repairs": {
+    "applied_on": "post-delivery review",
+    "de_localized": "Every Chinese string a Chinese-UI Office wrote into the packages was replaced with its English Office equivalent: theme name (Office Theme, previously carrying two U+200B characters), PowerPoint master and layout placeholder prompts and shape names, Word linked character-style display names, the Excel Normal cell-style name, docProps TitlesOfParts entries, diagram placeholder text, the slicer cache name and its visible placeholder notice, and a leftover refreshedBy attribute on 24 pivot caches. The per-script <a:font script=\"Hans|Hant|Jpan\"> lists were left alone: an English Office theme carries the same list.",
+    "theme_fonts": "Latin major/minor theme slots unified to Calibri Light / Calibri across all three formats. They were DengXian in the Word and PowerPoint seeds and Aptos in the Excel seeds; Aptos is not installed on the render host.",
+    "pivot_gaps": "PV-03 gained an explicit showDrill=\"0\"; PV-01 variants 4-6 record the cache source as the Source!A1:F31 range instead of the SalesLog table reference.",
+    "not_repairable_by_hand": "CH-01, CH-02, SA-07 and SL-01 are correct as authored but their markup does not survive a LibreOffice same-format resave, so they are only usable while the resave is off."
+  }
+}

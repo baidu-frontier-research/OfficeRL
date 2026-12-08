@@ -1,0 +1,99 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_sheet_protection_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet whose protection is read, offering alternative spellings separated by \"|\"."},
+          "expected_present": {
+            "type": "boolean",
+            "description": "Whether the worksheet is protected. False asks for its protection to have been removed.",
+            "default": true
+          }
+        },
+        "required": ["sheet"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the direct sheetProtection child of sheet.",
+        "assertion": "The worksheet is protected when the child exists with its sheet attribute set to 1 or true, and that has to equal expected_present.",
+        "edge_cases": ["The sheet is protected only when sheetProtection@sheet is 1 or true; the element without it, whatever options or hashes it carries, leaves every cell editable and counts as no protection.", "A sheet the workbook lacks answers neither form."]
+      }
+    },
+    {
+      "name": "excel_cell_array_locked",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the cells, offering alternative spellings separated by \"|\"."},
+          "address_range": {"type": "string", "description": "Cell or range whose cells are checked."},
+          "expected_locked": {"type": "boolean", "description": "Expected resolved lock state.", "default": false}
+        },
+        "required": ["sheet", "address_range"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Expands address_range and resolves each cell's style protection on sheet.",
+        "assertion": "Every selected cell must equal expected_locked; expected_locked=true also requires the sheet to be protected (sheetProtection@sheet on).",
+        "edge_cases": ["A missing locked attribute follows Excel's default locked state.", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.", "A range expanding beyond 2048 cells is rejected instead of partially checked.", "A locked cell is kept from editing only on a protected sheet, so locking is not answered on an unprotected one; unlocking is read on its own."]
+      }
+    },
+    {
+      "name": "excel_sheet_protection_password",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet that must be protected, offering alternative spellings separated by \"|\"."},
+          "expected_present": {"type": "boolean", "description": "true asserts a password was set, false that none was.", "default": true}
+        },
+        "required": ["sheet"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the sheetProtection child of sheet.",
+        "assertion": "A password hash is recorded when expected_present is true and absent otherwise.",
+        "edge_cases": [
+          "The password itself is never stored, only a hash of it, so this reads whether one was set - which is the part a task can actually ask for.",
+          "Old and new workbooks hash it into different attributes, and either counts.",
+          "A worksheet with no protection at all matches nothing, either way: whether it is protected is asked with excel_sheet_protection_present.",
+          "The sheet is protected only when sheetProtection@sheet is 1 or true; the element without it, whatever options or hashes it carries, leaves every cell editable and counts as no protection."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_formula_hidden",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "Worksheet containing the cells, offering alternative spellings separated by \"|\"."
+          },
+          "address_range": {
+            "type": "string",
+            "description": "Cell or range whose cells are checked."
+          },
+          "expected_hidden": {
+            "type": "boolean",
+            "description": "Whether the cells keep their formulas out of the formula bar. False asks for the formulas to show.",
+            "default": true
+          }
+        },
+        "required": ["sheet", "address_range"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Expands address_range and reads each cell's protection on sheet: the protection child of the cellXfs xf its s attribute names. The cellStyleXfs xf the cell format is based on is not read: a cell format stating no protection is locked and not hidden, as Excel and LibreOffice draw it and as excel_cell_array_locked reads it.",
+        "assertion": "A cell's formula is hidden when its cell format's protection@hidden is on and the worksheet is protected (sheetProtection@sheet on); every selected cell's hidden state has to equal expected_hidden.",
+        "edge_cases": [
+          "The hidden flag does nothing until the worksheet is protected, so hiding is not answered on an unprotected sheet, and removing the protection shows the formulas again.",
+          "An omitted hidden attribute, or a cell format with no protection child, is off, whatever the cell style it is based on states.",
+          "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.",
+          "A range expanding beyond 2048 cells is rejected instead of partially checked."
+        ]
+      }
+    }
+  ]
+}

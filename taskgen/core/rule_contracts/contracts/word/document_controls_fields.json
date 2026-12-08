@@ -1,0 +1,147 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_table_of_contents",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_text": {"type": "string", "description": "Optional visible text expected in the generated TOC result."}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads simple and complex field instructions from body paragraphs.",
+        "assertion": "A TOC field must exist and its generated result, between its separate and end marks and possibly spanning paragraphs, must show at least one entry line with visible text; when expected_text is given, it must appear in that result.",
+        "edge_cases": ["Typed text saying table of contents without a TOC field does not pass.", "A table of figures is a TOC field too and is not a table of contents: a TOC field collecting captions (\\c or \\a) or the TC entries of an identifier other than C (\\f F) is not read; a bare \\f, the contents' \"table entry fields\" option, is.", "A TOC field that was never updated shows no entries, so it does not pass, with or without expected_text; text elsewhere in the body does not count."]
+      }
+    },
+    {
+      "name": "word_numbering_level_suffix",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "level_text": {"type": "string", "description": "Numbering level-text pattern, for example %1.%2."},
+          "expected_suffix": {"type": "string", "enum": ["tab", "space", "nothing"], "description": "Separator after the generated number."}
+        },
+        "required": ["level_text", "expected_suffix"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Searches the numbering levels some body paragraph is numbered at -- through its own or its style's w:numPr, w:numId and w:ilvl each from the nearest source stating it, a lvlOverride level replacing the abstract one -- for one whose w:lvlText equals level_text whole, ignoring whitespace and case.",
+        "assertion": "The level's w:suff, defaulting to tab, must equal expected_suffix.",
+        "edge_cases": ["The rule does not use a style name as an alternative selector.", "A level no body paragraph is numbered at is not read, even when a w:num binds it: python-docx's template binds several unused %1. levels, and editing one of those shows nothing."]
+      }
+    },
+    {
+      "name": "word_toc_levels",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_levels": {"type": "string", "description": "The heading levels collected, written as a range such as \"1-3\"."}
+        },
+        "required": ["expected_levels"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every field instruction in the document body. Only the TOC fields are read.",
+        "assertion": "Some TOC field's \\o switch has to state exactly that range.",
+        "edge_cases": [
+          "This is the \"show levels\" spinner in the Table of Contents dialog.",
+          "The range is compared as two numbers, so \\o \"1-3\" is not answered by \\o \"1-30\" -- which a substring search on the instruction could not tell apart.",
+          "A contents stating no \\o at all collects whatever its styles say and names no range, so it answers nothing rather than answering 1-9.",
+          "A range that is not two numbers in order, or that reaches past level 9, is one the rule cannot read and fails.",
+          "A table of figures is a TOC field too and is not a table of contents: a TOC field collecting captions (\\c or \\a) or the TC entries of an identifier other than C (\\f F) is not read; a bare \\f, the contents' \"table entry fields\" option, is.",
+          "w:fldChar/w:instrText count only as run content; a standalone instrText with no field characters is not a field."
+        ]
+      }
+    },
+    {
+      "name": "word_toc_from_style",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_style": {"type": "string", "description": "The style the contents collects."},
+          "expected_level": {"type": "integer", "description": "The level that style counts as, a whole number from 1 to 9. Omit to ask only that the style is collected."}
+        },
+        "required": ["expected_style"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every field instruction in the document body. Only the TOC fields are read.",
+        "assertion": "The \\t switch has to name that style, paired with that level when one is stated.",
+        "edge_cases": [
+          "A contents built from anything other than the built-in headings states each style and its level in one comma-separated list: \\t \"附录标题,1,图表标题,2\". Word in a locale whose list separator is the semicolon writes \\t \"附录标题;1;图表标题;2\", which LibreOffice reads alike and saves with commas; a list holding no comma is read at its semicolons.",
+          "The list is read in pairs, so a style at the wrong level does not satisfy a rule naming the level.",
+          "A stated level that is not a whole number from 1 to 9 is one the rule cannot read, and it fails rather than asking for no level.",
+          "A contents built from the built-in headings uses \\o and names no style, so it answers nothing here.",
+          "Style names are compared with whitespace removed and case ignored.",
+          "A table of figures is a TOC field too and is not a table of contents: a TOC field collecting captions (\\c or \\a) or the TC entries of an identifier other than C (\\f F) is not read; a bare \\f, the contents' \"table entry fields\" option, is.",
+          "w:fldChar/w:instrText count only as run content; a standalone instrText with no field characters is not a field."
+        ]
+      }
+    },
+    {
+      "name": "word_sequence_field",
+      "libreoffice_unstorable_values": {"expected_format": ["CHINESENUM1", "CHINESENUM2", "CHINESENUM3", "CIRCLENUM", "GB1", "GB2", "GB3", "GB4", "ZODIAC1", "ZODIAC2", "ZODIAC3", "Hex", "HEX", "DBNUM1", "DBNUM2", "DBNUM3", "DBNUM4", "DBCHAR", "ArabicDash", "ARABICDASH"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_identifier": {"type": "string", "description": "The sequence the field numbers: 图, 表, Figure."},
+          "expected_format": {"type": "string", "description": "The number format the field's \\* switches name: ARABIC, ROMAN, CHINESENUM2; a field naming none shows ARABIC."}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every field instruction in the document body. Only the SEQ fields are read.",
+        "assertion": "Some SEQ field has to name that sequence and, when stated, that format.",
+        "edge_cases": [
+          "SEQ is what numbers captions and what a table of figures collects; its first argument is the sequence's name.",
+          "A rule stating neither the sequence nor the format asserts nothing and fails.",
+          "Whether a particular paragraph is a caption is asked with word_caption; this asks about the numbering itself, anywhere in the document.",
+          "The format is any \\* switch of the field naming a number format: SEQ 图 \\* MERGEFORMAT \\* ROMAN is in ROMAN. A field whose \\* switches name none -- none at all, or only text formats (MERGEFORMAT, CHARFORMAT, Caps, FirstCap, Lower, Upper), as Word's Insert Field writes SEQ 图 \\* MERGEFORMAT -- shows Arabic numbers and is in ARABIC.",
+          "Formats are keywords compared without case, except ROMAN/roman and ALPHABETIC/alphabetic, which set the case of the numbers (I, II against i, ii) and are compared as written."
+        ]
+      }
+    },
+    {
+      "name": "word_style_reference_field",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_style": {"type": "string", "description": "The style the field follows, by name or as a bare outline level."}
+        },
+        "required": ["expected_style"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every field instruction in the document body and in its header, footer, footnote and endnote parts. Only the STYLEREF fields are read.",
+        "assertion": "Some STYLEREF field's first argument has to name that style.",
+        "edge_cases": [
+          "This is what puts the current chapter's title in a header, and what supplies the chapter number a caption carries.",
+          "A bare outline level N, \"Heading N\" and \"标题 N\" name the same style.",
+          "The header parts are searched as well, because that is where a running chapter title lives.",
+          "word_header_footer_field answers that a header holds a STYLEREF; this answers which style it follows."
+        ]
+      }
+    },
+    {
+      "name": "word_cover_page",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether the document has to have a cover page; false asks that it was removed."}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the body's first block item (w:p, w:tbl or w:sdt, in document order).",
+        "assertion": "That first block item is a block-level w:sdt whose w:sdtPr/w:docPartObj/w:docPartGallery is Cover Pages and whose content still makes a page -- it shows text or a drawing, or holds a page break (w:br w:type=\"page\"), a section break (w:sectPr) or a w:pageBreakBefore paragraph -- exactly when expected_present is true.",
+        "edge_cases": ["A Cover Pages control elsewhere in the body, or one inside a paragraph, is not the document's cover page; Word always inserts the cover page at the start.", "A cover page control emptied of text and drawings but still holding its page or section break leaves a blank page and still counts, so it is not removed.", "An emptied control holding no break leaves no page and does not count.", "A first page merely formatted like a cover is not a cover page."]
+      }
+    }
+  ]
+}

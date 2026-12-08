@@ -1,0 +1,235 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_cell_font_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_colors": {
+            "type": "string",
+            "description": "The colours asked for, as six or eight hexadecimal digits, offering alternatives separated by \"|\"; or \"automatic\" for the automatic colour."
+          },
+          "color_comparison": {
+            "type": "string",
+            "description": "Whether the colour found has to be one of the colours asked for or none of them.",
+            "enum": ["equals", "not_equals"],
+            "default": "equals"
+          }
+        },
+        "required": ["addresses", "expected_colors"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the colour of the font each cell addresses names uses, on each worksheet sheet names.",
+        "assertion": "Every listed cell's font colour has to relate to the expected colours as color_comparison says.",
+        "edge_cases": [
+          "This is the colour the cell itself states; a colour a conditional format paints over it is excel_conditional_format_font_color.",
+          "A font stating auto or no colour draws the automatic colour, black, and is compared as 000000: it answers 000000 and not_equals for every other colour. Ask for it with expected_colors \"automatic\", which a font stating auto, no colour or black answers alike, as all three draw black text.",
+          "A listed cell the worksheet does not hold shows no text and fails both comparisons.",
+          "Theme indexes 0-3 are lt1, dk1, lt2 and dk2, @indexed resolves through the workbook's palette or the legacy one, and a resolved colour matches within 2 units per channel.",
+          "A cell holding rich text shows each run's colour, and every run has to match.",
+          "not_equals for a colour, and expected_colors \"automatic\" with equals, is a negation: with sheet omitted or naming several worksheets it has to hold on every selected worksheet holding one of the listed cells, and one such worksheet has to exist, so a second worksheet left as it was does not answer for the one the task changed. The listed cells also have to hold what they held in the seed: a cell cleared, or a row deleted so that the row below moves up into its place, takes the colour with it rather than changing it, and answers no negation.",
+          "A cell a merge covers is drawn as the merge's top-left cell and is read as that cell."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_fill_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_colors": {
+            "type": "string",
+            "description": "The colours asked for, as six or eight hexadecimal digits, offering alternatives separated by \"|\"; or \"none\" for No Fill."
+          },
+          "color_comparison": {
+            "type": "string",
+            "description": "Whether the colour found has to be one of the colours asked for or none of them.",
+            "enum": ["equals", "not_equals"],
+            "default": "equals"
+          }
+        },
+        "required": ["addresses", "expected_colors"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the fill each cell addresses names is given, on each worksheet sheet names, and takes the colours its pattern or gradient paints.",
+        "assertion": "Every listed cell's fill colour has to relate to the expected colours as color_comparison says.",
+        "edge_cases": [
+          "A solid fill paints only its fgColor; an absent or none pattern paints nothing; another pattern paints its fgColor over its bgColor.",
+          "A gradientFill whose stops are all one colour is filled in that colour. One blending several colours is filled, so it fails \"none\", but in no one colour: it fails every colour, and answers not_equals only for colours none of its stops is.",
+          "An unfilled cell has no colour to compare and fails a colour, and answers not_equals for every colour when the worksheet holds the cell; a listed cell the worksheet does not hold answers no negation. Ask for No Fill with expected_colors \"none\", which a white fill does not answer, since white hides the gridlines.",
+          "Theme indexes 0-3 are lt1, dk1, lt2 and dk2, @indexed resolves through the workbook's palette or the legacy one, and a resolved colour matches within 2 units per channel.",
+          "not_equals for a colour, and expected_colors \"none\" with equals, is a negation: with sheet omitted or naming several worksheets it has to hold on every selected worksheet holding one of the listed cells, and one such worksheet has to exist, so a second worksheet left as it was does not answer for the one the task changed. The listed cells also have to hold what they held in the seed: a cell cleared, or a row deleted so that the row below moves up into its place, takes the colour with it rather than changing it, and answers no negation.",
+          "A cell a merge covers is drawn as the merge's top-left cell and is read as that cell."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_style",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_styles": {
+            "type": "string",
+            "description": "The named cell styles asked for, offering alternatives separated by \"|\", such as \"标题 1\" or \"Accent1\"."
+          }
+        },
+        "required": ["addresses", "expected_styles"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the cell style each cell addresses names points at, on each worksheet sheet names.",
+        "assertion": "Every listed cell has to use one of the named styles, compared with whitespace removed and case ignored.",
+        "edge_cases": [
+          "A cell using no named style fails the rule.",
+          "Asking only that a cell carries some style other than the default is excel_cell_styled.",
+          "A built-in style (cellStyle@builtinId) answers to its English, openpyxl and zh-CN names: Title/标题, Heading 1/Headline 1/标题 1, 20% - Accent1/20% - 强调文字颜色 1/20% - 着色 1. builtinId 0 is the default Normal style.", "LibreOffice saves an Excel built-in style it has no counterpart for under the name \"Excel Built-in <name>\" and without builtinId, such as \"Excel Built-in Title\"; the prefix is dropped and the rest read as that built-in style. A style recorded without builtinId whose name is one of a built-in style's names, such as LibreOffice's own Heading 1, Accent 1 or Good, answers to all of that style's names."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_styled",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          }
+        },
+        "required": ["addresses"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the cell style each cell addresses names points at, on each worksheet sheet names.",
+        "assertion": "Every listed cell has to name a cell style, and none of them may name the default one.",
+        "edge_cases": [
+          "The default style is the Normal style every cell starts with, spelled either way the workbook records it.",
+          "Formatting applied to a cell directly is not a cell style and does not satisfy this rule.",
+          "A built-in style (cellStyle@builtinId) answers to its English, openpyxl and zh-CN names: Title/标题, Heading 1/Headline 1/标题 1, 20% - Accent1/20% - 强调文字颜色 1/20% - 着色 1. builtinId 0 is the default Normal style.", "LibreOffice saves an Excel built-in style it has no counterpart for under the name \"Excel Built-in <name>\" and without builtinId, such as \"Excel Built-in Title\"; the prefix is dropped and the rest read as that built-in style. A style recorded without builtinId whose name is one of a built-in style's names, such as LibreOffice's own Heading 1, Accent 1 or Good, answers to all of that style's names."
+        ]
+      }
+    },
+    {
+      "name": "excel_sheet_tab_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "expected_colors": {
+            "type": "string",
+            "description": "The colours asked for, as six or eight hexadecimal digits, offering alternatives separated by \"|\"."
+          },
+          "color_comparison": {
+            "type": "string",
+            "description": "Whether the colour found has to be one of the colours asked for or none of them.",
+            "enum": ["equals", "not_equals"],
+            "default": "equals"
+          }
+        },
+        "required": ["sheet", "expected_colors"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the tab colour each worksheet sheet names states in its sheet properties.",
+        "assertion": "One selected worksheet's tab colour has to relate to the expected colours as color_comparison says.",
+        "edge_cases": [
+          "A worksheet whose tab keeps its default colour states none and fails equals.",
+          "A tab colour recorded as a theme index is resolved through the workbook theme with its tint applied.",
+          "Theme indexes 0-3 are lt1, dk1, lt2 and dk2, @indexed resolves through the workbook's palette or the legacy one, and a resolved colour matches within 2 units per channel.",
+          "not_equals is a negation and has to hold on every selected worksheet; a tab painted no colour is painted none of the colours named."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_border_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "border_side": {"type": "string", "enum": ["left", "right", "top", "bottom", "diagonal", "all"], "description": "Which side of the cell is asked about. \"all\" reads every one of the four edges."},
+          "expected_colors": {"type": "string", "description": "The colour the border is drawn in, offering alternatives separated by \"|\", as a hex value or a named colour."},
+          "color_comparison": {"type": "string", "enum": ["equals", "not_equals"], "description": "Whether the border is drawn in one of the stated colours or in none of them.", "default": "equals"}
+        },
+        "required": ["addresses", "border_side", "expected_colors"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names, follows its cell format to the border it uses, and reads the colour of the line drawn along each named side, by the cell or by the neighbour sharing that edge.",
+        "assertion": "Every cell has to draw every named side in one of the stated colours, or, negated, in none of those colours.",
+        "edge_cases": [
+          "A rule naming no cell fails, because it then asserts nothing.",
+          "A drawn side recording no colour child, or one stating auto, is drawn in the automatic colour, black, and is compared as 000000: it answers 000000 and not_equals for every other colour.",
+          "A colour recorded as a theme index is resolved through the workbook theme with its tint applied, so the comparison is between the colours a reader sees. A theme colour stated by name (accent1, Text 1, tx1) is the hex the workbook theme gives it, tx1, bg1, tx2 and bg2 painting as dk1, lt1, dk2 and lt2; a name the theme does not define names no colour and fails equals and not_equals alike.",
+          "\"all\" requires each of the four edges to be drawn in a stated colour, so a cell with one red edge and three black ones is not a red box: it fails equals FF0000 and fails not_equals FF0000; stating FF0000|000000 accepts it.",
+          "An edge is the line either cell sharing it draws: a bottom border on B2 is the top edge of B3, in B2's colour. Where both cells draw a line, the wider one is drawn in its colour (hair, then thin, dotted and dashed, then the medium styles, then double, then thick), and of two lines of one width the line of the cell to the right or below, in its colour: a thin grey right border of B2 meeting a thin blue left border of C2 makes that edge blue for both cells. That is how LibreOffice draws it; Excel's own choice between two lines of one width is not what is read.",
+          "The diagonal is the cell's own and is drawn only when diagonalUp or diagonalDown is set; a diagonal line with neither flag has no colour.",
+          "Theme indexes 0-3 are lt1, dk1, lt2 and dk2, @indexed resolves through the workbook's palette or the legacy one, and a resolved colour matches within 2 units per channel.",
+          "A side without a line style draws nothing, whatever colour it records, and a named side drawing no line answers neither equals nor not_equals.",
+          "not_equals is a negation: with sheet omitted or naming several worksheets it has to hold on every selected worksheet holding one of the listed cells, and one such worksheet has to exist, so a second worksheet left as it was does not answer for the one the task changed. The listed cells also have to hold what they held in the seed: a cell cleared, or a row deleted so that the row below moves up into its place, takes the border with it rather than changing it, and answers no negation.",
+          "A cell a merge covers is read as the merged cell, whose edges run along the merge's outside, as excel_cell_border reads them: every piece of the edge has to be drawn both as Excel draws it, with the side of the cell the merge covers there, and as LibreOffice draws it, with the merge's top-left cell's side for the left and top edges, its top-right cell's right side for the right edge and its bottom-left cell's bottom side for the bottom edge, and every piece drawn in a stated colour (or, for not_equals, in none of them), whatever its style; an edge drawn along part of its length or by one application only answers neither equals nor not_equals, so a border given to the merge's top-left cell alone, as openpyxl's ws[\"B9\"].border writes it over an existing merge, colours no right or bottom edge."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_rich_text_format",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "property": {"type": "string", "enum": ["bold", "italic", "underline", "strikethrough", "color", "font", "size"], "description": "Which run property part of the cell's text carries."},
+          "expected_value": {"type": "string", "description": "The value that property has to state. For bold, italic and strikethrough: 1, true, 0 or false; for underline also a kind such as single or double; for color a hex colour; for size a number of points; for font a typeface. Omit to ask only that the property is set at all."}
+        },
+        "required": ["addresses", "property"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the runs of the string each cell in addresses holds, a shared string or an inline string; a plain string is read off the cell's own font.",
+        "assertion": "Every cell has to have at least one run stating the requested property, or, for a plain string, a cell font stating it.",
+        "edge_cases": [
+          "A cell whose text is formatted in one piece stores a plain string; only when part of it is formatted differently does the workbook split it into runs.",
+          "A plain string is read off the cell's font, the form LibreOffice saves a single whole-text run as. A colour, font or size asked for without a value then has to differ from the default font.",
+          "Runs: a colour, font or size asked for without a value has to set part of the text apart, since LibreOffice writes size and font on every run: some run has to state a value another run, or the cell's own font, does not have, a run leaving it unstated drawing it in the cell's font.",
+          "A toggle is on unless its val is 0 or false, so a bare <b/> is bold; an underline with val none is off.",
+          "A run colour is resolved through the theme, the indexed palette and its tint; size is compared as a number, and font goes through the font aliases.",
+          "A cell holding no string, or not in the worksheet, has no runs and matches nothing."
+        ]
+      }
+    }
+  ]
+}

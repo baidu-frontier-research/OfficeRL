@@ -1,0 +1,112 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_data_validation_kind",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet holding the validation, offering alternative spellings separated by \"|\"."},
+          "address": {"type": "string", "description": "Optional. A cell, which may lie inside a larger validated range, or a range the validations must cover exactly, cell for cell; its areas may be listed in any order and split across several validations."},
+          "expected_type": {"type": "string", "enum": ["whole", "decimal", "list", "date", "time", "textLength", "custom"], "description": "Expected OOXML validation type."},
+          "expected_operator": {"type": "string", "enum": ["between", "notBetween", "equal", "notEqual", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual"], "description": "Optional exact OOXML comparison operator."}
+        },
+        "required": ["sheet"],
+        "anyOf": [
+          {"required": ["expected_type"]},
+          {"required": ["expected_operator"]}
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads validations on the selected sheet; with address, the validations for which the assertion holds have to cover address between them (exactly, for a range) and none for which it does not hold may reach it; without address, one cell that only validations for which it holds cover is enough. A cell keeps one validation, LibreOffice the last one listed and Excel one that is not known, so a cell covered by validations disagreeing on the assertion is validated neither way and answers neither the assertion nor its negation.",
+        "assertion": "One selected validation that takes effect -- a list whose drop-down is not hidden, or another type with showErrorMessage on -- must satisfy every supplied type or operator assertion.",
+        "edge_cases": ["A range selector is compared as an exact sqref; a cell selector may be covered by a larger sqref.", "An omitted operator is \"between\", the schema default.", "With showErrorMessage off (or absent) neither Excel nor LibreOffice stops a rejected entry, so a whole, decimal, date, time, textLength or custom validation restricts nothing and does not answer; both dialogs switch the alert on by default.", "A list validation offers its drop-down whether or not the alert is on, as openpyxl leaves it off, so it answers with showErrorMessage off; with showDropDown on (LibreOffice's \"Show selection list\" unticked) it hides its in-cell arrow and does not answer."]
+      }
+    },
+    {
+      "name": "excel_data_validation_formula",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet holding the validation, offering alternative spellings separated by \"|\"."},
+          "address": {"type": "string", "description": "Optional. A cell, which may lie inside a larger validated range, or a range the validations must cover exactly, cell for cell; its areas may be listed in any order and split across several validations."},
+          "formula_index": {"type": "integer", "enum": [1, 2], "description": "Whether formula1 or formula2 is checked.", "default": 1},
+          "expected_formula": {"type": "string", "description": "The whole formula as the workbook stores it in formula1 or formula2: no leading \"=\", with a list of choices written as one quoted, comma-separated string (\"\\\"Yes,No\\\"\"), and a source written as its whole reference or defined name (\"Lists!$A$2:$A$6\"), or a single unquoted choice that the drop-down must offer (\"Offer\"). A bound of a whole, decimal, date, time or text-length validation is a number or a date or time written as DATE(2024,1,1) or TIME(9,0,0). A relative reference is written for the top-left cell of address, or of the validated range without one. Not a fragment of a longer formula."}
+        },
+        "required": ["sheet", "expected_formula"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads formula1 or formula2 on validations of the selected sheet, including x14 extension validations whose list comes from another sheet; with address, the validations for which the assertion holds have to cover address between them (exactly, for a range) and none for which it does not hold may reach it; without address, one cell that only validations for which it holds cover is enough. A cell keeps one validation, LibreOffice the last one listed and Excel one that is not known, so a cell covered by validations disagreeing on the assertion is validated neither way and answers neither the assertion nor its negation.",
+        "assertion": "Only a validation that takes effect -- a list whose drop-down is not hidden, or another type with showErrorMessage on -- answers. One selected formula must be the stated one: compared whole as a reference key at each validated cell, or, for a stated list of choices, item by item in order. A source range whose cells hold exactly the stated choices, in order, also matches. A single unquoted choice, with no leading \"=\" and not a cell address or a defined name, is met by a list validation that offers it as one whole item, whether from its literal list or from its source range. For a whole, decimal, date, time or textLength validation, a stored and a stated bound that are both constants -- a number, DATE(y,m,d), TIME(h,m,s), DATEVALUE or TIMEVALUE of a text, or a sum of these -- also match when they come to the same number.",
+        "edge_cases": ["Text in validation attributes or the other formula child does not count.", "A single unquoted choice matches a list offering it whole: \"Offer\" matches \"Offer,Accept,Decline\" but not \"Offer pending,Accept\"; a quoted list or several choices are compared whole and in order, and A2:A6 does not match A2:A60.", "A leading \"=\" or quotes around a sheet name, as the formula bar shows them, are ignored, but generation should state the stored form without them.", "A reference naming no sheet is a reference to the validation's own sheet, as Excel stores a same-sheet source: on Sheet1, $A$2:$A$4 and Sheet1!$A$2:$A$4 are one source, and neither is Lists!$A$2:$A$4.", "A source range offers its non-blank cells in order; a whole column or row (Lists!$A:$A) offers the non-blank cells the sheet stores in it, down the column or along the row.", "Each validated cell reads the formula moved to it, as a filled formula moves, so a reference is compared as the cells it reads there: over A1:A10, COUNTIF(A1:A10,A1)=1 is not COUNTIF($A$1:$A$10,A1)=1 and a list source Lists!A1:A3 is not Lists!$A$1:$A$3, while an anchor the range never moves -- the column anchor down one column, any anchor on a single cell address -- does not matter.", "A date typed into the dialog is stored as its serial, so 45292 and DATE(2024,1,1) are one bound, and 0.375 and TIME(9,0,0) another; a workbook whose workbookPr sets date1904 counts serials from 1904, so there DATE(2024,1,1) is 43830; a bare 2024-01-01 is a subtraction, not a date, and a bound reading cells is compared as text.", "A defined name may be spelled in any script (部门列表) and is resolved to the region it stands for.", "With showErrorMessage off (or absent) neither Excel nor LibreOffice stops a rejected entry, so a validation of a type other than list restricts nothing and does not answer; both dialogs switch the alert on by default. A list validation offers its drop-down, and so its source, whether or not the alert is on; with showDropDown on (LibreOffice's \"Show selection list\" unticked) it hides the list it would offer and does not answer."]
+      }
+    },
+    {
+      "name": "excel_data_validation_error",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet holding the validation, offering alternative spellings separated by \"|\"."},
+          "address": {"type": "string", "description": "Optional. A cell, which may lie inside a larger validated range, or a range the validations must cover exactly, cell for cell; its areas may be listed in any order and split across several validations."},
+          "expected_message": {"type": "string", "description": "Expected error-message text."},
+          "expected_style": {"type": "string", "enum": ["stop", "warning", "information"], "description": "Optional exact error style."}
+        },
+        "required": ["sheet", "expected_message"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads validations on the selected sheet; with address, the validations for which the assertion holds have to cover address between them (exactly, for a range) and none for which it does not hold may reach it; without address, one cell that only validations for which it holds cover is enough. A cell keeps one validation, LibreOffice the last one listed and Excel one that is not known, so a cell covered by validations disagreeing on the assertion is validated neither way and answers neither the assertion nor its negation.",
+        "assertion": "One validation must have showErrorMessage on, contain expected_message and, when supplied, have expected_style.",
+        "edge_cases": ["OOXML's omitted errorStyle value means stop.", "A message on a different range does not satisfy an address selector.", "With showErrorMessage off Excel shows no alert and accepts any entry, so a stored message under a switched-off alert fails.", "A \"contains\" expectation matches a whole-token fragment: it may cross whitespace but may not end inside a longer ASCII word, number or cell address, so \"A1\" is not in \"A10\" and \"80\" is not in \"800\". A generated fragment should be a whole word, number or reference."]
+      }
+    },
+    {
+      "name": "excel_data_validation_prompt",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet holding the validation, offering alternative spellings separated by \"|\"."},
+          "address": {"type": "string", "description": "A cell, which may lie inside a larger validated range, or a range the validations must cover exactly, cell for cell; its areas may be listed in any order and split across several validations. Omit to ask about any validation on the worksheet."},
+          "expected_message": {"type": "string", "description": "The input message the validation shows."},
+          "expected_title": {"type": "string", "description": "The title above that message."}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the dataValidation elements of the selected sheet; with address, the validations for which the assertion holds have to cover address between them (exactly, for a range) and none for which it does not hold may reach it; without address, one cell that only validations for which it holds cover is enough. A cell keeps one validation, LibreOffice the last one listed and Excel one that is not known, so a cell covered by validations disagreeing on the assertion is validated neither way and answers neither the assertion nor its negation.",
+        "assertion": "One matching validation has to switch its input message on and to state the requested message and title.",
+        "edge_cases": [
+          "A rule stating neither a message nor a title fails, because it then asserts nothing.",
+          "The message and the title are stored whether or not the box is switched on, so showInputMessage is asserted as well.",
+          "Text is compared with whitespace removed and case ignored.",
+          "The message shown after a wrong entry is a different pair of attributes, asked with excel_data_validation_error.",
+          "A \"contains\" expectation matches a whole-token fragment: it may cross whitespace but may not end inside a longer ASCII word, number or cell address, so \"A1\" is not in \"A10\" and \"80\" is not in \"800\". A generated fragment should be a whole word, number or reference."
+        ]
+      }
+    },
+    {
+      "name": "excel_data_validation_allow_blank",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet holding the validation, offering alternative spellings separated by \"|\"."},
+          "address": {"type": "string", "description": "A cell, which may lie inside a larger validated range, or a range the validations must cover exactly, cell for cell; its areas may be listed in any order and split across several validations. Omit to ask about the worksheet's validations: one ignoring blanks, or every one not ignoring them."},
+          "expected_allow_blank": {"type": "boolean", "description": "Whether the cell may be left empty."}
+        },
+        "required": ["expected_allow_blank"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the dataValidation elements of the selected sheet; with address, the validations for which the assertion holds have to cover address between them (exactly, for a range) and none for which it does not hold may reach it; without address, one cell that only validations for which it holds cover is enough. A cell keeps one validation, LibreOffice the last one listed and Excel one that is not known, so a cell covered by validations disagreeing on the assertion is validated neither way and answers neither the assertion nor its negation.",
+        "assertion": "With address, the validations stating that setting have to cover it and no validation stating the other may reach it. Without address, expected_allow_blank true asks one validated cell on the selected sheets to ignore blanks, and false asks every validation there not to, so a second validation still ignoring blanks does not answer.",
+        "edge_cases": [
+          "Excel ticks \"ignore blank\" by default and writes the attribute out, so a validation stating nothing was written by something else and reads as not ignoring blanks.",
+          "A worksheet with no validation at the address matches nothing, either way, and one with no validation at all fails an expectation without address, either way."
+        ]
+      }
+    }
+  ]
+}

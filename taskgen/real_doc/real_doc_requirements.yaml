@@ -1,0 +1,69 @@
+# What a real document must already hold for a goal of a contract group to be asked of it, read by
+# taskgen/real_doc/pool_generate.py.
+#
+# On a real document the Generator asks edits of the document as its author saved it. A rule that sets a
+# property of an object -- a table's cell fill, a chart's legend, a picture's crop -- is verified false
+# on the initial document only with that object in it (checks.py checks the rule's target), so on a document
+# without one the Generator would have to build the object into a real document first, through a
+# library, which is the synthetic file all over again. A group is therefore asked of a document only
+# when the document holds what the group's rules read; ``otherwise`` is the factor its weight in
+# rule_weights.yaml is multiplied by when it does not -- 0 never asks it, and a factor above 0 keeps
+# the group's creating rules ("insert a table", "add a chart") in reach at a lower rate.
+#
+# ``needs`` names counts of a document's profile.json ``objects``, plus ``cells`` and ``formula_cells``
+# (a workbook's non-empty and formula cells), ``records`` (the most rows one of its sheets holds with
+# at least two values), ``pages``, and for Word ``drawings`` (pictures and shapes, inline or
+# floating). Every count named must be reached. A group not listed has no needs.
+#
+# Excel's factors stay at 0 where Python could only add the object through openpyxl, which rewrites
+# a real workbook whole and fails the initial document's preservation check (original_preservation.py).
+
+word:
+  chart_data:              {needs: {charts: 1}, otherwise: 0}
+  chart_format:            {needs: {charts: 1}, otherwise: 0}
+  chart_furniture:         {needs: {charts: 1}, otherwise: 0}
+  drawing_picture_content: {needs: {drawings: 1}, otherwise: 0.2}
+  drawing_picture_format:  {needs: {drawings: 1}, otherwise: 0}
+  drawing_picture_layout:  {needs: {drawings: 1}, otherwise: 0}
+  text_style_drawings:     {needs: {drawings: 1}, otherwise: 0}
+  table_cell_format:       {needs: {tables: 1}, otherwise: 0}
+  table_format:            {needs: {tables: 1}, otherwise: 0}
+  table_cells:             {needs: {tables: 1}, otherwise: 0.3}
+  table_structure:         {needs: {tables: 1}, otherwise: 0.3}
+
+excel:
+  # A computed answer is asked of records the workbook holds, and every answer_* contract asks at
+  # least 50 of them, so that the answer can be neither read off at a glance nor worked out by hand.
+  answer_aggregate:   {needs: {records: 50}, otherwise: 0}
+  answer_date:        {needs: {records: 50}, otherwise: 0}
+  answer_in_place:    {needs: {records: 50}, otherwise: 0}
+  answer_lookup:      {needs: {records: 50}, otherwise: 0}
+  answer_reconcile:   {needs: {records: 50}, otherwise: 0}
+  answer_row:         {needs: {records: 50}, otherwise: 0}
+  answer_structure:   {needs: {records: 50}, otherwise: 0}
+  answer_summary:     {needs: {records: 50}, otherwise: 0}
+  answer_text:        {needs: {records: 50}, otherwise: 0}
+  chart_axes:         {needs: {charts: 1}, otherwise: 0}
+  chart_data_labels:  {needs: {charts: 1}, otherwise: 0}
+  chart_formatting:   {needs: {charts: 1}, otherwise: 0}
+  chart_series_format: {needs: {charts: 1}, otherwise: 0}
+  chart_series:       {needs: {charts: 1}, otherwise: 0}
+  chart_text:         {needs: {charts: 1}, otherwise: 0}
+  chart_trendline:    {needs: {charts: 1}, otherwise: 0}
+  pivot_data:         {needs: {pivot_tables: 1}, otherwise: 0}
+  pivot_identity:     {needs: {pivot_tables: 1}, otherwise: 0}
+  pivot_options:      {needs: {pivot_tables: 1}, otherwise: 0}
+  drawing_content:    {needs: {drawings: 1}, otherwise: 0}
+  drawing_position:   {needs: {drawings: 1}, otherwise: 0}
+  table:              {needs: {tables: 1}, otherwise: 0.5}
+
+ppt:
+  chart_data:           {needs: {charts: 1}, otherwise: 0.2}
+  chart_drawing:        {needs: {charts: 1}, otherwise: 0}
+  chart_furniture:      {needs: {charts: 1}, otherwise: 0}
+  media_picture_format: {needs: {pictures: 1}, otherwise: 0}
+  media_pictures:       {needs: {pictures: 1}, otherwise: 0.3}
+  smartart_structure:   {needs: {smartart: 1}, otherwise: 0}
+  table_content:        {needs: {tables: 1}, otherwise: 0.3}
+  table_format:         {needs: {tables: 1}, otherwise: 0}
+  table_layout:         {needs: {tables: 1}, otherwise: 0}

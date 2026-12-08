@@ -1,0 +1,91 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_header_footer_part",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "part_kind": {"type": "string", "description": "Kind of package part to inspect.", "enum": ["header", "footer"]},
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "section_indexes": {"type": "array", "description": "One-based section indexes.", "items": {"type": "integer"}},
+          "text": {"type": "string", "description": "Body text selecting the section that contains a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "reference_types": {"type": "array", "description": "Effective part types to inspect.", "items": {"type": "string", "enum": ["first", "even", "default"]}},
+          "expected_present": {"type": "boolean", "description": "Whether at least one selected effective part shows something on the page: visible text, a field printing a result, or a picture, shape or embedded object."},
+          "expected_empty": {"type": "boolean", "description": "Whether a selected part must show no text: no visible text and no field printing a result, such as PAGE."},
+          "contains_picture": {"type": "boolean", "description": "Whether a selected part must show a picture: an a:blip or v:imagedata in the part referring to an image relationship, drawn on the page and not wholly transparent."}
+        },
+        "required": ["part_kind"],
+        "additionalProperties": false,
+        "anyOf": [
+          {"required": ["expected_present"]},
+          {"required": ["expected_empty"]},
+          {"required": ["contains_picture"]}
+        ]
+      },
+      "semantics": {
+        "selector": "A section selector and reference_types resolve effective parts; with neither, all effective first, even, and default parts are inspected.",
+        "assertion": "Every stated presence, emptiness, and picture condition holds for the selected part set. A positive expectation (expected_present true, expected_empty false, contains_picture true) holds when some selected part meets it; a must-not expectation (expected_empty true, contains_picture false) holds only when every selected part meets it, so one empty or picture-free part cannot pass while another part still carries text or a picture.",
+        "edge_cases": ["An invalid explicit section selector fails.", "A valid effective reference without a stored part is absent and empty.", "Selected sections that show no such part at all show no text or picture there: expected_empty true and contains_picture false hold, expected_empty false and contains_picture true fail. A selector that resolves to no section fails both directions.", "A stored part holding only empty or whitespace paragraphs, what clearing the header or Word's Remove Header leaves, is absent.", "A field prints its result whether or not one is stored: a footer holding only a PAGE field (fldChar begin/instrText/end, or an empty fldSimple, as python-docx code writes it) shows the page number, so it is present and not empty. XE, TC, TA, RD, SET, ASK, ADVANCE, NEXT, NEXTIF, SKIPIF, PRIVATE and ADDIN fields print nothing. A field is read by its instruction, not by the text it caches. LibreOffice prints a field in the formatting of the run its instruction starts in, whatever its cached result says; Word prints the cached result in the result's own formatting, except a field it computes as it lays the pages out (PAGE, NUMPAGES, SECTIONPAGES) or one caching no result, which takes the formatting of the field code unless \\* MERGEFORMAT keeps the result's. A w:fldSimple is printed whatever the runs it wraps say. A field hidden with w:vanish, directly or through a style, so that neither prints it shows nothing, its cached result included; one only one of them prints (a PAGE field hidden under \\* MERGEFORMAT, instruction or result) shows nothing to expected_present true or expected_empty false and something to expected_present false or expected_empty true, so it fails both.", "Shapes, text boxes, text watermarks and image relationships nothing in the part refers to are not pictures.", "Only what is drawn on the page counts: a picture whose image is wholly transparent (or made so with a:alphaModFix 0), or one hidden (wp:docPr/@hidden, VML visibility:hidden or display:none), too small to see (under 1 mm both ways, or thinner than 0.25 pt) or placed wholly off the page, is no picture, so it answers contains_picture true for nothing and leaves contains_picture false holding; and a part holding nothing but such objects, or a shape painting no fill, outline or text, shows nothing, so it is not present.", "expected_empty true or contains_picture false fails if any one selected part breaks it."]
+      }
+    },
+    {
+      "name": "word_header_footer_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "part_kind": {"type": "string", "description": "Kind of package part to inspect.", "enum": ["header", "footer"]},
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "section_indexes": {"type": "array", "description": "One-based section indexes.", "items": {"type": "integer"}},
+          "text": {"type": "string", "description": "Body text selecting the section that contains a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "reference_types": {"type": "array", "description": "Effective part types to inspect.", "items": {"type": "string", "enum": ["first", "even", "default"]}},
+          "all_texts": {"type": "array", "description": "Visible-text values that must all match the same part.", "items": {"type": "string"}},
+          "any_texts": {"type": "array", "description": "Visible-text values of which at least one must match the same part.", "items": {"type": "string"}},
+          "comparison": {"type": "string", "description": "Visible-text comparison.", "enum": ["contains", "equals"], "default": "contains"},
+          "case_sensitive": {"type": "boolean", "description": "Whether visible-text matching preserves letter case.", "default": true},
+          "ignore_whitespace": {"type": "boolean", "description": "Whether whitespace is removed before comparison.", "default": false}
+        },
+        "required": ["part_kind"],
+        "additionalProperties": false,
+        "anyOf": [
+          {"required": ["all_texts"]},
+          {"required": ["any_texts"]}
+        ]
+      },
+      "semantics": {
+        "selector": "Uses the shared effective-part selector.",
+        "assertion": "Every all_texts value and at least one any_texts value match the same selected part.",
+        "edge_cases": ["Field instructions and deleted text are excluded; cached field results remain visible.", "Empty search values never match.", "The part's text is a line per paragraph showing text, each stripped of the spaces and tabs around it and joined by a newline: equals asks for that whole text, so a tab or spaces placing a line do not count, and a value matches across two paragraphs only with ignore_whitespace.", "A run in All Caps (w:caps, what LibreOffice's Case UPPERCASE writes), directly or through its styles, is read upper-cased, the case the page shows, so case_sensitive compares that case. Small capitals (w:smallCaps) keep the stored case.", "Characters that draw nothing are dropped from both sides, as everywhere text is compared: format characters (zero-width space, soft hyphen) and the other default-ignorable marks, such as the emoji presentation selector U+FE0F an emoji panel types after a symbol and the combining grapheme joiner U+034F."]
+      }
+    },
+    {
+      "name": "word_header_footer_field",
+      "libreoffice_unstorable_values": {"field_switch": ["\\* MERGEFORMAT", "\\*MERGEFORMAT", "\\* mergeformat", "MERGEFORMAT", "mergeformat"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "part_kind": {"type": "string", "description": "Kind of package part to inspect.", "enum": ["header", "footer"]},
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "section_indexes": {"type": "array", "description": "One-based section indexes.", "items": {"type": "integer"}},
+          "text": {"type": "string", "description": "Body text selecting the section that contains a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "reference_types": {"type": "array", "description": "Effective part types to inspect.", "items": {"type": "string", "enum": ["first", "even", "default"]}},
+          "field_name": {"type": "string", "description": "Case-insensitive field instruction name."},
+          "expected_present": {"type": "boolean", "description": "Whether the named field must be present.", "default": true},
+          "field_switch": {"type": "string", "description": "One or more switches, each with its argument, that the same instruction as field_name must carry, written as in a field code: \\* ROMAN, \\@ \"yyyy-MM-dd\", \\p. A switch argument written alone, such as ROMAN, is carried when any switch of the instruction is given it. LibreOffice drops \\* MERGEFORMAT when it saves a field, so it is not a switch to ask for."},
+          "property_name": {"type": "string", "description": "Document property name that must be the first argument of the same DOCPROPERTY instruction; a TITLE, SUBJECT, KEYWORDS, COMMENTS or LASTSAVEDBY field names the property Title, Subject, Keywords, Comments or LastSavedBy."},
+          "required_text": {"type": "string", "description": "Visible text required in the same part."}
+        },
+        "required": ["part_kind", "field_name"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the shared effective-part selector.",
+        "assertion": "With expected_present true, one selected part holds the field, field_switch and property_name match that same field instruction, and required_text is visible in that part. With expected_present false, none of the selected parts holds such a field: a field_name instruction carrying field_switch and property_name, in a part showing required_text. A field of that name with other switches or another property is not the one forbidden. field_switch and the instruction are parsed into switches and arguments: every stated switch has to be among the instruction's with its argument; a switch stated without an argument only has to be there. property_name has to be the instruction's first argument, whole, compared with case and whitespace ignored.",
+        "edge_cases": ["Field names are matched as instruction words, so PAGE does not match NUMPAGES.", "TITLE, SUBJECT, KEYWORDS, COMMENTS and LASTSAVEDBY print what DOCPROPERTY Title, Subject, Keywords, Comments and LastSavedBy print, and LibreOffice saves each such DOCPROPERTY as that field, so the two spellings are one field: field_name DOCPROPERTY with property_name Title matches a TITLE field, and field_name TITLE matches DOCPROPERTY Title.", "A valid missing effective part can satisfy expected_present=false; a section selector that resolves to no section, or a reference_types listing no type, fails both directions.", "\\* arguments are keywords compared without case, except ROMAN/roman and ALPHABETIC/alphabetic, which set the case of the output and are compared as written; \\@ date pictures and \\# number pictures are compared as written (M is the month, m the minute).", "A field hidden with w:vanish, directly or through a style, so that neither Word nor LibreOffice prints it is no field. LibreOffice prints a field in the formatting of the run its instruction starts in, whatever its cached result says; Word prints the cached result in the result's own formatting, except a field it computes as it lays the pages out (PAGE, NUMPAGES, SECTIONPAGES) or one caching no result, which takes the formatting of the field code unless \\* MERGEFORMAT keeps the result's. A w:fldSimple is printed whatever the runs it wraps say. A field only one of them prints (a PAGE field hidden under \\* MERGEFORMAT, instruction or result) is no field to expected_present true and one to expected_present false, so it fails both."]
+      }
+    }
+  ]
+}

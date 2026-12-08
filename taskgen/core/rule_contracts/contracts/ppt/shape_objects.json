@@ -1,0 +1,240 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_shape_presence",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "shape_type": {"type": "string", "description": "One of: an object kind (shape, picture, graphic_frame, connector, group, text, text_box, table, chart, smartart); a placeholder kind (title, subtitle, body or content, slide_number, footer, date_time, picture_placeholder, or its ST_PlaceholderType token ctrTitle, subTitle, obj, sldNum, ftr, dt, pic); or an a:prstGeom preset name such as roundRect or chevron. A straight line matches either of its preset names, line and straightConnector1, since LibreOffice saves PowerPoint's line as straightConnector1."},
+          "text": {"type": "string", "description": "Optional visible text the same object must contain."},
+          "expected_present": {"type": "boolean", "description": "Whether a matching object must be present."}
+        },
+        "required": ["slide", "shape_type", "expected_present"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Checks each shown object's own PresentationML element, its own p:nvPr/p:ph type (a p:ph with no type is obj, the content placeholder), or its own p:spPr/a:prstGeom value, and optionally its visible text.",
+        "assertion": "Existence of a matching object equals expected_present.",
+        "edge_cases": ["An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it. Hiding an object takes it off the slide as deleting it does.", "XML text containing the requested token does not prove that the object has that type.", "A group answers only to group, never to the type of a shape inside it.", "The plain rect frame of a text box or a picture is not a rectangle; they answer to a preset only when given another geometry.", "A bare rect p:sp that carries text and paints nothing (no fill, outline or p:style reference) is read as a text box even with no p:cNvSpPr@txBox, which LibreOffice drops on resave, so it answers to text_box and not to rect; an empty rect stays ambiguous and is not inferred.", "With expected_present false and the seed the task started from given, deleting the whole slide - which moves another into its position - must not read as the object being absent. It reads the submission's slide at position slide, as the assertion does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is. A slide in the place of the seed's is that slide edited only when it keeps a text frame saying what the seed's said or an object drawn where the seed's drew one, other than an object of a kind another slide of the seed draws in the same place (the title box or background every slide repeats); a seed slide drawing at most one object is taken as edited by any slide in its place but a copy of another of the seed's slides. So a slide whose text frames the task all rewrites, every object left where its layout puts it, fails as a slide put in its place would. Without the seed the submission's slide at that position answers."]
+      }
+    },
+    {
+      "name": "ppt_external_uri",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "expected_uri": {"type": "string", "description": "An address compared whole, or a site written without a scheme and without a path (e.g. who.int)."}
+        },
+        "required": ["slide", "expected_uri"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the relationships whose TargetMode is External that the selected slide's audience reaches: those its clickable links point through (an a:hlinkClick or a:hlinkHover on an object the slide draws, or on a run or field drawing text, the layout's and master's background graphics included), and those a picture, video or sound the slide draws links to.",
+        "assertion": "A relationship target is the address expected_uri names, or a page on the site it names.",
+        "edge_cases": ["A matching token in slide text or in another part does not satisfy the rule.", "An orphan hyperlink relationship nothing on the slide names does not count.", "A value with no scheme and no path, query or fragment names a site: any http(s) page on that host or its subdomains matches, ignoring a leading www.; a mail or file link does not. Any other value, including https://host/, is compared whole after scheme, host-case and trailing-slash folding.", "A web address written without a scheme but with a path (who.int/news) is answered only by a target stating http or https: a stored target with no scheme is a file relative to the deck.", "A link nobody can click reaches nothing: one on a paragraph's end mark (a:endParaRPr), a style's defaults, or a run drawing no text, which LibreOffice drops when it saves.", "A link a placeholder carries as an object, in its own p:cNvPr, is not read: LibreOffice neither opens nor saves one. A link on the text inside a placeholder is read."]
+      }
+    },
+    {
+      "name": "ppt_shape_removed",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the object that must be gone by the text it shows, by the name the file records for it, or by its alternative text, compared with whitespace removed and letter case folded."
+          }
+        },
+        "required": [
+          "slide",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every shape, picture, graphic frame, connector and group, groups included, on the submission's slide at slide and on the seed's slide now at that position (followed by what the slides say, the id only breaking ties, since a LibreOffice save renumbers the ids), and selects those answering to text.",
+        "assertion": "The seed's slide now at slide has at least one object answering to text, and the submission's slide there has none.",
+        "edge_cases": ["An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide and no label selects it. Hiding an object takes it off the slide as deleting it does.",
+          "The seed is the file the task started from, which the scorer is given with the submission; without it the rule fails, since what changed cannot be read from the result alone.",
+          "Emptying a text box of the text is enough when the text is how the object was named; deleting the box is not required.",
+          "slide is the submission's position, as every other rule reads it, and the seed's slide at that position has to have shown the object. The object has to be gone from the submission's slide at slide and from the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still shows the object; a position past the seed's last slide held nothing to remove. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails: deleting the whole slide takes the object away with everything else, which is not removing it from a slide the deck still shows. A slide in the place of the seed's is that slide edited only when it keeps a text frame saying what the seed's said or an object drawn where the seed's drew one, other than an object of a kind another slide of the seed draws in the same place (the title box or background every slide repeats); a seed slide drawing at most one object is taken as edited by any slide in its place but a copy of another of the seed's slides. So a slide whose text frames the task all rewrites, every object left where its layout puts it, fails as a slide put in its place would.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "A \"|\" in the label is part of it, not a separator: \"Lumen/Sonic | Field Notes\" selects only an object showing, or named, that whole phrase, never one showing only \"Lumen/Sonic\"."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_shape_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "shape_kind": {
+            "type": "string",
+            "enum": [
+              "shape",
+              "picture",
+              "graphic_frame",
+              "connector",
+              "group"
+            ],
+            "description": "Count only the objects of this kind. Omit to count them all."
+          },
+          "expected_count": {
+            "type": "integer",
+            "description": "How many objects the slide must hold."
+          },
+          "count_comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "greater_than"
+            ],
+            "description": "How the counted number must relate to expected_count.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "expected_count"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Counts the objects the addressed slides place directly on their own shape trees.",
+        "assertion": "The counted number relates to expected_count as count_comparison states.",
+        "edge_cases": [
+          "A group counts as the one object the audience sees, not as the shapes inside it.",
+          "An object PowerPoint wraps in mc:AlternateContent, such as an equation box, ink or newer media, is counted once, from the branch PowerPoint takes; the branch it passes over counts nothing.",
+          "Without shape_kind, ink anchored by a p:contentPart counts as an object too.",
+          "The preview picture an embedded OLE object carries inside its graphic frame (p:oleObj/p:pic) is the frame's drawing, not an object of its own: it is neither counted nor asked for alternative text."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_objects_have_alt_text",
+      "libreoffice_unstorable_values": {"object_kind": ["shape", "graphic_frame"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "object_kind": {
+            "type": "string",
+            "enum": ["shape", "picture", "graphic_frame"],
+            "description": "Which kind of object must carry alternative text."
+          }
+        },
+        "required": [
+          "object_kind"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the objects of that kind the addressed slides place on their shape trees, those inside groups included.",
+        "assertion": "Each of them records a description or a title for a reader who cannot see it.",
+        "edge_cases": [
+          "Every object has to answer, because a task asking for the missing alternative text to be filled in is not satisfied by one object that already had it.",
+          "A slide holding no object of that kind fails rather than passing vacuously.",
+          "An object PowerPoint wraps in mc:AlternateContent is read from the branch PowerPoint takes.",
+          "LibreOffice saves no alternative text for a placeholder, a text box it draws itself or a group, so only pictures keep theirs.",
+          "The preview picture an embedded OLE object carries inside its graphic frame (p:oleObj/p:pic) is the frame's drawing, not an object of its own: it is neither counted nor asked for alternative text."
+        ]
+      }
+    },
+    {
+      "name": "ppt_connector_endpoints",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "start_shape": {
+            "type": "string",
+            "description": "The object one end of the connector joins, by the text it shows or its name, or the card a text box saying it is laid on."
+          },
+          "end_shape": {
+            "type": "string",
+            "description": "The object the connector's other end joins, by the text it shows or its name, or the card a text box saying it is laid on. Name both start_shape and end_shape whenever the task names the shapes the connector joins."
+          },
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "expected_start_attached": {"type": "boolean", "description": "Whether the connector's start is snapped to a shape.", "default": true},
+          "expected_end_attached": {"type": "boolean", "description": "Whether its end is.", "default": true}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every connector the slide draws, the ones inside groups included, and, with start_shape and end_shape, the objects answering them: a shape saying or named exactly the label (else one saying it among more), and the card such a text box is laid on -- the smallest object drawing no words of its own that holds the text box's centre, covering at most half the slide.",
+        "assertion": "One connector has to match both stated attachment states, its attached ends snapped to two different objects -- with start_shape and end_shape, an attached end to an object answering its label, either end to either label when both are attached.",
+        "edge_cases": [
+          "A connector merely drawn between two shapes stores only its own position; one snapped to them records the id of each, which is what keeps it attached when either is moved.",
+          "A slide with no connector at all matches nothing, either way.",
+          "How many connectors a slide holds is asked with ppt_slide_shape_count.",
+          "An end is attached only when its id names another object on the same slide; an id naming nothing is not attached.",
+          "a:stCxn/a:endCxn written anywhere else in the connector, such as in p:spPr, attach nothing.",
+          "An object in an mc:AlternateContent branch PowerPoint does not take is not on the slide.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Both ends snapped to one object join nothing, so a connector with both its ends on a background triangle is not attached for this rule.",
+          "Without start_shape and end_shape any connector on the slide answers, snapped to whatever it is; with them, ends snapped to other shapes -- a decorative shape, the full-slide background holding every card -- fail. A text box saying the label laid on a card answers for the card, and the card for it.",
+          "An end whose id names an object nobody sees -- hidden in the Selection Pane, or wholly off the slide -- is not attached.",
+          "Where the seed the task started from has an object answering start_shape or end_shape and more objects stand for it on the submission's slide than on the seed's slide now at that position -- a copy of the card's title wired to another copy behind the chart -- which object the task means cannot be told, so the rule fails."
+        ]
+      }
+    },
+    {
+      "name": "ppt_connected_sequence",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The shapes in the order the connectors lead through them, each named by the text it shows, its recorded name, or its alternative text."
+          },
+          "directed": {
+            "type": "boolean",
+            "description": "Whether each connector must start at the earlier shape and end at the later one.",
+            "default": true
+          }
+        },
+        "required": [
+          "slide",
+          "texts"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the shapes, pictures and graphic frames the slide draws answering to each entry of texts and reads their p:cNvPr@id, then reads the ids each p:cxnSp records at its ends in a:stCxn and a:endCxn and the arrowheads its line draws in a:headEnd and a:tailEnd.",
+        "assertion": "For every two consecutive entries some connector leads from a shape answering to the first to a shape answering to the second; with directed false either direction counts. A connector leads the way its arrow points: with an arrowhead on one end only, into that end, and otherwise from its a:stCxn end to its a:endCxn end.",
+        "edge_cases": [
+          "A connector only drawn between two shapes, not attached to them, records no ids and joins nothing.",
+          "A group is not an end of a connector; the shapes inside it are.",
+          "a:stCxn/a:endCxn written anywhere else in the connector, such as in p:spPr, attach nothing.",
+          "a:headEnd is drawn at the a:stCxn end and a:tailEnd at the a:endCxn end; an end the connector's own a:ln does not state is the theme line's its p:style/a:lnRef names.",
+          "Connectors and shapes inside groups count. An object in an mc:AlternateContent branch PowerPoint does not take is not on the slide.",
+          "An entry means the shapes whose text, name or alternative text is exactly it, when any is; otherwise every shape whose text, name or alternative text contains it, without cutting a number short (\"Step 1\" is not in \"Step 10\").",
+          "A \"|\" in the label is part of it, not a separator: \"Lumen/Sonic | Field Notes\" selects only an object showing, or named, that whole phrase, never one showing only \"Lumen/Sonic\".",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from has a shape answering to an entry on the slide, and more shapes stand for it on the submission's slide than on the seed's slide now at that position -- a copy saying it, wired to a copy of the next step behind the chart, or the original made to stop answering beside a copy -- which shape the entry means cannot be told, so the rule fails. An object stands for the seed's when it answers as closely, or when it can be the seed's object kept although it no longer answers: of its kind and drawing the same image, saying nearly what it said (renamed, which nobody sees, or a letter swapped for a look-alike), or, saying nothing or nearly the same, drawn where it was; an object counts for the seed object it resembles most, so another object of its kind that the task moved into the place one left is that object moved, not this one kept. Without the seed every shape answering answers.",
+          "A card laid out by hand -- a rounded rectangle with a text box saying its title on top -- answers for its title: a connector snapped to the rectangle joins the entry the text box says. The card is the smallest object drawing no words of its own that holds the text box's centre, covering at most half the slide, so a full-slide background holding every title carries none."
+        ]
+      }
+    }
+  ]
+}

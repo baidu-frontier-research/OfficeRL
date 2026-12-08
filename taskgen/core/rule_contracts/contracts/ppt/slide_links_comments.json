@@ -1,0 +1,339 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_slide_comment_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "expected_count": {
+            "type": "integer",
+            "description": "How many comments the slide must carry."
+          },
+          "count_comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "greater_than"
+            ],
+            "description": "How the counted number must relate to expected_count.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "expected_count"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Counts the comments in the comments part the addressed slides relate to.",
+        "assertion": "The counted number relates to expected_count as count_comparison states.",
+        "edge_cases": [
+          "A reviewer's comment is not a speaker note: it lives in its own part, so a task asking for the comments to be cleared asks for a count of none.",
+          "A slide that does not exist fails rather than counting as no comments.",
+          "Both legacy comments and PowerPoint 365 threaded comments (the 2018/10 relationships) are read; a thread counts as one comment, so a legacy reply (a p:cm naming its parent in p15:threadingInfo/p15:parentCm) is not counted.",
+          "A count a slide without comments meets (equals 0, or greater_or_equal 0) also needs the seed the task started from, since deleting the slide moves another into its place: it reads the submission's slide at position slide, as any other count does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is; without the seed it fails. Without slide every seed slide the rule addresses is followed to wherever the submission now has it and read there, with the slides the task added; a seed slide the submission no longer carries fails the rule unless it carried no comments, since deleting it took none away; the comments of the slides the task added are counted with the rest. A slide put in the seed slide's place is not that slide: unless the seed's slide drew a single object and the slide put there is no copy of another of the seed's slides, the slide there has to keep a text frame saying what it said or an object drawn where it was in a place of its own. A placeholder left where its layout puts it, whether it states that rectangle (as LibreOffice writes it) or not, does not count, since a new slide of that layout draws one there too, and nor does an object of a kind another slide of the seed draws in the same place -- the title box or full-slide background a hand-laid deck repeats on every slide -- so a slide whose every text frame was rewritten and whose objects all sit where the deck's other slides have theirs cannot be told from a copy of another slide, and fails.",
+          "Where the seed the task started from has a slide at position slide that now sits elsewhere while the submission's slide there is one the task added -- a new slide put in front of it -- or a copy of the seed's slide saying what it said stands beside it, which slide the task means is not settled and the count fails: a new slide carrying the comments put in front of the untouched seed slide does not give it the comments. A seed slide moved into the position by slides added or deleted before it is that slide; without the seed the slide at the position answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_shape_hyperlink",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "shape_name": {
+            "type": "string",
+            "description": "Select the object by the text it shows, by the name the file records for it, or by its alternative text. Omit to accept a hyperlink anywhere on the slide. A placeholder answers to the name PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), and never to a name or alternative text of its own, on any file: LibreOffice renames every placeholder \"PlaceHolder N\" and drops its alternative text when it saves."
+          },
+          "expected_url": {
+            "type": "string",
+            "description": "The address the hyperlink must point at. Omit to accept any destination."
+          },
+          "expected_present": {
+            "type": "boolean",
+            "description": "Whether the hyperlink must be there or must not.",
+            "default": true
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the objects answering to shape_name and reads the a:hlinkClick each of them states, following the relationship to its destination.",
+        "assertion": "The selected object links to expected_url where one is named, and to anywhere at all where none is; expected_present false instead requires the named object to be drawn and to carry no such link.",
+        "edge_cases": [
+          "Addresses are compared with percent-escapes decoded and the http(s), mailto: or file: scheme and any trailing slash removed, the scheme still deciding which kind of address a target can answer (next case), so http and https spellings of one address agree, and an empty web path before a query or fragment reads as / (LibreOffice writes example.com?q=1 as example.com/?q=1); a mail link is compared by its recipients without a subject/body query.",
+          "A stored target with no scheme is a file relative to the deck, as Office and LibreOffice open it, not a web or mail address: it never matches a web or mail address expected_url names, with or without a scheme. expected_url may name a web address without its scheme (a host name whose last label is no file extension and that reads as a site: it starts www., a path, query or fragment follows it, or its last label is a country's two letters or a common generic domain such as com, org, net, edu, gov or info, so example.org/page and foo.cn are sites) or a mail address without mailto:, which only an http(s) or mailto: target answers; any other value without a scheme (report.docx, design.psd, talk.key, docs/a.docx) names a file, and a target stating http(s) or mailto: never answers it (http://budget.xlsx is not budget.xlsx).",
+          "A relative file path also matches an absolute file: URL ending in it, as LibreOffice rewrites relative links when it saves elsewhere.",
+          "A click action that runs a show command counts as a link when no address is named.",
+          "With expected_present false, deleting the named object does not pass.",
+          "expected_present false also needs the seed the task started from, since deleting the slide moves the next one into its place: it reads the submission's slide at position slide, as expected_present true does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is; without the seed it fails. Without slide every seed slide the rule addresses is followed to wherever the submission now has it and read there, with the slides the task added; a seed slide the submission no longer carries fails the rule unless it showed no link the rule asks about, since deleting it took no such link away.",
+          "Links on the layout's and the master's background graphics the slide draws (not hidden by showMasterSp=\"0\") are on the slide, and their r:id is read in that part's own relationships.",
+          "A link with the \"None\" action (ppaction://noaction), or one naming no relationship and no action, does not count as linked. This matters when expected_url is omitted.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "A label may be part of the text a shape shows, but only whole words of its name or alternative text, a run of CJK characters counting as one word: \"Title\" answers to \"Title 1\" but not to \"Subtitle 2\", and \"标题\" to \"标题 1\" but not to \"副标题 2\".",
+          "A \"|\" in the label is part of it, not a separator: \"Lumen/Sonic | Field Notes\" selects only an object showing, or named, that whole phrase, never one showing only \"Lumen/Sonic\".",
+          "A group answers to shape_name only by its own name or alternative text, never by the text its members show, and each member answers for itself: in a grouped navigation bar the button saying 首页 does not answer for the link on the button saying 末页. A group named outright answers for every link inside it.",
+          "When LibreOffice opens a group, a member with no link that follows a member linked as a whole takes that member's link, so a seed does not group an unlinked object after a linked one.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from has an object answering to shape_name on the addressed slides and more objects stand for those on the submission's slides than on the seed's slides now at those positions -- a copy named alike carrying the link, or the original renamed beside it; every object answering at all counting, and so every object that can be one the seed had answering kept: of its kind and drawing the same image, saying nearly what it said, or drawn where it was -- which object the task means cannot be told, so the rule fails, for expected_present false too; without the seed every object answering answers.",
+          "A link element counts only where it makes something clickable: in the object's own p:cNvPr, or in the a:rPr of a run drawing text or of a field. One in a paragraph's end mark (a:endParaRPr), a paragraph's or list style's defaults (a:defRPr), or the properties of an empty run or a run of spaces links nothing anyone can click, and LibreOffice drops it on saving."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_hyperlink_action",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "expected_action": {
+            "type": "string",
+            "description": "The show action a click must run: the whole URI, the action, or the jump, for example ppaction://hlinkshowjump?jump=nextslide or nextslide."
+          }
+        },
+        "required": [
+          "expected_action"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the a:hlinkClick@action values of the links the addressed slides show, those on the layout's and master's background graphics the slide draws included.",
+        "assertion": "One of them runs expected_action -- its whole URI, its action or its jump being expected_action -- compared with whitespace removed and letter case folded.",
+        "edge_cases": [
+          "expected_action names the whole ppaction URI, the action alone (hlinkshowjump), or its jump alone (nextslide, or jump=nextslide), each matched whole, so a task can name the jump without the URI while lastslide is not the Last Slide Viewed jump lastslideviewed.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "A link element counts only where it makes something clickable: in the object's own p:cNvPr, or in the a:rPr of a run drawing text or of a field. One in a paragraph's end mark (a:endParaRPr), a paragraph's or list style's defaults (a:defRPr), or the properties of an empty run or a run of spaces links nothing anyone can click, and LibreOffice drops it on saving."
+        ]
+      }
+    },
+    {
+      "name": "ppt_theme_hyperlink_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "unvisited",
+              "visited"
+            ],
+            "description": "Which of the two hyperlink colours the theme must state."
+          },
+          "expected_rgb": {
+            "type": "string",
+            "description": "The colour the theme must paint that state in, as an sRGB value."
+          }
+        },
+        "required": [
+          "state",
+          "expected_rgb"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads a:clrScheme/a:hlink or a:folHlink in the theme a slide master of the deck applies (any master), not the theme presentation.xml relates.",
+        "assertion": "The stated colour matches expected_rgb, compared through the theme-colour aliases.",
+        "edge_cases": [
+          "A deck whose masters apply no theme fails."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_comment_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "expected_text": {"type": "string", "description": "Text the comment has to contain, compared with whitespace removed and letter case folded."},
+          "expected_author": {"type": "string", "description": "The person who left the comment."}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the comments part related to each addressed slide and resolves each comment's author through ppt/commentAuthors.xml.",
+        "assertion": "One comment on an addressed slide has to contain the stated text and, when named, to have been left by the stated person.",
+        "edge_cases": [
+          "A rule stating neither a text nor an author fails, because it then asserts nothing.",
+          "An author is recorded once for the presentation and referred to from each comment by number, so the name is not on the comment itself.",
+          "A reviewer's comment is not a speaker note: it lives in its own part, and the notes are asked with ppt_slide_notes_text.",
+          "Both legacy comments and PowerPoint 365 threaded comments (the 2018/10 relationships) are read; a thread counts as one comment. Its replies are matched too, each with its own author.",
+          "Where the seed the task started from has a slide at position slide that now sits elsewhere while the submission's slide there is one the task added -- a new slide put in front of it -- or a copy of the seed's slide saying what it said stands beside it, which slide the task means is not settled and the rule fails: a new slide carrying the comment put in front of the untouched seed slide does not give it the comment. A seed slide moved into the position by slides added or deleted before it is that slide; without the seed the slide at the position answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_hyperlink_target_slide",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "The slide, by its one-based position. Omit to ask about every slide in the deck."},
+          "shape_name": {"type": "string", "description": "The object, by its name, its alternative text, or a phrase of its visible text. Naming a phrase narrows to the links the runs drawing that phrase carry. Omit to take the links on every object and on the text inside them. A placeholder answers to the name PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), and never to a name or alternative text of its own, on any file: LibreOffice renames every placeholder \"PlaceHolder N\" and drops its alternative text when it saves."},
+          "expected_slide": {"type": "integer", "description": "The slide the link lands on, by its one-based position."},
+          "trigger": {"type": "string", "enum": ["click", "hover"], "description": "Which link is read: the one a click sets off, or the one the pointer resting on it does. Defaults to \"click\"."}
+        },
+        "required": ["expected_slide"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the link elements the selected slide shows, then the relationship each one names in the relationship part of the part holding it.",
+        "assertion": "One of them has to land on the slide at the expected position: a slide jump through its relationship, a show jump to the first, last, next or previous slide at that slide counted from the slide showing the link.",
+        "edge_cases": [
+          "This is the commonest link a deck carries -- a contents page whose entries jump to the sections they name -- and it has no address at all: the element says only that it is a slide jump, and the destination is the relationship it points through.",
+          "ppt_shape_hyperlink compares addresses, so it can say that such a link exists but not where it lands.",
+          "The destination is looked up in the deck's current slide order, so a link written before the slides were reordered answers where it lands now.",
+          "A link leaving the deck resolves to no slide and answers nothing here; its destination is asked with ppt_hyperlink_external_kind.",
+          "A next- or previous-slide jump passes over slides hidden from the show (p:sld show=\"0\") and lands on the nearest shown one; with none after or before it, it lands nowhere.",
+          "When shape_name is a phrase of the object's text rather than its name, only the links the runs drawing that phrase carry answer, so swapping the targets of two entries in one contents box reads each against its own run; a link on the shape as a whole still answers to every phrase it shows.",
+          "Links on the layout's and the master's background graphics the slide draws (not hidden by showMasterSp=\"0\") are on the slide, and their r:id is read in that part's own relationships.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "A \"|\" in the label is part of it, not a separator: \"Lumen/Sonic | Field Notes\" selects only an object showing, or named, that whole phrase, never one showing only \"Lumen/Sonic\".",
+          "A group answers to shape_name only by its own name or alternative text, never by the text its members show, and each member answers for itself: in a grouped navigation bar the button saying 首页 does not answer for the link on the button saying 末页. A group named outright answers for every link inside it.",
+          "When LibreOffice opens a group, a member with no link that follows a member linked as a whole takes that member's link, so a seed does not group an unlinked object after a linked one.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from has an object answering to shape_name on the addressed slides and more objects stand for those on the submission's slides than on the seed's slides now at those positions -- a copy named alike carrying the link, or the original renamed beside it; every object answering at all counting, and so every object that can be one the seed had answering kept: of its kind and drawing the same image, saying nearly what it said, or drawn where it was -- which object the task means cannot be told, so the rule fails; without the seed every object answering answers.",
+          "A slide jump is the ppaction://hlinksldjump action through a slide relationship inside the package. A link whose relationship is External is a file or a page whatever its target is called -- an address slide3.xml opens a file of that name -- and a slide relationship without the jump action LibreOffice opens as a document and saves as an address, so neither lands on a slide.",
+          "A link element counts only where it makes something clickable: in the object's own p:cNvPr, or in the a:rPr of a run drawing text or of a field. One in a paragraph's end mark (a:endParaRPr), a paragraph's or list style's defaults (a:defRPr), or the properties of an empty run or a run of spaces links nothing anyone can click, and LibreOffice drops it on saving."
+        ]
+      }
+    },
+    {
+      "name": "ppt_hyperlink_show_action",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "The slide, by its one-based position. Omit to ask about every slide in the deck."},
+          "shape_name": {"type": "string", "description": "The object, by its name, its alternative text, or a phrase of its visible text. Naming a phrase narrows to the links the runs drawing that phrase carry. Omit to take the links on every object and on the text inside them. A placeholder answers to the name PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), and never to a name or alternative text of its own, on any file: LibreOffice renames every placeholder \"PlaceHolder N\" and drops its alternative text when it saves."},
+          "expected_action": {"type": "string", "enum": ["next", "previous", "first", "last", "last_viewed", "end_show"], "description": "The show command the click runs."},
+          "trigger": {"type": "string", "enum": ["click", "hover"], "description": "Which link is read: the one a click sets off, or the one the pointer resting on it does. Defaults to \"click\"."}
+        },
+        "required": ["expected_action"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the link elements of the selected slide and parses each one's ppaction URI.",
+        "assertion": "One of them has to be a hlinkshowjump whose jump argument is the stated command; for first and last, a slide jump to the deck's first or last slide does the same and answers too.",
+        "edge_cases": [
+          "The command is read as a whole word, so \"first\" is not answered by \"firstslide\" appearing inside another command.",
+          "ppt_slide_hyperlink_action matches a fragment of the action anywhere on the slide, which answers \"some jump exists\"; this answers which one, on the object the task names.",
+          "A jump to any other particular slide is a different action and answers nothing here -- it is read by ppt_hyperlink_target_slide.",
+          "A command the rule cannot read fails rather than falling through to false.",
+          "When shape_name is a phrase of the object's text rather than its name, only the links the runs drawing that phrase carry answer, so each entry of a contents box is read against its own run; a link on the shape as a whole still answers to every phrase it shows.",
+          "Links on the layout's and the master's background graphics the slide draws (not hidden by showMasterSp=\"0\") are on the slide, and their r:id is read in that part's own relationships.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "A \"|\" in the label is part of it, not a separator: \"Lumen/Sonic | Field Notes\" selects only an object showing, or named, that whole phrase, never one showing only \"Lumen/Sonic\".",
+          "A group answers to shape_name only by its own name or alternative text, never by the text its members show, and each member answers for itself: in a grouped navigation bar the button saying 首页 does not answer for the link on the button saying 末页. A group named outright answers for every link inside it.",
+          "When LibreOffice opens a group, a member with no link that follows a member linked as a whole takes that member's link, so a seed does not group an unlinked object after a linked one.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from has an object answering to shape_name on the addressed slides and more objects stand for those on the submission's slides than on the seed's slides now at those positions -- a copy named alike carrying the link, or the original renamed beside it; every object answering at all counting, and so every object that can be one the seed had answering kept: of its kind and drawing the same image, saying nearly what it said, or drawn where it was -- which object the task means cannot be told, so the rule fails; without the seed every object answering answers.",
+          "A slide jump is the ppaction://hlinksldjump action through a slide relationship inside the package. A link whose relationship is External is a file or a page whatever its target is called -- an address slide3.xml opens a file of that name -- and a slide relationship without the jump action LibreOffice opens as a document and saves as an address, so neither lands on a slide.",
+          "A link element counts only where it makes something clickable: in the object's own p:cNvPr, or in the a:rPr of a run drawing text or of a field. One in a paragraph's end mark (a:endParaRPr), a paragraph's or list style's defaults (a:defRPr), or the properties of an empty run or a run of spaces links nothing anyone can click, and LibreOffice drops it on saving."
+        ]
+      }
+    },
+    {
+      "name": "ppt_hyperlink_on_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "The slide, by its one-based position. Omit to ask about every slide in the deck."},
+          "expected_text": {"type": "string", "description": "The text that has to be clickable."},
+          "expected_present": {"type": "boolean", "description": "Whether that text carries a link. Defaults to true."}
+        },
+        "required": ["expected_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the run properties of every text run the selected slide draws, text on the layout's and master's background graphics included.",
+        "assertion": "Every run drawing the expected text has to carry a working link in its own properties, so a phrase split across runs is linked once each of them is; with expected_present false, the text has to be shown and no run drawing it may carry one.",
+        "edge_cases": [
+          "Linking selected words and linking the whole object read the same on the slide, and a task naming the words means the first: the link then sits in the run's properties rather than on the shape.",
+          "A link on the object does not satisfy this rule, which is what tells the two operations apart.",
+          "Text is compared with whitespace removed and case ignored.",
+          "Whether any link exists at all is asked with ppt_shape_hyperlink.",
+          "The PowerPoint \"None\" action (ppaction://noaction) is not a link.",
+          "With expected_present false, deleting the text does not pass.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows expected_text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- a linked copy in a 1 pt run or another text box -- which place the task means cannot be told, so the rule fails, for expected_present false too. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Without the seed every place answers.",
+          "A link element counts only where it makes something clickable: in the object's own p:cNvPr, or in the a:rPr of a run drawing text or of a field. One in a paragraph's end mark (a:endParaRPr), a paragraph's or list style's defaults (a:defRPr), or the properties of an empty run or a run of spaces links nothing anyone can click, and LibreOffice drops it on saving."
+        ]
+      }
+    },
+    {
+      "name": "ppt_hyperlink_external_kind",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "The slide, by its one-based position. Omit to ask about every slide in the deck."},
+          "shape_name": {"type": "string", "description": "The object, by its name, its alternative text, or a phrase of its visible text. Naming a phrase narrows to the links the runs drawing that phrase carry. Omit to take the links on every object and on the text inside them. A placeholder answers to the name PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), and never to a name or alternative text of its own, on any file: LibreOffice renames every placeholder \"PlaceHolder N\" and drops its alternative text when it saves."},
+          "expected_kind": {"type": "string", "enum": ["web", "email", "file"], "description": "What the link points at outside the deck."},
+          "expected_target": {"type": "string", "description": "The destination itself. Omit to ask only about its kind."},
+          "trigger": {"type": "string", "enum": ["click", "hover"], "description": "Which link is read: the one a click sets off, or the one the pointer resting on it does. Defaults to \"click\"."}
+        },
+        "required": ["expected_kind"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the link elements of the selected slide and the external relationships they name.",
+        "assertion": "One of them has to point outside the deck, at something of the stated kind and, when named, at the stated destination. For an email link the address is compared without the mailto: scheme and without a subject/body query, case-insensitively and with percent-escapes decoded; the whole address must match, so an extra recipient or a different domain fails. Web and file targets are compared whole, with percent-escapes decoded and the http(s) or file: scheme and a trailing slash ignored and an empty web path before a query or fragment read as /; a relative file path also matches an absolute file: URL ending in it, as LibreOffice rewrites relative links when it saves elsewhere.",
+        "edge_cases": [
+          "The three are told apart by the scheme the relationship records, so a mail link is not answered by \"file\" merely because it is not a web page.",
+          "\"file\" is the fallback, because a link to another document is written as a path with no scheme of its own.",
+          "A link staying inside the deck is of no external kind and answers none of the three.",
+          "Destinations are compared with the scheme and any trailing slash removed.",
+          "Links on the layout's and the master's background graphics the slide draws (not hidden by showMasterSp=\"0\") are on the slide, and their r:id is read in that part's own relationships.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "A \"|\" in the label is part of it, not a separator: \"Lumen/Sonic | Field Notes\" selects only an object showing, or named, that whole phrase, never one showing only \"Lumen/Sonic\".",
+          "A group answers to shape_name only by its own name or alternative text, never by the text its members show, and each member answers for itself: in a grouped navigation bar the button saying 首页 does not answer for the link on the button saying 末页. A group named outright answers for every link inside it.",
+          "When LibreOffice opens a group, a member with no link that follows a member linked as a whole takes that member's link, so a seed does not group an unlinked object after a linked one.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from has an object answering to shape_name on the addressed slides and more objects stand for those on the submission's slides than on the seed's slides now at those positions -- a copy named alike carrying the link, or the original renamed beside it; every object answering at all counting, and so every object that can be one the seed had answering kept: of its kind and drawing the same image, saying nearly what it said, or drawn where it was -- which object the task means cannot be told, so the rule fails; without the seed every object answering answers.",
+          "A link element counts only where it makes something clickable: in the object's own p:cNvPr, or in the a:rPr of a run drawing text or of a field. One in a paragraph's end mark (a:endParaRPr), a paragraph's or list style's defaults (a:defRPr), or the properties of an empty run or a run of spaces links nothing anyone can click, and LibreOffice drops it on saving."
+        ]
+      }
+    },
+    {
+      "name": "ppt_hyperlink_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "The slide, by its one-based position. Omit to ask about every slide in the deck."},
+          "expected_count": {"type": "integer", "description": "How many links the slide carries, or the deck when slide is omitted."},
+          "count_comparison": {"type": "string", "enum": ["equals", "greater_or_equal", "less_or_equal"], "description": "How the count is compared. Defaults to equals."}
+        },
+        "required": ["expected_count"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Counts the click links the selected slide shows, on objects and on text runs, those on the layout's and master's background graphics included; without slide, the counts of every slide are added.",
+        "assertion": "The count has to relate to expected_count as count_comparison states.",
+        "edge_cases": [
+          "A contents page is asked for this way: every entry has to be clickable, which is a count rather than any one destination.",
+          "Links on the objects and links on the text inside them are counted alike, because both are what a reader can click.",
+          "Hover links are not counted, because they are not what a reader clicks.",
+          "Adjacent runs of one paragraph linking to the same destination are one link: PowerPoint splits a linked phrase into a run per language, each with its own copy of the link.",
+          "A link that does nothing (ppaction://noaction, or no relationship and no action) is not counted.",
+          "A rule stating no count asserts nothing and fails.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "A link element counts only where it makes something clickable: in the object's own p:cNvPr, or in the a:rPr of a run drawing text or of a field. One in a paragraph's end mark (a:endParaRPr), a paragraph's or list style's defaults (a:defRPr), or the properties of an empty run or a run of spaces links nothing anyone can click, and LibreOffice drops it on saving."
+        ]
+      }
+    }
+  ]
+}

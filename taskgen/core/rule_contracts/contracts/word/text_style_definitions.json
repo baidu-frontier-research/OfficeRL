@@ -1,0 +1,330 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_style_presence",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph", "character", "table", "numbering"], "description": "Optional Word style type."},
+          "style_name": {"type": "string", "description": "Style id, name, or alias."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether the style must exist."}
+        },
+        "required": ["style_name"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Searches styles.xml by optional type plus style id, name, and aliases.",
+        "assertion": "Observed presence must equal expected_present.",
+        "edge_cases": ["Omitting style_type searches every style type.", "\"Heading N\" and \"标题 N\" name one built-in style, matched by its id or by its w:name; Chinese Word saves it with the id N and the name heading N. A style whose id is the bare number N but whose name is another is not it: LibreOffice saves a custom style such as 样式1 with the id 1.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."]
+      }
+    },
+    {
+      "name": "word_style_relation",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph", "character", "table", "numbering"], "description": "Word style type."},
+          "style_name": {"type": "string", "description": "Style id, name, or alias."},
+          "relation": {"type": "string", "enum": ["based_on", "next"], "description": "Style relationship to inspect."},
+          "expected_style": {"type": "string", "description": "Expected referenced style id, name, alias, or none."}
+        },
+        "required": ["style_type", "style_name", "relation", "expected_style"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one style by type and name.",
+        "assertion": "The requested relationship must reference expected_style.",
+        "edge_cases": ["For based_on, the literal none asserts that the style is based on no style. A style stating no w:next hands the next paragraph its own style, so its next style is itself, and none never answers relation next.", "\"Heading N\" and \"标题 N\" name one built-in style, matched by its id or by its w:name; Chinese Word saves it with the id N and the name heading N. A style whose id is the bare number N but whose name is another is not it: LibreOffice saves a custom style such as 样式1 with the id 1.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."]
+      }
+    },
+    {
+      "name": "word_style_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph"], "description": "Paragraph style type."},
+          "style_name": {"type": "string", "description": "Paragraph style id, name, or alias."},
+          "text": {"type": "string", "description": "Visible text to find among paragraphs using the style."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether a styled paragraph must contain text."}
+        },
+        "required": ["style_type", "style_name", "text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Examines the body's paragraphs, table cells and content controls included and text-box paragraphs left out, whose applied style is the selected paragraph style.",
+        "assertion": "Text presence in the text those paragraphs show must equal expected_present, ignoring whitespace and case.",
+        "edge_cases": ["A missing style fails even when expected_present is false.", "Tracked deletions, field instructions, hidden runs and the text of a text box anchored in the paragraph are not its text.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."]
+      }
+    },
+    {
+      "name": "word_style_font",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph", "character", "table"], "description": "Word style type."},
+          "style_name": {"type": "string", "description": "Style id, name, or alias."},
+          "expected_font": {"type": "string", "description": "Expected effective font family."},
+          "font_kind": {"type": "string", "enum": ["east_asia", "ascii", "hansi", "cs"], "default": "east_asia", "description": "Exact OOXML font slot."},
+          "font_comparison": {"type": "string", "enum": ["equals", "not_equals"], "default": "equals", "description": "Font-family comparison."}
+        },
+        "required": ["style_type", "style_name", "expected_font"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the style and the styles it is based on (w:basedOn), then document defaults; a linked style (w:link) is not followed, because text in the style shows the style's own properties.",
+        "assertion": "The requested effective font slot must satisfy font_comparison.",
+        "edge_cases": ["A slot the style chain and the document defaults leave unnamed shows the application default -- Times New Roman for ascii, hAnsi and cs, 宋体 for eastAsia -- as text in the style does; another slot is never borrowed.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."]
+      }
+    },
+    {
+      "name": "word_style_font_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph", "character", "table"], "description": "Word style type."},
+          "style_name": {"type": "string", "description": "Style id, name, or alias."},
+          "expected_size": {"type": "number", "description": "Expected font size in points."},
+          "size_comparison": {"type": "string", "enum": ["equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal", "not_equals"], "default": "equals", "description": "Numeric comparison within 0.05 point, which a bound admits as equality does: a size within it of the bound meets an inclusive bound and not a strict one."}
+        },
+        "required": ["style_type", "style_name", "expected_size"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the style and the styles it is based on (w:basedOn), then document defaults; a linked style (w:link) is not followed, because text in the style shows the style's own properties.",
+        "assertion": "The effective point size must satisfy size_comparison.",
+        "edge_cases": ["A size the style chain and the document defaults leave unstated is the schema default, 10 pt, as text in the style shows.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."]
+      }
+    },
+    {
+      "name": "word_style_font_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph", "character", "table"], "description": "Word style type."},
+          "style_name": {"type": "string", "description": "Style id, name, or alias."},
+          "expected_color": {"type": "string", "description": "Expected effective RGB, theme token, or known color name."},
+          "color_comparison": {"type": "string", "enum": ["equals", "not_equals"], "default": "equals", "description": "Font-color comparison."}
+        },
+        "required": ["style_type", "style_name", "expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the style run-property chain and document defaults.",
+        "assertion": "The first declared effective color must satisfy color_comparison.",
+        "edge_cases": ["w:color auto, and a style nothing in its chain colours, is the automatic colour, read as black, 000000, the colour it shows on a light background.", "A w:color whose w:val is not the cache of the w:themeColor (with its tint or shade) stated beside it shows no one colour -- Word paints the theme colour, LibreOffice the w:val -- and fails both comparisons for every colour.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."]
+      }
+    },
+    {
+      "name": "word_style_format",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph", "character", "table"], "description": "Word style type."},
+          "style_name": {"type": "string", "description": "Style id, name, or alias."},
+          "format": {"type": "string", "enum": ["bold", "italic", "underline", "superscript"], "description": "Style formatting property."},
+          "expected_state": {"type": "boolean", "default": true, "description": "Required effective property state."}
+        },
+        "required": ["style_type", "style_name", "format"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves style inheritance and document defaults.",
+        "assertion": "The effective bold, italic, underline, or superscript state must equal expected_state.",
+        "edge_cases": ["Bold and italic use OOXML toggle inheritance.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."]
+      }
+    },
+    {
+      "name": "word_style_keep_next",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph"], "description": "Paragraph style type."},
+          "style_name": {"type": "string", "description": "Style id, name, or alias."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Required effective keepNext state."}
+        },
+        "required": ["style_type", "style_name"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves effective paragraph properties through the base-style chain.",
+        "assertion": "The keepNext state must equal expected_present.",
+        "edge_cases": ["An absent keepNext property is false.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."]
+      }
+    },
+    {
+      "name": "word_style_alignment",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph"], "description": "Paragraph style type."},
+          "style_name": {"type": "string", "description": "Style id, name, or alias."},
+          "expected_alignment": {"type": "string", "enum": ["left", "center", "right", "both", "distribute"], "description": "Expected effective paragraph alignment."}
+        },
+        "required": ["style_type", "style_name", "expected_alignment"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves effective paragraph properties through style inheritance.",
+        "assertion": "The effective justification must equal expected_alignment.",
+        "edge_cases": ["A missing justification resolves as Word's left default.", "A right-to-left style (effective w:bidi) shows left and right swapped, start, left and a missing justification reading as right, as for word_paragraph_alignment.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."]
+      }
+    },
+    {
+      "name": "word_style_outline_level",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph"], "description": "Paragraph style type."},
+          "style_name": {"type": "string", "description": "Style id, name, or alias."},
+          "expected_level": {"type": ["integer", "string"], "description": "Expected outline level, one-based as Word and LibreOffice list it (1 for Level 1 / Heading 1), as a number or a label such as \"Heading 2\" or \"level 2\"."}
+        },
+        "required": ["style_type", "style_name", "expected_level"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves effective paragraph properties through style inheritance.",
+        "assertion": "The effective w:outlineLvl (stored zero-based) plus one equals expected_level.",
+        "edge_cases": ["A missing or invalid level fails.", "A number and a label name the same one-based level: 2 and \"Heading 2\" are both w:outlineLvl 1.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."]
+      }
+    },
+    {
+      "name": "word_style_numbering_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph"], "description": "Paragraph style type."},
+          "style_name": {"type": "string", "description": "Style id, name, or alias."},
+          "expected_level_text": {"type": "string", "description": "The whole w:lvlText when written with a %N placeholder (e.g. \"%1.\"); otherwise the first label shown (e.g. \"1.\", \"A.\", \"第一章\") or, with no digit, a word or mark the label contains (e.g. \"Part\", \".\", \"☐\")."}
+        },
+        "required": ["style_type", "style_name", "expected_level_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the style's effective numPr and numbering level.",
+        "assertion": "With a % placeholder, w:lvlText equals expected_level_text whole. Otherwise the level text, with its own placeholder replaced by w:start in the level format, equals it; or expected_level_text has no digit and appears as whole words in the literal level text, read as the characters the level's font draws.",
+        "edge_cases": ["A style without effective numbering fails.", "\"%1\" is not \"%1.\" and a level-2 \"%1.%2.\" is not \"1.\".", "A literal lvlText \"1.\" with no placeholder is not the numbering 1., 2., 3.", "An unstated w:start is 0.", "A label is rendered only in a format Word and LibreOffice show alike below one hundred: decimal, letters, roman numerals, the Chinese counting forms (一, 十一), the legal forms (壹, 壹拾), ideographDigital below ten, circled numbers up to ⑳ (ideographEnclosedCircle as ① or ㊀), heavenly stems and zodiac branches; a format the two show differently (taiwaneseDigital, ideographParenthesized, decimalEnclosedParen, ordinal) cannot be told and fails.", "A mark is the character it draws: a code a symbol-encoded level font (w:lvl/w:rPr/w:rFonts Symbol, Wingdings, Wingdings 2, Wingdings 3) stores, directly or moved to U+F0xx, is the glyph that font shows (Symbol U+F0B7 is •, Wingdings U+F0A8 is ◻), as is an OpenSymbol bullet code, and expected_level_text giving such a code as stored is read in the level's font too; and one bullet shape drawn at different sizes is one mark: • ● ∙, ■ ▪, □ ◻ ☐, ◆ ⬥, ✓ ✔, ✗ ✘.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."]
+      }
+    },
+    {
+      "name": "word_style_shading",
+      "libreoffice_unstorable_values": {"pattern": ["solid"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph"], "description": "Paragraph style type."},
+          "style_name": {"type": "string", "description": "Style id, name, or alias."},
+          "fill_color": {"type": "string", "description": "A colour the shading paints, as a hex value, a theme colour or a named colour."},
+          "pattern": {"type": "string", "enum": ["clear", "solid"], "description": "Expected shading pattern such as clear, pct5, or 15%."}
+        },
+        "required": ["style_type", "style_name"],
+        "additionalProperties": false,
+        "anyOf": [{"required": ["fill_color"]}, {"required": ["pattern"]}]
+      },
+      "semantics": {
+        "selector": "Resolves the nearest shd property through style inheritance.",
+        "assertion": "Every supplied fill color and pattern condition must hold.",
+        "edge_cases": ["A missing shading element fails.", "fill_color is a colour the shading paints: the fill under clear, the pattern colour (w:color) under solid, either one under the other patterns, with theme colours resolved; an auto or unstated pattern colour is black under every pattern but clear. A w:fill or w:color that is not the cache of the w:themeFill or w:themeColor (with its tint or shade) stated beside it is painted as the theme colour by Word and as the plain value by LibreOffice, and matches no fill_color. A w:shd with val nil paints nothing and fails; one with no val is drawn as clear, showing its fill, as Word and LibreOffice draw it.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name.",
+        "LibreOffice writes paragraph shading only as clear with its fill; it keeps a pattern a file already states but cannot make one, so generation asks only for clear."]
+      }
+    },
+    {
+      "name": "word_style_paragraph_border_style",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph"], "description": "Paragraph style type."},
+          "style_name": {"type": "string", "description": "Paragraph style id, name, or alias."},
+          "side": {"type": "string", "enum": ["top", "bottom", "left", "right"], "description": "Paragraph-border side."},
+          "expected_style": {"type": "string", "enum": ["none", "single", "double", "dashed", "dotted", "dotDash", "dashSmallGap"], "description": "Expected effective border style."}
+        },
+        "required": ["style_type", "style_name", "side", "expected_style"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the named paragraph style, then the requested side on its own through the style chain and the document defaults (the nearest source stating that side).",
+        "assertion": "The selected side has expected_style; none is a side that draws nothing: absent, or stated nil or none.",
+        "edge_cases": ["A missing style does not satisfy an absent-border assertion.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."]
+      }
+    },
+    {
+      "name": "word_style_paragraph_border_presence",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph"], "description": "Paragraph style type."},
+          "style_name": {"type": "string", "description": "Paragraph style id, name, or alias."},
+          "side": {"type": "string", "enum": ["top", "bottom", "left", "right"], "description": "Paragraph-border side."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether a visible effective border must be present."}
+        },
+        "required": ["style_type", "style_name", "side"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the named paragraph style, then the requested side on its own through the style chain and the document defaults (the nearest source stating that side).",
+        "assertion": "A non-none border is present exactly when expected_present is true.",
+        "edge_cases": ["A missing style never satisfies an absent-border assertion; width, color, and line style are separate rules.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."]
+      }
+    },
+    {
+      "name": "word_style_paragraph_border_width",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph"], "description": "Paragraph style type."},
+          "style_name": {"type": "string", "description": "Paragraph style id, name, or alias."},
+          "side": {"type": "string", "enum": ["top", "bottom", "left", "right"], "description": "Paragraph-border side."},
+          "expected_points": {"type": "number", "description": "Expected border width in points, as Word shows it (one line of a compound border) or as LibreOffice shows it (the whole border)."}
+        },
+        "required": ["style_type", "style_name", "side", "expected_points"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the named paragraph style, then the requested side on its own through the style chain and the document defaults (the nearest source stating that side).",
+        "assertion": "The selected side equals expected_points within 0.05 point.",
+        "edge_cases": ["A border's width reads two ways and either equal to expected_points passes: w:sz/8 is the width of one of its lines, which Word's Width field shows, and LibreOffice's Width field shows the whole border -- 3 x w:sz/8 for double, triple, doubleWave and dashDotStroked (LibreOffice's 1.5 pt Double saves w:sz 4); 2 x w:sz/8 for thick, the medium-gap thin-thick styles, threeDEmboss and threeDEngrave; w:sz/8 + 1.5 for the small-gap and w:sz/8 + 2.25 for the large-gap thin-thick styles; 2 x w:sz/8 + 0.75 for inset and outset; w:sz/8 for every single-line style.", "A side that draws nothing (absent, nil or none) or has no w:sz fails.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."]
+      }
+    },
+    {
+      "name": "word_style_paragraph_border_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph"], "description": "Paragraph style type."},
+          "style_name": {"type": "string", "description": "Paragraph style id, name, or alias."},
+          "side": {"type": "string", "enum": ["top", "bottom", "left", "right"], "description": "Paragraph-border side."},
+          "expected_color": {"type": "string", "description": "Expected effective border color or theme color."}
+        },
+        "required": ["style_type", "style_name", "side", "expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the named paragraph style, then the requested side on its own through the style chain and the document defaults (the nearest source stating that side).",
+        "assertion": "The selected side matches expected_color.",
+        "edge_cases": ["A side that draws nothing (absent, nil or none) fails.", "An omitted or auto w:color is the automatic border colour, 000000.", "A w:color that is not the cache of the w:themeColor (with its tint or shade) stated beside it shows no one colour -- Word paints the theme colour, LibreOffice the w:color -- and fails every colour.", "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."]
+      }
+    },
+    {
+      "name": "word_style_next_style",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "style_type": {"type": "string", "enum": ["paragraph"], "description": "Optional Word style type."},
+          "style_name": {"type": "string", "description": "Style id, name, or alias."},
+          "expected_next_style": {"type": "string", "description": "The style a new paragraph after this one is given, by id or by name."}
+        },
+        "required": ["style_name", "expected_next_style"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves style_name among the styles of style_type.",
+        "assertion": "The style's w:next has to name the stated style, by id or by resolved name.",
+        "edge_cases": [
+          "A heading normally hands the next paragraph back to the body style; a style stating no successor keeps itself, so asking for the style's own name is answered by silence.",
+          "The successor is stored as a style id, and the rule accepts either the id or the name it resolves to.",
+          "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name."
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_chart_title_shown",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "chart_index": {"type": "integer", "description": "One-based body-chart position. A chart the submission adds before the one the file the task started from has at the index -- a copy of it drawn 1.5 mm square, or hidden behind the text -- or a copy of one of its charts among those up to the index (known by the text it shows and caches, or, showing none, its size) leaves the index unsettled: none is selected and the rule fails. An index past that file's charts names a chart the task adds."},
+          "expected_shown": {"type": "boolean", "description": "Whether the selected chart shows a title."}
+        },
+        "required": ["chart_index", "expected_shown"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the relationship-bound body chart at chart_index. A chart counts as w:r/w:drawing/(wp:inline|wp:anchor)[/…/wpg:graphicFrame]/a:graphic/a:graphicData/c:chart, with the w:drawing as run content (mc:Choice/Fallback wrappers resolved).",
+        "assertion": "The selected chart's title state equals expected_shown.",
+        "edge_cases": ["No selected chart fails even when expected_shown is false.", "expected_shown false is a negation another chart may meet, and deleting an earlier chart moves the next one onto chart_index, so it is asked of the seed's chart: the chart at the index has to be drawn by a drawing (wp:docPr, or a group frame's wpg:cNvPr) carrying the name the seed's chart there carries, or, where that name is empty or another seed chart shares it, no seed chart may be missing. An index beyond the seed's charts names a chart the task adds. Without the seed the negation fails.", "A chart with a c:title shows it when it has text to show: a c:tx whose rich text holds no character, or whose c:strRef cache is empty, draws nothing and is no title shown; a c:title stating no c:tx shows the automatic one. A chart with no c:title shows an automatic title only when it holds exactly one series and autoTitleDeleted is off. autoTitleDeleted stated with a val is read as stated, and a valueless <c:autoTitleDeleted/> is on. Left out, it is off in a document whose docProps/app.xml claims Office 2007 (Application beginning \"Microsoft\" and AppVersion beginning \"12.\"), where Word and LibreOffice both draw the automatic title; in any other Word draws it and LibreOffice reads the title as deleted, so the state cannot be told, and neither can a valueless autoTitleDeleted in a document claiming Office 2007. A chart whose title state cannot be told answers neither expectation.", "A drawing placed directly in w:p, or in an inline outside the wp namespace, draws no chart."]
+      }
+    },
+    {
+      "name": "word_chart_title_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "chart_index": {"type": "integer", "description": "One-based body-chart position. A chart the submission adds before the one the file the task started from has at the index -- a copy of it drawn 1.5 mm square, or hidden behind the text -- or a copy of one of its charts among those up to the index (known by the text it shows and caches, or, showing none, its size) leaves the index unsettled: none is selected and the rule fails. An index past that file's charts names a chart the task adds."},
+          "expected_text": {"type": "string", "description": "Nonempty text the chart title has to be, or contain with comparison contains."},
+          "comparison": {"type": "string", "enum": ["equals", "contains"], "default": "equals", "description": "equals asks for the whole title text; contains only for expected_text within it."}
+        },
+        "required": ["chart_index", "expected_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads only the chart title of relationship-bound body charts. A chart counts as w:r/w:drawing/(wp:inline|wp:anchor)[/…/wpg:graphicFrame]/a:graphic/a:graphicData/c:chart, with the w:drawing as run content (mc:Choice/Fallback wrappers resolved).",
+        "assertion": "The shown title text equals expected_text (comparison equals, the default) or contains it (comparison contains), both after whitespace removal and case folding.",
+        "edge_cases": ["Under equals a title that keeps its old wording beside expected_text is another title.", "Series data and unrelated chart-part text cannot prove a title assertion, except the name of a chart's one series: that is the automatic title it shows when its c:title states no c:tx, or when it states no c:title and the automatic title is shown (see word_chart_title_shown).", "A title linked to a cell shows its c:strRef/c:strCache text; the c:f formula is not shown.", "A drawing placed directly in w:p, or in an inline outside the wp namespace, draws no chart."]
+      }
+    },
+    {
+      "name": "word_chart_legend_shown",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "chart_index": {"type": "integer", "description": "One-based body-chart position. A chart the submission adds before the one the file the task started from has at the index -- a copy of it drawn 1.5 mm square, or hidden behind the text -- or a copy of one of its charts among those up to the index (known by the text it shows and caches, or, showing none, its size) leaves the index unsettled: none is selected and the rule fails. An index past that file's charts names a chart the task adds."},
+          "expected_shown": {"type": "boolean", "description": "Whether the selected chart shows a legend."}
+        },
+        "required": ["chart_index", "expected_shown"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the legend from the relationship-bound body chart at chart_index. A chart counts as w:r/w:drawing/(wp:inline|wp:anchor)[/…/wpg:graphicFrame]/a:graphic/a:graphicData/c:chart, with the w:drawing as run content (mc:Choice/Fallback wrappers resolved).",
+        "assertion": "The selected chart shows a legend exactly when expected_shown is true: a nondeleted c:legend whose c:legendEntry deletions leave an entry listing something drawn.",
+        "edge_cases": ["No selected chart fails even when expected_shown is false.", "expected_shown false is a negation another chart may meet, and deleting an earlier chart moves the next one onto chart_index, so it is asked of the seed's chart: the chart at the index has to be drawn by a drawing (wp:docPr, or a group frame's wpg:cNvPr) carrying the name the seed's chart there carries, or, where that name is empty or another seed chart shares it, no seed chart may be missing. An index beyond the seed's charts names a chart the task adds. Without the seed the negation fails.", "A chart drawing no series has no legend entries to show or hide and fails both ways.", "A CT_Boolean element present without val (<c:overlay/>, <c:delete/>) is true, the schema default; only an absent element takes the false default.", "A drawing placed directly in w:p, or in an inline outside the wp namespace, draws no chart.", "A legend lists each series the chart draws, named by c:legendEntry/c:idx as the series' c:idx, its c:order or its place among the chart's series; a pie or doughnut, or a chart drawing one series with c:varyColors on, lists its points (categories) by their place. A legend whose deleted entries cover all it lists draws nothing and is not shown; where they do so in one of these readings but not another, what it shows cannot be told and both expectations fail. A series is drawn when its value cache (c:val, c:yVal) holds a number to draw -- in a bar, area, pie or doughnut plot one other than 0 -- and it paints something: in a line, stock, scatter or unfilled radar plot its line, unless its c:spPr states an a:ln painting nothing (a:noFill or a wholly transparent colour), or a marker whose fill and outline are not both stated to paint nothing (a stock plot also by its high-low lines or up-down bars); in any other plot its fill, unless stated to paint nothing, or a line it states; a c:dPt stating its own paint paints that point. A c:ser with no values, or painted with nothing, draws nothing."]
+      }
+    },
+    {
+      "name": "word_chart_legend_position",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "chart_index": {"type": "integer", "description": "One-based body-chart position. A chart the submission adds before the one the file the task started from has at the index -- a copy of it drawn 1.5 mm square, or hidden behind the text -- or a copy of one of its charts among those up to the index (known by the text it shows and caches, or, showing none, its size) leaves the index unsettled: none is selected and the rule fails. An index past that file's charts names a chart the task adds."},
+          "expected_position": {"type": "string", "enum": ["bottom", "left", "right", "top", "top_right"], "description": "Expected legend position."}
+        },
+        "required": ["chart_index", "expected_position"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the legend position of the chart at chart_index. A chart counts as w:r/w:drawing/(wp:inline|wp:anchor)[/…/wpg:graphicFrame]/a:graphic/a:graphicData/c:chart, with the w:drawing as run content (mc:Choice/Fallback wrappers resolved).",
+        "assertion": "An edge-mode c:layout/c:manualLayout that gives x and y decides the side, within 0.05 of the chart edges (tr = touching right and top). Otherwise c:legendPos decides, defaulting to r. A deleted legend, or one listing nothing (see word_chart_legend_shown), fails.",
+        "edge_cases": ["A missing legend fails; an unstated legendPos uses the OOXML right-side default.", "A drawing placed directly in w:p, or in an inline outside the wp namespace, draws no chart."]
+      }
+    },
+    {
+      "name": "word_chart_axis_title_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "chart_index": {"type": "integer", "description": "One-based body-chart position. A chart the submission adds before the one the file the task started from has at the index -- a copy of it drawn 1.5 mm square, or hidden behind the text -- or a copy of one of its charts among those up to the index (known by the text it shows and caches, or, showing none, its size) leaves the index unsettled: none is selected and the rule fails. An index past that file's charts names a chart the task adds."},
+          "axis": {"type": "string", "enum": ["category", "value"], "description": "Axis kind."},
+          "axis_position": {"type": "string", "enum": ["b", "l", "r", "t"], "description": "Optional OOXML axis-position selector."},
+          "expected_text": {"type": "string", "description": "Nonempty complete normalized axis-title text."}
+        },
+        "required": ["chart_index", "axis", "expected_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects category/date or value axes and optionally one axis position. A chart counts as w:r/w:drawing/(wp:inline|wp:anchor)[/…/wpg:graphicFrame]/a:graphic/a:graphicData/c:chart, with the w:drawing as run content (mc:Choice/Fallback wrappers resolved); the axes read are c:plotArea's catAx/dateAx/valAx whose c:axId is referenced by a plot that draws a series, a scatter or bubble plot's X c:valAx (axPos b/t, else the plot's first axId) counting as its category axis.",
+        "assertion": "The complete axis-title text equals expected_text after whitespace removal and case folding.",
+        "edge_cases": ["Text elsewhere in the chart cannot satisfy the rule.", "A title linked to a cell shows its c:strRef/c:strCache text; the c:f formula is not shown.", "A drawing placed directly in w:p, or in an inline outside the wp namespace, draws no chart.", "An axis no plot drawing a series uses shows nothing (see word_chart_value_axis_scale)."]
+      }
+    },
+    {
+      "name": "word_chart_value_axis_scale",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "chart_index": {"type": "integer", "description": "One-based body-chart position. A chart the submission adds before the one the file the task started from has at the index -- a copy of it drawn 1.5 mm square, or hidden behind the text -- or a copy of one of its charts among those up to the index (known by the text it shows and caches, or, showing none, its size) leaves the index unsettled: none is selected and the rule fails. An index past that file's charts names a chart the task adds."},
+          "expected_minimum": {"type": "number", "description": "Expected explicit scale minimum."},
+          "expected_maximum": {"type": "number", "description": "Expected explicit scale maximum."},
+          "expected_major_unit": {"type": "number", "description": "Expected explicit major unit."}
+        },
+        "required": ["chart_index"],
+        "additionalProperties": false,
+        "anyOf": [
+          {"required": ["expected_minimum"]},
+          {"required": ["expected_maximum"]},
+          {"required": ["expected_major_unit"]}
+        ]
+      },
+      "semantics": {
+        "selector": "Reads value-axis scaling and majorUnit elements from the chart at chart_index. A chart counts as w:r/w:drawing/(wp:inline|wp:anchor)[/…/wpg:graphicFrame]/a:graphic/a:graphicData/c:chart, with the w:drawing as run content (mc:Choice/Fallback wrappers resolved); the axes read are c:plotArea's catAx/dateAx/valAx whose c:axId is referenced by a plot that draws a series, a scatter or bubble plot's X c:valAx (axPos b/t, else the plot's first axId) counting as its category axis.",
+        "assertion": "Every stated numeric property must exist and equal its expected value within 1e-6.",
+        "edge_cases": ["A missing maximum or major unit never passes merely because another minimum matched.", "A drawing placed directly in w:p, or in an inline outside the wp namespace, draws no chart.", "An axis no plot drawing a series uses shows nothing, so the scale of a hidden secondary axis bound to a series drawing nothing is not read. A series is drawn when its value cache (c:val, c:yVal) holds a number to draw -- in a bar, area, pie or doughnut plot one other than 0 -- and it paints something: in a line, stock, scatter or unfilled radar plot its line, unless its c:spPr states an a:ln painting nothing (a:noFill or a wholly transparent colour), or a marker whose fill and outline are not both stated to paint nothing (a stock plot also by its high-low lines or up-down bars); in any other plot its fill, unless stated to paint nothing, or a line it states; a c:dPt stating its own paint paints that point. A c:ser with no values, or painted with nothing, draws nothing.", "A c:scaling out of CT_Scaling order (logBase, orientation, max, min) states no bound and no logarithm base; c:majorUnit is the axis's own child and is read whatever that order.", "logBase must be within 2..1000.", "majorUnit must be > 0, and > 1 on a logarithmic axis (one whose c:scaling names a c:logBase)."]
+      }
+    },
+    {
+      "name": "word_chart_gridlines_shown",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "chart_index": {"type": "integer", "description": "One-based body-chart position. A chart the submission adds before the one the file the task started from has at the index -- a copy of it drawn 1.5 mm square, or hidden behind the text -- or a copy of one of its charts among those up to the index (known by the text it shows and caches, or, showing none, its size) leaves the index unsettled: none is selected and the rule fails. An index past that file's charts names a chart the task adds."},
+          "axis": {"type": "string", "enum": ["category", "value"], "description": "Axis kind."},
+          "gridlines": {"type": "string", "enum": ["major", "minor", "all"], "description": "Gridline kinds asked about: major, minor, or all (both major and minor)."},
+          "expected_shown": {"type": "boolean", "description": "Whether the asked gridlines are shown; false asks that none of them is."}
+        },
+        "required": ["chart_index", "axis", "gridlines", "expected_shown"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads major and/or minor gridline children of the selected chart's category/date or value axes. A chart counts as w:r/w:drawing/(wp:inline|wp:anchor)[/…/wpg:graphicFrame]/a:graphic/a:graphicData/c:chart, with the w:drawing as run content (mc:Choice/Fallback wrappers resolved); the axes read are c:plotArea's catAx/dateAx/valAx whose c:axId is referenced by a plot that draws a series, a scatter or bubble plot's X c:valAx (axPos b/t, else the plot's first axId) counting as its category axis.",
+        "assertion": "With expected_shown true every asked gridline kind is present and drawn on an axis of that kind; with expected_shown false none is. Gridlines whose c:spPr/a:ln fill paints nothing (a:noFill, a wholly transparent colour) are not drawn; a line stating no fill is drawn with the chart style's. For all, a chart showing only major or only minor gridlines satisfies neither.",
+        "edge_cases": ["A chart with no axis of the asked kind, such as a pie, fails both a presence and an absence request.", "expected_shown false is a negation another chart may meet, and deleting an earlier chart moves the next one onto chart_index, so it is asked of the seed's chart: the chart at the index has to be drawn by a drawing (wp:docPr, or a group frame's wpg:cNvPr) carrying the name the seed's chart there carries, or, where that name is empty or another seed chart shares it, no seed chart may be missing. An index beyond the seed's charts names a chart the task adds. Without the seed the negation fails.", "A drawing placed directly in w:p, or in an inline outside the wp namespace, draws no chart.", "An axis no plot drawing a series uses shows nothing (see word_chart_value_axis_scale)."]
+      }
+    },
+    {
+      "name": "word_chart_data_label_content",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "chart_index": {"type": "integer", "description": "One-based body-chart position. A chart the submission adds before the one the file the task started from has at the index -- a copy of it drawn 1.5 mm square, or hidden behind the text -- or a copy of one of its charts among those up to the index (known by the text it shows and caches, or, showing none, its size) leaves the index unsettled: none is selected and the rule fails. An index past that file's charts names a chart the task adds."},
+          "content": {"type": "string", "enum": ["value", "category_name", "series_name", "percentage"], "description": "Data-label component."},
+          "expected_shown": {"type": "boolean", "description": "Whether the component must be enabled."}
+        },
+        "required": ["chart_index", "content", "expected_shown"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the labels of each series and each point label in the chart at chart_index: each series is labelled by its own c:dLbls, else its plot's, and each point by its own c:dLbl; the nearest level decides alone, a point's c:dLbl taking no flag from its series, and c:delete on a level hides it and the point labels inside it. A chart counts as w:r/w:drawing/(wp:inline|wp:anchor)[/…/wpg:graphicFrame]/a:graphic/a:graphicData/c:chart, with the w:drawing as run content (mc:Choice/Fallback wrappers resolved).",
+        "assertion": "When expected_shown is true some series or point has to show the component; when it is false every series and point has to be read as not showing it, and the chart has to draw at least one series: a chart drawing none has no labels and fails both expectations.",
+        "edge_cases": ["Formatting properties do not count as label-content flags.", "expected_shown false is a negation another chart may meet, and deleting an earlier chart moves the next one onto chart_index, so it is asked of the seed's chart: the chart at the index has to be drawn by a drawing (wp:docPr, or a group frame's wpg:cNvPr) carrying the name the seed's chart there carries, or, where that name is empty or another seed chart shares it, no seed chart may be missing. An index beyond the seed's charts names a chart the task adds. Without the seed the negation fails.", "A flag stated with a val is read as stated, and one without val is on. A flag a level leaves out is off in a document whose docProps/app.xml claims Office 2007 (Application beginning \"Microsoft\" and AppVersion beginning \"12.\"; Word 2010 and later write 14 or more), where Word and LibreOffice both read it so; in any other LibreOffice shows it and Word does not, so it cannot be told, and neither can a flag without val in a document claiming Office 2007. A label whose flag cannot be told answers neither expectation, and a task needs a seed whose labels state the flag.", "A drawing placed directly in w:p, or in an inline outside the wp namespace, draws no chart.", "Only the series the chart draws have labels: the c:dLbls of a series with no values, or painted with nothing, label no point. A series is drawn when its value cache (c:val, c:yVal) holds a number to draw -- in a bar, area, pie or doughnut plot one other than 0 -- and it paints something: in a line, stock, scatter or unfilled radar plot its line, unless its c:spPr states an a:ln painting nothing (a:noFill or a wholly transparent colour), or a marker whose fill and outline are not both stated to paint nothing (a stock plot also by its high-low lines or up-down bars); in any other plot its fill, unless stated to paint nothing, or a line it states; a c:dPt stating its own paint paints that point. A c:ser with no values, or painted with nothing, draws nothing."]
+      }
+    }
+  ]
+}

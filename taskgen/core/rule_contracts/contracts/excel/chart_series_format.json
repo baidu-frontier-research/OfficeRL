@@ -1,0 +1,143 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_chart_series_fill_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."},
+          "series_index": {"type": "integer", "description": "One-based position of the series in the order the chart plots them. Omit to ask about every series."},
+          "series_name": {"type": "string", "description": "The title the chart's legend shows for the series. Omit to ask about every series."},
+          "expected_color": {"type": "string", "description": "The colour asked for, as an RGB value or the name of a theme colour."},
+          "expected_luminance_percent": {"type": "number", "description": "The lighten or darken step asked for, as a signed percentage of the theme colour: -25 for darker 25%, 60 for lighter 60%. Omit when the task names the colour without such a step. Compared within 0.0005 percentage point, half the smallest a:lumMod or a:lumOff encoding step."}
+        },
+        "required": ["expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart lists the series of every plot in the order it draws them, then narrows them by series_index and series_name. Reads the solid fill the series's points are filled with: its shape properties for a bar, slice or area, and for a two-dimensional line, scatter, radar or stock series those of its marker (c:marker/c:spPr), the only thing such a series fills.",
+        "assertion": "Every plotted point of one selected series must be filled with expected_color, and with the lighten or darken step expected_luminance_percent asks for when it states one.",
+        "edge_cases": ["A theme colour answers its own name and an RGB value answers an equal value, with the usual colour aliases. A theme colour asked for is also answered by the hex the workbook's theme gives it, stated as an RGB value, as a LibreOffice save writes a chart colour back and a script typing the hex writes it; tx1, bg1, tx2 and bg2 paint as dk1, lt1, dk2 and lt2.", "A series left to its chart style states no fill of its own and so fails.", "The step is read from a:lumMod and a:lumOff, which are thousandths of one percent: darker 25% is lumMod 75000 and lighter 60% is lumMod 40000 with lumOff 60000. A colour stated another way, such as the RGB value the stepped swatch paints, answers when what it paints is within 2 per 0-255 channel of expected_color with the step applied.", "Every plotted point must be painted the colour: a c:dPt stating shape properties (c:spPr) paints its point with them in place of the series', whole, so one stating only an outline and no fill draws its point in the automatic colour, as LibreOffice draws and saves it, and a series with one point painted differently fails; a c:dPt stating no c:spPr leaves its point painted as the series. A marker is filled as its point's own c:marker states, and as the series' marker when that states no fill.", "A line series' own c:spPr fill draws nothing, and a marker fill paints only points that draw a marker: a symbol of none draws none.", "A pie, doughnut or pie of pie with c:varyColors on paints each slice without a fill of its own in a colour of its own, so the series fill paints no slice there. c:varyColors left out is off, as Excel and LibreOffice both read it; written without val it is on by the schema, which LibreOffice follows except in a workbook whose docProps/app.xml claims Office 2007 (Application beginning \"Microsoft\" and AppVersion beginning \"12.\", as xlsxwriter writes), where it reads it off, so there it cannot be told and the series fill paints no slice that can be told.", "A series_name matching a series title exactly selects only the series titled so; otherwise every series whose title and series_name overlap is selected.",
+        "On a line or scatter chart LibreOffice draws and saves every marker in the line's colour, so generation asks such a series only for the colour its line is drawn in.",
+        "A chart other than a pie, doughnut or pie of pie with c:varyColors on and a series fill is saved by LibreOffice with every point filled black, so a seed's chart does not combine the two.",
+        "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_series_line_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."},
+          "series_index": {"type": "integer", "description": "One-based position of the series in the order the chart plots them. Omit to ask about every series."},
+          "series_name": {"type": "string", "description": "The title the chart's legend shows for the series. Omit to ask about every series."},
+          "expected_color": {"type": "string", "description": "The colour asked for, as an RGB value or the name of a theme colour."},
+          "expected_luminance_percent": {"type": "number", "description": "The lighten or darken step asked for, as a signed percentage of the theme colour: -25 for darker 25%, 60 for lighter 60%. Omit when the task names the colour without such a step. Compared within 0.0005 percentage point, half the smallest a:lumMod or a:lumOff encoding step."}
+        },
+        "required": ["expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart lists the series of every plot in the order it draws them, then narrows them by series_index and series_name. Reads the solid fill of the outline stated on the series's shape properties.",
+        "assertion": "Every plotted point of one selected series must be outlined in expected_color, and with the lighten or darken step expected_luminance_percent asks for when it states one.",
+        "edge_cases": ["A theme colour answers its own name and an RGB value answers an equal value, with the usual colour aliases. A theme colour asked for is also answered by the hex the workbook's theme gives it, stated as an RGB value, as a LibreOffice save writes a chart colour back and a script typing the hex writes it; tx1, bg1, tx2 and bg2 paint as dk1, lt1, dk2 and lt2.", "A series whose outline is left to its chart style states no colour and so fails.", "Every plotted point must be outlined in the colour: a c:dPt stating shape properties (c:spPr) outlines its point with their a:ln in place of the series', so one stating no a:ln, or an a:ln with no fill, draws the automatic outline, as LibreOffice draws and saves it, and a series with one point outlined differently fails; a c:dPt stating no c:spPr leaves its point outlined as the series.", "A series_name matching a series title exactly selects only the series titled so; otherwise every series whose title and series_name overlap is selected.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_series_overlap",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "expected_percent": {
+            "type": "number",
+            "description": "How far the bars of neighbouring series should overlap, as a percentage from -100 to 100."
+          },
+          "number_comparison": {
+            "type": "string",
+            "description": "How the measured value must relate to the expected one.",
+            "enum": ["equals", "not_equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal"],
+            "default": "equals"
+          }
+        },
+        "required": ["expected_percent"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Reads c:overlap on every plot in scope.",
+        "assertion": "One plot's overlap must relate to expected_percent as number_comparison says.",
+        "edge_cases": ["The overlap is a whole percentage and is compared within half a percent.", "A c:overlap stating no value is the schema's 0%. A clustered two-dimensional bar plot that states no overlap draws its bars side by side and answers 0%; a stacked one is drawn fully overlapped by LibreOffice but at 0% by Excel, so it answers nothing, as does a plot of any other kind that states none.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_point_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."},
+          "series_index": {"type": "integer", "description": "One-based position of the series in the order the chart plots them. Omit to ask about every series."},
+          "series_name": {"type": "string", "description": "The title the chart's legend shows for the series. Omit to ask about every series."},
+          "point_index": {"type": "integer", "description": "One-based position of the data point in its series."},
+          "expected_color": {"type": "string", "description": "The colour the point is painted, as an RGB value or the name of a theme colour."}
+        },
+        "required": ["point_index", "expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart lists the series of every plot in the order it draws them, then narrows them by series_index and series_name. Reads the c:dPt whose c:idx is point_index minus one: for a bar, pie, area or other filled plot its own solid fill; for a two-dimensional line, scatter, radar or stock plot the solid fill of its marker (c:dPt/c:marker/c:spPr), when the point draws a marker, or of its line (c:dPt/c:spPr/a:ln), when a segment leads to the point.",
+        "assertion": "One selected series must plot the point and paint it expected_color.",
+        "edge_cases": ["A theme colour is resolved through the workbook's theme, so it answers both its own name and the hex it paints, with the usual colour aliases. A theme colour asked for is also answered by the hex the workbook's theme gives it, stated as an RGB value, as a LibreOffice save writes a chart colour back and a script typing the hex writes it; tx1, bg1, tx2 and bg2 paint as dk1, lt1, dk2 and lt2.", "A c:dPt past the series' last point, or on a point whose value is blank, paints nothing and fails; a point computed by a formula is taken as plotted.", "A point of a line draws a marker by the symbol of its own c:dPt/c:marker, else of the series' c:marker, and when neither states one the automatic marker is drawn, whatever the plot's c:marker says; a symbol of none draws no marker, so a marker fill there paints nothing.", "No segment leads to the first point of a line, so the line colour of the c:dPt with c:idx 0 paints nothing.", "The colour of the whole series is asked with excel_chart_series_fill_color, and a point left to the series colour states no c:dPt of its own and fails here.", "A series_name matching a series title exactly selects only the series titled so; otherwise every series whose title and series_name overlap is selected.",
+        "On a line or scatter chart LibreOffice keeps a point's own colour, marker or segment, only until it reopens its own save, so generation asks a point colour only of a bar, column, area, pie or doughnut chart.",
+        "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_series_line_style",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."},
+          "series_index": {"type": "integer", "description": "One-based position of the series in the order the chart plots them. Omit to ask about every series."},
+          "series_name": {"type": "string", "description": "The title the chart's legend shows for the series. Omit to ask about every series."},
+          "expected_width_points": {"type": "number", "description": "How wide the series' line is drawn, in points. Compared within 0.05 pt."},
+          "expected_dash": {"type": "string", "description": "The dash type the line is drawn with.", "enum": ["solid", "dot", "dash", "lgDash", "dashDot", "lgDashDot", "lgDashDotDot", "sysDash", "sysDot", "sysDashDot", "sysDashDotDot"]}
+        },
+        "required": [],
+        "anyOf": [
+          {"required": ["expected_width_points"]},
+          {"required": ["expected_dash"]}
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart lists the series of every plot in the order it draws them, then narrows them by series_index and series_name. Reads the a:ln the series' own c:spPr states.",
+        "assertion": "One selected series must state a drawn line whose a:ln@w, converted from EMUs at 12700 to the point, equals expected_width_points and whose a:prstDash@val, solid when absent, equals expected_dash, for each of the two that is stated.",
+        "edge_cases": ["A series stating no a:ln is drawn with its chart style's line, whose width and dash the file does not record, so it fails; so does a line with a:noFill, which is not drawn.", "The style of a bar, area, pie or other filled plot draws no outline, so there an a:ln stating only a width or a dash, with no a:solidFill, a:gradFill or a:pattFill, draws nothing (LibreOffice saves it back as a:noFill) and fails; a two-dimensional line, scatter, radar or stock plot draws such a line in the style's colour, and it counts.", "A custom dash (a:custDash) is none of the presets and fails expected_dash.", "A series_name matching a series title exactly selects only the series titled so; otherwise every series whose title and series_name overlap is selected.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_error_bars",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."},
+          "series_index": {"type": "integer", "description": "One-based position of the series in the order the chart plots them. Omit to ask about every series."},
+          "series_name": {"type": "string", "description": "The title the chart's legend shows for the series. Omit to ask about every series."},
+          "expected_type": {"type": "string", "description": "The error amount: a fixed value, a percentage, standard deviations, the standard error or custom values. Omit when the task does not say.", "enum": ["fixed_value", "percentage", "standard_deviation", "standard_error", "custom"]},
+          "expected_direction": {"type": "string", "description": "Which way the bars reach from each point. Omit when the task does not say.", "enum": ["both", "plus", "minus"]}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart lists the series of every plot in the order it draws them, then narrows them by series_index and series_name. Reads each c:errBars of the selected series.",
+        "assertion": "One selected series must carry drawn error bars whose c:errValType@val (fixedVal when absent) is expected_type and whose c:errBarType@val (both when absent) is expected_direction, for each of the two that is stated.",
+        "edge_cases": ["Error bars whose line is a:noFill are not drawn and do not count.", "Error bars of no length are not drawn either: a fixedVal, percentage or stdDev amount whose c:val is 0 with c:noEndCap on, or custom (cust) bars whose c:plus and c:minus, on the sides c:errBarType reaches, state no values by a reference or a literal.", "A scatter series may carry X and Y error bars (c:errDir); either answers.", "Stating neither expected_type nor expected_direction asks only that the series draws error bars.", "A series_name matching a series title exactly selects only the series titled so; otherwise every series whose title and series_name overlap is selected.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    }
+  ]
+}

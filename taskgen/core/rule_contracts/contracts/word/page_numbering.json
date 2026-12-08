@@ -1,0 +1,58 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_section_page_number",
+      "libreoffice_unstorable_values": {"format": ["numberInDash", "chineseCounting", "chineseCountingThousand", "decimalEnclosedCircleChinese", "ideographDigital", "japaneseCounting", "taiwaneseCounting", "taiwaneseDigital", "decimalHalfWidth", "decimalFullWidth2", "decimalEnclosedFullstop", "decimalEnclosedParen", "ideographEnclosedCircle", "ideographZodiacTraditional", "japaneseDigitalTenThousand", "vietnameseCounting", "hindiNumbers", "hindiConsonants", "hindiCounting", "thaiNumbers", "thaiCounting", "bahtText", "dollarText", "hex", "iroha", "irohaFullWidth", "custom"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "text": {"type": "string", "description": "Text selecting the section containing a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "restart": {"type": "boolean", "description": "Whether the section restarts page numbering instead of continuing it: a later section states a pgNumType start; the first section states a start other than 1. false asks that no selected section restarts."},
+          "start": {"type": "integer", "description": "Expected number on the section's first page: its pgNumType start, or 1 for a first section stating none."},
+          "format": {"type": "string", "description": "Expected OOXML page-number format token the section's page numbers print in: a PAGE field's \\* number-format switch where it carries one, else the section's pgNumType fmt."}
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [
+          {"required": ["restart"]},
+          {"required": ["start"]},
+          {"required": ["format"]}
+        ]
+      },
+      "semantics": {
+        "selector": "section_index or text/occurrence selects a section; with neither, every section is searched.",
+        "assertion": "restart true, start and format hold together on the same selected section. restart false holds only when no selected section restarts its numbering, and then any stated start and format hold together on one selected section.",
+        "edge_cases": ["A later section restarts when its pgNumType states a start. The first section has no numbering before it and its first page shows 1 either way, so it restarts only at a start other than 1, and a first section stating no start has start 1.", "A start that is not a number fails restart true and false; an unresolved selector fails every expectation.", "With no selector, restart false fails while any section still restarts: one continuing section does not unrestart the others.", "An omitted format is the OOXML default decimal.", "format is what every PAGE field in a header or footer the section shows prints. A \\* number-format switch overrides pgNumType fmt, and the field's format is the one Word and LibreOffice both print: Word takes the first number format among the \\* switches (Arabic, ArabicDash, Ordinal, CardText, OrdText, Hex, DollarText, CircleNum in any case; roman, ROMAN, alphabetic, ALPHABETIC by the case of the numbers), skipping MERGEFORMAT, CHARFORMAT, Upper, Lower, FirstCap and Caps; LibreOffice reads only the first \\* switch and only Arabic, CircleNum, roman, ROMAN, alphabetic and ALPHABETIC spelled exactly, and otherwise prints pgNumType fmt. So pgNumType lowerRoman with PAGE \\* Arabic prints decimal, and PAGE \\* ARABIC (the form LibreOffice saves an Arabic field in) is decimal over a decimal section.", "Where the two readings differ -- PAGE \\* ARABIC or \\* MERGEFORMAT \\* ROMAN over a roman section, an argument in another casing (Roman), or an argument neither application formats with -- the field's format is unknown and fails format. A section whose headers and footers hold no PAGE field is read from pgNumType fmt.", "A later section with titlePg and no first-page header or footer of its own heads its first page differently in the two applications: Word inherits the nearest earlier first-page part or shows none, LibreOffice shows what the previous section shows there. Where the parts they land on differ, format holds only when it holds in both readings, so it and its negation can both fail.", "LibreOffice moves the section boundaries around an index (an INDEX field), so a restart beside it lands after the index, and drops a continuous section break that falls where the page already breaks or saves it as a new-page break, so section_index and restart on a document holding an INDEX field, or a continuous section break at a page break, address other sections once LibreOffice saves it: generation must not ask them on such a document. A table of contents keeps its sections.", "LibreOffice restarts page numbering only at a page break, so it cannot store a restart or a start on a continuous section (w:type continuous): generation must ask for those only on a section beginning on a new page.", "LibreOffice swaps iroha and irohaFullWidth on every save and writes custom only inside markup compatibility, so generation does not ask for them."]
+      }
+    },
+    {
+      "name": "word_footer_page_number",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "text": {"type": "string", "description": "Text selecting the section containing a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "footer_reference_types": {
+            "type": "array",
+            "description": "Effective footer types to inspect; every footer the selected sections show when omitted.",
+            "items": {"type": "string", "enum": ["first", "even", "default"]}
+          },
+          "expected_present": {"type": "boolean", "description": "Whether a PAGE field must be present.", "default": true},
+          "alignment": {"type": "string", "description": "Where the page number sits across the footer: for a PAGE field in a floating text box, the box's horizontal alignment (wp:positionH/wp:align, or VML mso-position-horizontal) within the margins, page or column; else the alignment of a w:ptab in front of the field, provided LibreOffice, which lays a w:ptab out as a w:tab, puts the number there too; else the center or right tab stop the w:tab characters in front of it reach (the paragraph's merged w:tabs; each tab goes to the first stop beyond where the text in front of it has got to); else the w:xAlign of the paragraph's w:framePr; else the paragraph's effective w:jc.", "enum": ["left", "center", "right"]},
+          "decoration": {"type": "string", "description": "Visible decoration around the page number.", "enum": ["dash", "star"]}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "section_index or text selects sections, every section without them; footer_reference_types names which of their effective footers are read, and without it every footer those sections show is read (first only under titlePg, even only under evenAndOddHeaders, default always, each inherited from an earlier section), not every footer part.",
+        "assertion": "With expected_present true, one footer holds a PAGE field and one paragraph holding a PAGE field meets every stated alignment and decoration expectation: a centred plain number and a left one between dashes are not a centred number between dashes. With expected_present false, none of the selected footers holds a PAGE field.",
+        "edge_cases": ["NUMPAGES and PAGEREF do not count as PAGE fields; first and even footers are active only when titlePg and evenAndOddHeaders enable them.", "A section_index or text that resolves to no section, or a footer_reference_types that lists no footer type, fails both expected_present true and false: a selector that addresses nothing never satisfies \"no page number\".", "A later section with titlePg and no first-page footer of its own shows no footer on its first page in Word and the previous section's footer in LibreOffice. Where the two differ, the rule holds only as both show the page, so expected_present true and false can both fail.", "Word places what follows a w:ptab at the tab's alignment; LibreOffice lays a w:ptab out, and saves it, as a w:tab to the next tab stop, past the stops in the paragraph's own alignment. Where the two put the number apart it matches no alignment.", "A page number in a text box (LibreOffice saves a w:framePr frame as one) is placed by the box: a box in the line of a paragraph sits where that paragraph aligns, and a floating box placed at an offset, or aligned inside or outside, matches no alignment. The text box offered as mc:Choice and its mc:Fallback copy are read once.", "The text in front of a tab is not laid out: its width is bounded from its characters and font size (an East Asian wide character a full em, others between the narrowest and widest common fonts draw them), and when the narrowest and widest readings reach stops of different kinds the alignment cannot be told and matches no alignment.", "decoration needs the symbol immediately before and after the PAGE field, with only spaces between: dash is \"- 1 -\" (also —, –, －, a non-breaking hyphen w:noBreakHyphen, U+2010 and U+2011), star \"★ 1 ★\" (also ☆, * and ＊). Only symbols drawn where a reader sees them count: a dash or star under 2 pt, or white or nearly (every channel at least F0) on a white page with no highlight or shading behind it, decorates nothing.", "A PAGE field hidden with w:vanish, directly or through a style, so that neither Word nor LibreOffice prints it is no page number, and a hidden dash or star decorates nothing. LibreOffice prints a field in the formatting of the run its instruction starts in; Word prints PAGE in the formatting of its field code, but in that of its cached result under \\* MERGEFORMAT. So a PAGE field whose instruction is hidden prints in neither, one whose result alone is hidden prints in both, and one hidden under \\* MERGEFORMAT (instruction or result) prints in only one: such a field fails expected_present true and false alike, and answers no alignment or decoration.", "Where the selected footers, each footer content counted once as the rule reads it (LibreOffice saves a copy of a footer for every section and page type showing it; a copy read differently, such as an even-page footer repeating the number centred while the odd pages keep it left, counts on its own), print more page numbers than the seed's did, a seed page number hidden beside a copy still counted, each PAGE field counting on its own, a copy laid out as asked -- a second PAGE field in white 1 pt type, in the visible number's own paragraph or another -- may answer for the visible number, so a stated alignment or decoration fails; a seed without a page number has none a copy could stand in for."]
+      }
+    }
+  ]
+}

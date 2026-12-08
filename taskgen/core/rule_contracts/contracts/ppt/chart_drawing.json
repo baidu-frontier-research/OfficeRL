@@ -1,0 +1,99 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_chart_line_dash",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "chart": {
+            "type": "string",
+            "description": "Select the chart showing this text - its title, an axis title, or a cached label. Omit to ask about every chart the slide draws."
+          },
+          "series": {
+            "type": "string",
+            "description": "The series whose line is asked about, by the name the chart caches for it (its c:tx). Omit to ask about every series the chart draws as a line."
+          },
+          "expected_dash": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "sysDot",
+              "sysDash",
+              "dash",
+              "dashDot",
+              "lgDash",
+              "lgDashDot",
+              "lgDashDotDot"
+            ],
+            "description": "The dash preset a series line must be drawn with, one of those PowerPoint's Dash type menu offers: sysDot is Round Dot, sysDash Square Dot, lgDash Long Dash."
+          }
+        },
+        "required": [
+          "expected_dash"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts the addressed slides draw through p:graphicFrame/c:chart/@r:id, narrowed by chart to the one showing that text. Only the line each series states for itself is read.",
+        "assertion": "In every addressed chart, the series series names, or without it every series the chart draws as a line (a line, scatter, stock or unfilled radar plot; every series where none is), states a line drawn with expected_dash as its dash preset.",
+        "edge_cases": [
+          "A dashed gridline or axis is not a dashed series, and does not answer.",
+          "Without slide, every chart in the deck is addressed.", "A chart of several lines with only one of them dashed is not drawn dashed unless series names that one: which of them a task means is otherwise not known. A chart with no series of that name does not answer.",
+          "A series a:ln stating no a:prstDash, or one without val, is solid, the schema default, which is how LibreOffice writes a solid line; an a:ln that is noFill draws no dash, and an a:custDash is none of the presets. A series stating no a:ln of its own answers nothing.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is."
+        ]
+      }
+    },
+    {
+      "name": "ppt_chart_area_fill",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "chart": {"type": "string", "description": "Select the chart showing this text - its title, an axis title, or one of the labels it caches. Omit to ask about every chart."},
+          "area": {"type": "string", "enum": ["chart_area", "plot_area"], "description": "Which surface of the chart is asked about."},
+          "fill_kind": {"type": "string", "enum": ["solid", "gradient", "picture", "none"], "description": "How that surface is filled."}
+        },
+        "required": ["area", "fill_kind"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the surface's c:spPr (chart namespace) of the named surface on the selected charts.",
+        "assertion": "That surface has to carry the requested fill in every addressed chart.",
+        "edge_cases": [
+          "A surface stating no shape properties is filled by the theme rather than by the author, and matches no requested fill kind, including \"none\".",
+          "The walls and the floor exist only on a three-dimensional chart.",
+          "An a:spPr (DrawingML namespace) placed in the chart part is not the surface's shape properties and fills nothing.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is."
+        ]
+      }
+    },
+    {
+      "name": "ppt_chart_series_fill_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "chart": {"type": "string", "description": "Select the chart showing this text - its title, an axis title, or one of the labels it caches. Omit to ask about every chart."},
+          "series_index": {"type": "integer", "description": "Which series, counted one-based in the order the chart plots them. Omit to ask about any series."},
+          "expected_color": {"type": "string", "description": "The colour the series is drawn in, as a hex value or a named colour."}
+        },
+        "required": ["expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the selected charts' series, keeping the one series_index names: a line, scatter or stock series, or an unfilled radar series, is read from its spPr/a:ln fill, or, when that line is a:noFill, from its markers' c:marker/c:spPr fill (none when the marker symbol is none); every other series from spPr's direct fill, not its outline. Theme colours resolve through the hosting slide's master.",
+        "assertion": "That series has to be drawn in the stated colour in every addressed chart.",
+        "edge_cases": [
+          "A series stating no shape properties is coloured by the chart style rather than by the author, and matches nothing.",
+          "A colour recorded as a theme reference is resolved, so the comparison is between the colours a reader sees.",
+          "Omitting series_index asks whether any series of each chart carries the colour.",
+          "A theme slot named in expected_color by any of its names (accent1 or \"Accent 1\", tx1, \"Text 1\" or 文字1, bg1, \"Background 1\" or 背景1, dk1, lt1, dk2, lt2, hlink, folHlink) matches the unmodified slot and the colour that slot renders through the slide's colour map and theme, which is how LibreOffice saves it; a darker or lighter swatch of it renders another colour and has to be stated as the hex colour it renders as.", "chart is compared as text is drawn: whitespace removed, letter case folded, compatibility forms such as full-width letters folded, and letters drawn alike read as one (a Cyrillic і as i), so a look-alike letter put into a title does not take the chart out of the rule.", "Where the seed's slides now at the addressed positions drew a chart answering the rule (showing chart's text, or any chart when chart is omitted), slides drawing more charts answering it leave which chart the task means unsettled, and the rule fails both ways: a copy the submission adds - carrying the asked edit, behind the original or beside it - does not stand in for the chart the task is about, and the original still counts once its title is edited to stop showing the text, told by where it is drawn and what it shows. A chart added to slides whose seed drew none answering is read as it is.", "In a plot colouring each point by itself (c:varyColors val true or omitted, python-pptx's setting for every pie and doughnut) whose points do not each state a fill (c:dPt), LibreOffice draws every point in its automatic colour whatever the series' c:spPr states, so the series' colour cannot be read and the rule fails."
+        ]
+      }
+    }
+  ]
+}

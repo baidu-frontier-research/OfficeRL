@@ -1,0 +1,226 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_table_alignment",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "expected_alignment": {"type": "string", "enum": ["left", "center", "right"], "description": "Expected horizontal table justification."}
+        },
+        "required": ["table_index", "expected_alignment"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one top-level table. An inline table is read by its effective w:jc: its own w:tblPr, then its table style and the styles that one is based on. A floating table (its own w:tblPr has w:tblpPr) is laid out by its position, so Word and LibreOffice ignore its w:jc and it is read by w:tblpPr instead.",
+        "assertion": "The effective table justification matches expected_alignment.",
+        "edge_cases": ["Word's absent table justification is treated as left.", "A w:jc only the table style chain states is honoured by Word but ignored by LibreOffice, which draws the table at the margin and saves w:jc left, so one that does not place the table at the margin (anything but left or start) cannot be told and fails every expected_alignment; a style's left or start agrees with both.", "A floating table is aligned by w:tblpXSpec left, center or right relative to the margin or the column (w:horzAnchor margin, or text, which an omitted horzAnchor means). Without a w:tblpXSpec, a w:tblpX offset of 0 from the margin or the column, which an omitted tblpX is, sets the table at the left margin and is left. A floating table placed relative to the page, at any other offset, or inside/outside matches no alignment, whatever its w:jc says."]
+      }
+    },
+    {
+      "name": "word_table_floating_position",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "horizontal_alignment": {"type": "string", "enum": ["left", "center", "right"], "description": "Expected horizontal floating alignment."},
+          "horizontal_anchor": {"type": "string", "enum": ["page", "margin", "column"], "description": "page|margin|column as Word's Table Positioning dialog names them; column is stored as w:horzAnchor=\"text\", and an omitted horzAnchor means text."},
+          "vertical_alignment": {"type": "string", "enum": ["top", "center", "bottom"], "description": "Expected vertical floating alignment."},
+          "vertical_anchor": {"type": "string", "enum": ["page", "margin"], "description": "page|margin; an omitted vertAnchor means margin. Word aligns a table top, centre or bottom only relative to the page or the margin: relative to a paragraph it offers a distance, not an alignment, so vertical_alignment cannot be asked relative to one."}
+        },
+        "required": ["table_index", "horizontal_alignment", "horizontal_anchor", "vertical_alignment", "vertical_anchor"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one top-level table and reads its direct tblpPr attributes.",
+        "assertion": "Both alignment specifications and both anchor relations match exactly.",
+        "edge_cases": ["An inline table without tblpPr fails.", "Values outside ST_XAlign/ST_YAlign/ST_HAnchor/ST_VAnchor (for example vertAnchor=\"paragraph\"), and values in another letter case, fail.", "A numeric tblpX/tblpY offset without tblpXSpec/tblpYSpec is not an alignment and fails."]
+      }
+    },
+    {
+      "name": "word_table_width",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "expected_width": {"type": "number", "description": "Expected width in the named unit."},
+          "unit": {"type": "string", "enum": ["percent", "centimeters"], "description": "Unit used by expected_width."},
+          "width_comparison": {"type": "string", "enum": ["equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal"], "default": "equals", "description": "Width comparison."}
+        },
+        "required": ["table_index", "expected_width", "unit"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects tblPr/tblW and requires pct for percent or dxa for centimeters.",
+        "assertion": "The converted width satisfies width_comparison within 0.01 percentage point or 0.05 cm, according to unit.",
+        "edge_cases": ["Auto width and a unit/type mismatch fail.", "A pct width may be written as \"N%\" as well as in fiftieths of a percent."]
+      }
+    },
+    {
+      "name": "word_table_style",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "Optional one-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one, read against the seed as for the other table rules (a table put before the seed's table, or a copy of it, fails the rule both ways); omit to search all tables."},
+          "expected_style": {"type": "string", "description": "Expected table style id or resolved display name."},
+          "style_comparison": {"type": "string", "enum": ["equals", "not_equals", "contains"], "default": "equals", "description": "Style comparison."}
+        },
+        "required": ["expected_style"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one indexed table or searches all tables and reads tblStyle plus its resolved display name.",
+        "assertion": "For equals and contains, at least one selected table's style (id or name, of a style styles.xml defines) satisfies style_comparison. not_equals is a negation over every selected table: each one must have a defined style whose id and name both differ from expected_style.",
+        "edge_cases": ["A table without a style never satisfies not_equals.", "With no table_index, not_equals fails when any one table still uses expected_style, and fails when the body has no table."]
+      }
+    },
+    {
+      "name": "word_table_style_presence",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether a nonempty direct table style reference must exist."}
+        },
+        "required": ["table_index"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one top-level table and reads tblPr/tblStyle/@val.",
+        "assertion": "Reference presence equals expected_present.",
+        "edge_cases": ["A missing table fails even when expected_present is false."]
+      }
+    },
+    {
+      "name": "word_table_look",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "option": {"type": "string", "enum": ["first_row", "last_row", "first_column", "horizontal_banding"], "description": "One conditional table-style option."},
+          "expected_enabled": {"type": "boolean", "default": true, "description": "Whether the selected option must be enabled."}
+        },
+        "required": ["table_index", "option"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects tblPr/tblLook and one named option.",
+        "assertion": "The option's effective enabled state equals expected_enabled.",
+        "edge_cases": ["OOXML noHBand and noVBand are inverted to positive banding semantics; a missing tblLook, or one with no w:val stating no switch, reads as the 04A0 look a new table gets (header row, first column and banded rows on; total row, last column and banded columns off).", "The legacy hex w:val bitmask counts where no named switch is stated; a named switch outside the ST_OnOff values fails both ways."]
+      }
+    },
+    {
+      "name": "word_table_fill",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "expected_color": {"type": "string", "description": "Expected direct fill or theme-fill color."}
+        },
+        "required": ["table_index", "expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the fill every cell of the table is painted with.",
+        "assertion": "Every cell shows expected_color, so a table shaded cell by cell counts, and so does a table style's shading of its cells.",
+        "edge_cases": ["The painted colour counts: val=\"clear\" shows w:fill, \"solid\" paints w:color, other patterns show both, and nil paints nothing; an auto or unstated w:color is black under every pattern but clear (Word's \"Pattern 20%, Automatic\" paints grey), while an auto w:fill paints nothing; a w:fill or w:color that is not the cache of the themeFill or themeColor (with its tint or shade) stated beside it cannot be told -- Word paints the theme colour, LibreOffice the plain one -- and fails every colour. A cell's fill resolves from its tcPr, then the table style's conditional and plain tcPr, Where the cell's own shading paints nothing, shading stated for the table (tblPrEx, tblPr, the style's tblPr) cannot be told -- Word paints it behind the cells, LibreOffice draws no fill from it and drops it on save -- and the cell fails whatever is asked of its fill. So does a cell Word and LibreOffice paint differently from the table style's conditional formats: Word ranks them with the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse, and LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format. A w:shd with no w:val is drawn clear, showing its w:fill; an empty or non-ST_Shd w:val paints nothing."]
+      }
+    },
+    {
+      "name": "word_table_caption",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "expected_caption": {"type": "string", "description": "Visible caption text in the paragraph directly above or below the table."}
+        },
+        "required": ["table_index", "expected_caption"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the body paragraph immediately before or after the table, looking through block content controls and passing over bookmark, permission, proofing and range markers between them.",
+        "assertion": "One selected caption source contains expected_caption ignoring whitespace and case.",
+        "edge_cases": ["Text inside the table and unrelated caption paragraphs do not satisfy the rule.", "w:tblCaption (the table's alt-text title) is not drawn and does not count; hidden text does not count."]
+      }
+    },
+    {
+      "name": "word_table_border_style",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "side": {"type": "string", "enum": ["top", "bottom", "left", "right", "inside_horizontal", "inside_vertical", "outside", "inside", "all"], "description": "One side or border group."},
+          "expected_style": {"type": "string", "enum": ["none", "single", "double", "dashed", "dotted", "dotDash", "dashSmallGap"], "description": "Expected visual border style."}
+        },
+        "required": ["table_index", "side", "expected_style"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects each requested visual side of the table and resolves every cell edge along it.",
+        "assertion": "Every requested visual segment has expected_style; none requires every representation of a segment to be absent or disabled.",
+        "edge_cases": ["Each cell edge on the side resolves from the nearest source stating it: the cell's tcBorders, the row's tblPrEx, the table style's conditional tblStylePr tcBorders that apply under tblLook (a header-row or banded-row line shows over the table's insideH), the table's tblBorders, then the rest of the table style (its wholeTable format, its tcBorders, its tblBorders). A cell's nil or none overrides tblBorders, and in Word every source after it; LibreOffice drops a cell's own nil or none together with the side an applicable conditional format states under the side's own name (a line or nil alike) and draws, on a side inside the table, the first conditional insideH (top or bottom) or insideV (left or right) the applicable formats state, a nil there drawing nothing -- unless the first format stating the side is a header or total row's (for insideH) or a first or last column's (for insideV) -- else the table's borders. Each application draws the segment from its own reading of both edges, so a side one of them clears still gives way there to a line the neighbouring cell draws. A row's first and last cells lie on the table's left and right edges even beside gridBefore or gridAfter. An omitted or auto colour is black, and theme colours are resolved.", "An inside segment is drawn by either adjacent cell's facing edge; when both are drawn one line shows: Word draws the heavier line -- width times the style's weight (single 1, thick 2, double 3, ...; ECMA-376 §17.4.66), and of two of one weight and one style the darker colour (R + B + 2G) -- while LibreOffice ranks the styles -- dashed and dotted lowest, then single and wave, thick, dotDash, dotDotDash, then double, triple, doubleWave and dashDotStroked alike, then dashSmallGap -- and draws the edge of the higher rank when it is at least as wide in w:sz (a double, triple, dotDash or dotDotDash edge even against a single line up to 4.5 times as wide), a dashed or dotted edge giving way to any other style however wide, edges of one style or one rank going by w:sz (dashSmallGap edges up to w:sz 8 all drawn one width) and of one width to the lower or right-hand cell's edge; its pick between other widths, between thick-thin compound styles of different kinds, or with a 3-D, inset, outset or art border is not known. Each picks from its own reading of the two edges; the line both pick, or two edges that look the same, decides, and where they pick lines that look different, or either pick is not known (Word's for one weight in different styles), the segment shows no one line and fails every style, width and colour, none included.", "Word and LibreOffice read a table style's conditional formats differently: Word ranks the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse; LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format; and Word draws a region's insideH/insideV on the lines inside the region and its top/bottom/left/right on its outline (ECMA-376 §17.7.6), while LibreOffice gives each cell of a region the side the applicable formats state and, for a side inside the table none of them states, their insideH/insideV. An edge the two draw differently cannot be told and fails every style, none included, every width and every colour."]
+      }
+    },
+    {
+      "name": "word_table_border_width",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "side": {"type": "string", "enum": ["top", "bottom", "left", "right", "inside_horizontal", "inside_vertical", "outside", "inside", "all"], "description": "One side or border group."},
+          "expected_points": {"type": "number", "description": "Expected border width in points, as Word shows it (one line of a compound border) or as LibreOffice shows it (the whole border)."}
+        },
+        "required": ["table_index", "side", "expected_points"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects each requested visual side of the table and resolves every cell edge along it.",
+        "assertion": "Every requested visual segment has an enabled representation matching expected_points within 0.05 point.",
+        "edge_cases": ["A border's width reads two ways and either equal to expected_points passes: w:sz/8 is the width of one of its lines, which Word's Width field shows, and LibreOffice's Width field shows the whole border -- 3 x w:sz/8 for double, triple, doubleWave and dashDotStroked (LibreOffice's 1.5 pt Double saves w:sz 4); 2 x w:sz/8 for thick, the medium-gap thin-thick styles, threeDEmboss and threeDEngrave; w:sz/8 + 1.5 for the small-gap and w:sz/8 + 2.25 for the large-gap thin-thick styles; 2 x w:sz/8 + 0.75 for inset and outset; w:sz/8 for every single-line style.", "Each cell edge on the side resolves from the nearest source stating it: the cell's tcBorders, the row's tblPrEx, the table style's conditional tblStylePr tcBorders that apply under tblLook (a header-row or banded-row line shows over the table's insideH), the table's tblBorders, then the rest of the table style (its wholeTable format, its tcBorders, its tblBorders). A cell's nil or none overrides tblBorders, and in Word every source after it; LibreOffice drops a cell's own nil or none together with the side an applicable conditional format states under the side's own name (a line or nil alike) and draws, on a side inside the table, the first conditional insideH (top or bottom) or insideV (left or right) the applicable formats state, a nil there drawing nothing -- unless the first format stating the side is a header or total row's (for insideH) or a first or last column's (for insideV) -- else the table's borders. Each application draws the segment from its own reading of both edges, so a side one of them clears still gives way there to a line the neighbouring cell draws. A row's first and last cells lie on the table's left and right edges even beside gridBefore or gridAfter. An omitted or auto colour is black, and theme colours are resolved.", "A missing or disabled segment fails.", "An inside segment is drawn by either adjacent cell's facing edge; when both are drawn one line shows: Word draws the heavier line -- width times the style's weight (single 1, thick 2, double 3, ...; ECMA-376 §17.4.66), and of two of one weight and one style the darker colour (R + B + 2G) -- while LibreOffice ranks the styles -- dashed and dotted lowest, then single and wave, thick, dotDash, dotDotDash, then double, triple, doubleWave and dashDotStroked alike, then dashSmallGap -- and draws the edge of the higher rank when it is at least as wide in w:sz (a double, triple, dotDash or dotDotDash edge even against a single line up to 4.5 times as wide), a dashed or dotted edge giving way to any other style however wide, edges of one style or one rank going by w:sz (dashSmallGap edges up to w:sz 8 all drawn one width) and of one width to the lower or right-hand cell's edge; its pick between other widths, between thick-thin compound styles of different kinds, or with a 3-D, inset, outset or art border is not known. Each picks from its own reading of the two edges; the line both pick, or two edges that look the same, decides, and where they pick lines that look different, or either pick is not known (Word's for one weight in different styles), the segment shows no one line and fails every style, width and colour, none included.", "Word and LibreOffice read a table style's conditional formats differently: Word ranks the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse; LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format; and Word draws a region's insideH/insideV on the lines inside the region and its top/bottom/left/right on its outline (ECMA-376 §17.7.6), while LibreOffice gives each cell of a region the side the applicable formats state and, for a side inside the table none of them states, their insideH/insideV. An edge the two draw differently cannot be told and fails every style, none included, every width and every colour."]
+      }
+    },
+    {
+      "name": "word_table_border_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "side": {"type": "string", "enum": ["top", "bottom", "left", "right", "inside_horizontal", "inside_vertical", "outside", "inside", "all"], "description": "One side or border group."},
+          "expected_color": {"type": "string", "description": "Expected visual border color or theme color."}
+        },
+        "required": ["table_index", "side", "expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects each requested visual side of the table and resolves every cell edge along it.",
+        "assertion": "Every requested visual segment has an enabled representation matching expected_color.",
+        "edge_cases": ["Each cell edge on the side resolves from the nearest source stating it: the cell's tcBorders, the row's tblPrEx, the table style's conditional tblStylePr tcBorders that apply under tblLook (a header-row or banded-row line shows over the table's insideH), the table's tblBorders, then the rest of the table style (its wholeTable format, its tcBorders, its tblBorders). A cell's nil or none overrides tblBorders, and in Word every source after it; LibreOffice drops a cell's own nil or none together with the side an applicable conditional format states under the side's own name (a line or nil alike) and draws, on a side inside the table, the first conditional insideH (top or bottom) or insideV (left or right) the applicable formats state, a nil there drawing nothing -- unless the first format stating the side is a header or total row's (for insideH) or a first or last column's (for insideV) -- else the table's borders. Each application draws the segment from its own reading of both edges, so a side one of them clears still gives way there to a line the neighbouring cell draws. A row's first and last cells lie on the table's left and right edges even beside gridBefore or gridAfter. An omitted or auto colour is black, and theme colours are resolved.", "A missing or disabled segment fails.", "An inside segment is drawn by either adjacent cell's facing edge; when both are drawn one line shows: Word draws the heavier line -- width times the style's weight (single 1, thick 2, double 3, ...; ECMA-376 §17.4.66), and of two of one weight and one style the darker colour (R + B + 2G) -- while LibreOffice ranks the styles -- dashed and dotted lowest, then single and wave, thick, dotDash, dotDotDash, then double, triple, doubleWave and dashDotStroked alike, then dashSmallGap -- and draws the edge of the higher rank when it is at least as wide in w:sz (a double, triple, dotDash or dotDotDash edge even against a single line up to 4.5 times as wide), a dashed or dotted edge giving way to any other style however wide, edges of one style or one rank going by w:sz (dashSmallGap edges up to w:sz 8 all drawn one width) and of one width to the lower or right-hand cell's edge; its pick between other widths, between thick-thin compound styles of different kinds, or with a 3-D, inset, outset or art border is not known. Each picks from its own reading of the two edges; the line both pick, or two edges that look the same, decides, and where they pick lines that look different, or either pick is not known (Word's for one weight in different styles), the segment shows no one line and fails every style, width and colour, none included.", "Word and LibreOffice read a table style's conditional formats differently: Word ranks the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse; LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format; and Word draws a region's insideH/insideV on the lines inside the region and its top/bottom/left/right on its outline (ECMA-376 §17.7.6), while LibreOffice gives each cell of a region the side the applicable formats state and, for a side inside the table none of them states, their insideH/insideV. An edge the two draw differently cannot be told and fails every style, none included, every width and every colour.", "A border whose w:color is not the cache of the w:themeColor (with its w:themeTint or w:themeShade) stated beside it shows no one colour and fails every colour: Word paints the theme colour, LibreOffice the w:color."]
+      }
+    },
+    {
+      "name": "word_table_indent",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "expected_indent_cm": {"type": "number", "description": "How far the table is indented from the left margin, in centimetres."},
+          "indent_comparison": {"type": "string", "enum": ["equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal"], "default": "equals", "description": "Width comparison."}
+        },
+        "required": ["table_index", "expected_indent_cm"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "table_index names one top-level body table, one-based.",
+        "assertion": "The table's left edge, as its w:tblInd places it, has to lie that distance from the margin, to within half a millimetre.",
+        "edge_cases": [
+          "A table with no w:tblInd sits at the margin, so asking for no indent is answered by the element being absent as much as by it saying zero.",
+          "An indent stored in anything but twips is not converted and matches nothing.",
+          "This is the whole table's indent; the indent of the paragraphs inside a cell is asked with word_table_cell_indent.",
+          "A left-to-right table centred or right-aligned by its own w:jc (center, right or end) is not indented: Word and LibreOffice ignore its w:tblInd, so it reads as 0. Where only the table style chain centres or right-aligns it, Word does so and ignores w:tblInd while LibreOffice ignores the style's w:jc and indents the table by w:tblInd, so the indent cannot be told and the rule fails for every value.",
+          "Below compatibilityMode 15 in word/settings.xml (or with none stated, and in every LibreOffice save, which writes 12) w:tblInd places the first cell's text, and Word and LibreOffice draw the edge the first cell's left margin (tcMar, tblCellMar, the table style's, else 0.19 cm) further out. Word's Table Properties then shows w:tblInd as the indent and LibreOffice shows the edge, saving w:tblInd with the margin added, so either the stated w:tblInd or it minus that margin answers."
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,321 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_shape_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "part": {
+            "type": "string",
+            "enum": [
+              "slide",
+              "layout",
+              "master"
+            ],
+            "description": "Which part holds the shape: the slide itself, the layout it applies, or the master behind that layout.",
+            "default": "slide"
+          },
+          "shape_name": {
+            "type": "string",
+            "description": "Select the shapes whose recorded name or alternative text is this, or carries it as whole words, offering alternatives separated by \"|\". Omit to ask about every shape in scope. A placeholder answers to the name PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), and never to a name or alternative text of its own, on any file: LibreOffice renames every placeholder \"PlaceHolder N\" and drops its alternative text when it saves."
+          },
+          "expected_texts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The phrases asserted about the selected shapes."
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "contains_any",
+              "contains_all",
+              "equals",
+              "absent"
+            ],
+            "description": "How the shapes must relate to expected_texts.",
+            "default": "contains_any"
+          }
+        },
+        "required": [
+          "expected_texts"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every p:sp on the shape trees in scope, groups included, and narrows them by shape_name, which never looks at the text so that the text stays the assertion.",
+        "assertion": "One selected shape contains any of expected_texts, contains all of them, or equals one of them; \"absent\" instead requires that no selected shape contains any of them.",
+        "edge_cases": [
+          "Text is compared with whitespace removed and letter case folded, because a phrase typed once is stored as however many runs PowerPoint chose.",
+          "A scope holding no text box fails every relation, \"absent\" included, so a missing slide or a deleted named shape never satisfies a removal.",
+          "\"absent\" with slide also needs the seed the task started from, since deleting the slide moves the next one into its position: it reads the submission's slide at position slide, as every other relation does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is; without the seed it fails. Without slide the whole deck answers, and \"absent\" on the slides themselves (part slide) needs the seed too, since deleting the slides showing the text takes it away with everything else: every seed slide is followed to wherever the submission now has it and read there, with the slides the task added, and a seed slide the submission no longer carries fails the rule unless no box the rule reads on it showed any of expected_texts; without the seed it fails. A slide put in the seed slide's place is not that slide: unless the seed's slide drew a single object and the slide put there is no copy of another of the seed's slides, the slide there has to keep a text frame saying what it said or an object drawn where it was in a place of its own. A placeholder left where its layout puts it, whether it states that rectangle (as LibreOffice writes it) or not, does not count, since a new slide of that layout draws one there too, and nor does an object of a kind another slide of the seed draws in the same place -- the title box or full-slide background a hand-laid deck repeats on every slide -- so a slide whose every text frame was rewritten and whose objects all sit where the deck's other slides have theirs cannot be told from a copy of another slide, and fails.",
+          "A text box hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn and is not in scope.",
+          "Without slide, every slide answers, and for a layout or master every part any slide applies.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "shape_name answers to whole words of a longer name or alternative text, a run of CJK characters counting as one word: \"Title\" answers to \"Title 1\" but not to \"Subtitle 2\", and \"标题\" to \"标题 1\" but not to \"副标题 2\". When some shape in scope is named exactly shape_name, only those are selected.",
+          "shape_name is read whole first, \"|\" included; only when no shape in scope answers to it whole does each part between \"|\" answer as an alternative.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from has a shape answering to shape_name on the parts the rule reads, and more text boxes stand for it on the submission's parts than on the parts of the seed's slides now at those positions -- a copy named alike saying the expected text, beside the original renamed, which nobody sees, and still saying what it said -- which shape the task means cannot be told, so the rule fails, for relation absent too. A text box stands for the seed's shape when it answers to the name as closely, or can be the shape kept: saying nearly what it said, or drawn where it was. Without the seed every shape answering answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_title_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "title_kind": {
+            "type": "string",
+            "enum": [
+              "title",
+              "subtitle"
+            ],
+            "description": "Which of the two the rule reads.",
+            "default": "title"
+          },
+          "expected_text": {
+            "type": "string",
+            "description": "The phrase the title must carry."
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "contains",
+              "equals"
+            ],
+            "description": "Whether the title has to carry the phrase or read exactly as it.",
+            "default": "contains"
+          }
+        },
+        "required": [
+          "expected_text"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the shape presenting the title: one filling a title or ctrTitle placeholder (a subTitle placeholder for title_kind subtitle). Only on a slide with no such placeholder does a text box whose recorded name says title (or subtitle) answer.",
+        "assertion": "The selected title contains expected_text, or equals it when relation is equals.",
+        "edge_cases": [
+          "A deck laid out by hand carries no title placeholder, so there the name a text box gives itself answers; a named text box never outranks a title placeholder on the same slide.",
+          "A slide with no title at all fails rather than falling back to another text box.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_text_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_text": {
+            "type": "string",
+            "description": "The phrase to look for on each slide."
+          },
+          "expected_count": {
+            "type": "integer",
+            "description": "How many slides must show the phrase."
+          },
+          "count_comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "greater_than"
+            ],
+            "description": "How the counted number must relate to expected_count.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "expected_text",
+          "expected_count"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the text each object PowerPoint draws on each slide shows, one object at a time, in presentation order: a shape, a table cell, a shape of a SmartArt graphic, a chart's title or the title of an axis it draws.",
+        "assertion": "The number of slides showing expected_text relates to expected_count as count_comparison states; a slide shows it when one object on it does.",
+        "edge_cases": [
+          "A phrase split across runs still counts, because the comparison removes whitespace and folds letter case.",
+          "The end of one object's text and the start of another's do not make a phrase neither shows.",
+          "PowerPoint lays a SmartArt graphic out from its data model and LibreOffice draws the shapes cached beside it, so where the two hold different text the count has to hold as both show it, and a phrase only one of them draws satisfies neither the rule nor its negation.",
+          "A shape flagged hidden with a spelling outside true, false, 1 and 0 satisfies neither the rule nor its negation, since LibreOffice draws it.",
+          "A table cell a merge swallowed (a:tc hMerge or vMerge on, or a cell within the gridSpan columns and rowSpan rows of a cell before it, whatever its own flag says, as LibreOffice merges by the spans) is not drawn, so the text it still holds is not read; LibreOffice drops that text when it saves. A merge flag spelled outside true, false, 1 and 0 satisfies neither the rule nor its negation.",
+          "A text box on the slide's layout or master that fills no placeholder is drawn on every slide using it, so its text is the slide's, unless the slide (or, for the master's, the layout) hides background graphics (showMasterSp=\"0\"); a placeholder there is only the pattern for the slides' own and is not read.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "A count no slide showing the phrase meets (equals 0, or at most some) also needs the seed the task started from, since deleting the slides showing it meets it too: every seed slide is followed to wherever the submission now has it, and a seed slide the submission no longer carries fails the rule unless no object of its own showed the phrase (the layout's and master's are read on the slides still using them); without the seed it fails."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_shows_date",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "date_order": {
+            "type": "string",
+            "enum": [
+              "year_month_day",
+              "any"
+            ],
+            "description": "The order the date must be written in; 'any' also accepts day/month-first figures, month names and every date field.",
+            "default": "year_month_day"
+          },
+          "update": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "fixed",
+              "any"
+            ],
+            "description": "Whether the date must update itself (a date field), stay as typed (a date written as text, with no date field on the slide), or either.",
+            "default": "any"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the text of the objects the addressed slides draw, text boxes and table cells alike.",
+        "assertion": "By default the text carries a year-month-day date, with the Chinese units or with separators (2026-09-28, 2026/9/28), or the slide carries a date field (a:fld of type datetime, datetimeFigureOut, datetime1-5, datetime8 or datetime9) whose run language is Chinese, Japanese or Korean, since those languages write every full date year first. With date_order any, any full calendar date (9/28/2026, 28.09.2026, September 28, 2026, 28 September 2026) or any date field (datetime, datetimeFigureOut, datetime1-5, datetime8, datetime9) satisfies the rule. With update automatic only a date field answers; with update fixed only a date written as text, on a slide that prints no date field, answers.",
+        "edge_cases": [
+          "Without slide, any slide showing a date satisfies the rule.",
+          "A month and year alone, or a time alone, is not a date.",
+          "Each paragraph is read on its own; text in neighbouring shapes or paragraphs is not joined into one date.",
+          "The text a date, time or slide-number field cached is not read, since the application shows the current value instead.",
+          "A date_order or update the rule cannot read fails.",
+          "A slide showing both a date field and a typed date shows a date that updates, so it is not fixed.",
+          "An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, so a date in it is not shown.",
+          "A table cell a merge swallowed (a:tc hMerge or vMerge on, or a cell within the gridSpan columns and rowSpan rows of a cell before it, whatever its own flag says, as LibreOffice merges by the spans) is not drawn, so the text it still holds is not read; LibreOffice drops that text when it saves. A merge flag spelled outside true, false, 1 and 0 cannot be told, and the rule fails.",
+          "LibreOffice shows a date field in its English form whatever its language and writes it back as en-US once it reopens its own save, so generation does not pair update automatic with date_order year_month_day.",
+          "A text box on the slide's layout or master that fills no placeholder is drawn on every slide using it, so its text is the slide's, unless the slide (or, for the master's, the layout) hides background graphics (showMasterSp=\"0\"); a placeholder there is only the pattern for the slides' own and is not read.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it (a group stating no a:xfrm draws its members where they say), is shown by neither application and says nothing on the slide, so a date typed there is not shown. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "A date field prints a date that updates whatever its language, so with update fixed a slide showing a date field in any language -- an en-US one beside a typed year-first date included -- shows no fixed date."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_has_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every text frame the addressed slides draw: each p:sp, groups included, and each table cell.",
+        "assertion": "One of them holds text once whitespace is removed.",
+        "edge_cases": [
+          "A slide holding only pictures or empty placeholders fails.",
+          "Text in a shape hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not shown.",
+          "The date, footer, slide-number and header placeholders (p:ph type dt, ftr, sldNum, hdr) that Header and Footer switches on are not the slide's text, nor are date and slide-number fields (a:fld type datetime*, slidenum) anywhere, so a slide showing only its number fails.",
+          "A table cell a merge swallowed (a:tc hMerge or vMerge on, or a cell within the gridSpan columns and rowSpan rows of a cell before it, whatever its own flag says, as LibreOffice merges by the spans) is not drawn, so the text it still holds is not read; LibreOffice drops that text when it saves. A merge flag spelled outside true, false, 1 and 0 cannot be told, and the rule fails."
+        ]
+      }
+    },
+    {
+      "name": "ppt_text_replaced",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "old_text": {
+            "type": "string",
+            "description": "The phrase the task replaces, compared with whitespace removed and letter case folded."
+          },
+          "new_text": {
+            "type": "string",
+            "description": "The phrase that replaces it."
+          }
+        },
+        "required": [
+          "old_text",
+          "new_text"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:p paragraph the slides of both the seed and the submission draw -- text boxes and table cells alike -- and counts the phrases in each, with whitespace removed and letter case folded.",
+        "assertion": "The seed says old_text at least once; the submission says it nowhere; and the submission says new_text at least as often as the seed said old_text and new_text together.",
+        "edge_cases": [
+          "The seed is the file the task started from, which the scorer is given with the submission; without it the rule fails, since what changed cannot be read from the result alone.",
+          "Where new_text contains old_text, as cats contains cat, the occurrences inside new_text are not counted as old_text left behind.",
+          "Deleting the phrase instead of replacing it fails, because the new phrase is then too rare.",
+          "Curly quotes, an ellipsis, en and em dashes, non-breaking hyphens and vulgar fractions read as the ' \" ... - and 1/2 typed for them, as AutoCorrect turns one into the other, so phrases differing only in them are one phrase: such an old_text and new_text make the rule fail.",
+          "Speaker notes are not slides and are not read.",
+          "An object hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn: its text is not on the slide, in the seed or in the submission.",
+          "A table cell a merge swallowed (a:tc hMerge or vMerge on, or a cell within the gridSpan columns and rowSpan rows of a cell before it, whatever its own flag says, as LibreOffice merges by the spans) is not drawn, so the text it still holds is not read; LibreOffice drops that text when it saves. A merge flag spelled outside true, false, 1 and 0 cannot be told, and the rule fails.",
+          "A text box on the slide's layout or master that fills no placeholder is drawn on every slide using it, so its text is the slide's, unless the slide (or, for the master's, the layout) hides background graphics (showMasterSp=\"0\"); a placeholder there is only the pattern for the slides' own and is not read.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it (a group stating no a:xfrm draws its members where they say), is shown by neither application and says nothing on the slide, in the seed or in the submission, so the old phrase parked there is not left on a slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Every paragraph the slides show is read: text boxes, table cells, the shapes of a SmartArt graphic and a chart's titles, each line of a graphic's text its own paragraph; a SmartArt graphic whose cached shapes and data model say different things has to be replaced as both show it.",
+          "old_text is left wherever a paragraph says it or draws it: a letter swapped for a look-alike (a Cyrillic о for an o) still draws it. new_text counts only where it is drawn, not in a run set under 2 pt, given no fill, or painted in the colour behind it (white on a white slide or box), so deleting the old phrase and hiding the new one fails."
+        ]
+      }
+    },
+    {
+      "name": "ppt_footer_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "expected_text": {
+            "type": "string",
+            "description": "What the footer must say, compared with whitespace removed and letter case folded."
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "contains",
+              "equals"
+            ],
+            "description": "Whether the footer must contain the text or say exactly it.",
+            "default": "contains"
+          },
+          "skip_first_slide": {
+            "type": "boolean",
+            "description": "Leave the first slide out, as a deck whose title slide shows no footer does.",
+            "default": false
+          }
+        },
+        "required": [
+          "expected_text"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads, on each addressed slide, the p:sp shapes filling a footer placeholder (p:ph@type ftr) and the text they show.",
+        "assertion": "Every addressed slide has a footer placeholder whose text contains expected_text, or equals it for relation equals.",
+        "edge_cases": [
+          "A footer set on the layout or the master but not carried onto the slide is not shown by the slide, so it does not count.",
+          "With skip_first_slide and no slide named, a one-slide deck addresses nothing and fails.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches."
+        ]
+      },
+      "variants": [
+        { "name": "every_slide", "params": {"skip_first_slide": false} },
+        { "name": "after_cover", "params": {"skip_first_slide": true} }
+      ]
+    }
+  ]
+}

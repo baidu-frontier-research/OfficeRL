@@ -1,0 +1,456 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_shape_animation_start",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "shape_kind": {
+            "type": "string",
+            "enum": [
+              "shape",
+              "picture",
+              "graphic_frame"
+            ],
+            "description": "Select the first shape of this kind on the slide: picture is a picture as every picture rule reads one (a p:pic that is no sound or movie, or a text-free p:sp whose own a:blipFill stretches an image, LibreOffice's form for a picture cropped to a shape), shape any other p:sp, and graphic_frame the p:graphicFrame that holds a table, a chart, or SmartArt. A sound or a movie, though stored as a p:pic, is none of these."
+          },
+          "shape_text": {
+            "type": "string",
+            "description": "Select the shape whose text contains this, compared with whitespace removed and letter case folded."
+          },
+          "shape_name": {
+            "type": "string",
+            "description": "Select the shape whose name or alternative text is this or carries it as whole words, compared with whitespace removed and letter case folded. A placeholder answers to the name PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), and never to a name or alternative text of its own, on any file: LibreOffice renames every placeholder \"PlaceHolder N\" and drops its alternative text when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name and alternative text, and answers to them."
+          },
+          "start": {
+            "type": "string",
+            "enum": [
+              "on_click",
+              "with_previous",
+              "after_previous"
+            ],
+            "description": "When the animation begins."
+          }
+        },
+        "required": [
+          "slide",
+          "start"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Takes the shape the slide places on its own p:spTree, directly or inside the mc:AlternateContent branch PowerPoint takes (its form for an equation text box), that answers to the handles given: shape_text the shape whose text is or contains it, shape_name the shape whose name or alternative text is it or carries it as whole words, a placeholder only by the name PowerPoint gives its kind (a shape that is the handle exactly before one that only contains it, else the first), and shape_kind the first shape of that kind. Then takes every p:spTgt in the slide's timing naming that shape, and reads the p:cBhvr holding the target, the enclosing p:cTn that carries the preset and the start condition, and the p:animEffect around it.",
+        "assertion": "One animation of the shape begins as start says, read from where the timing places its effect, which is what PowerPoint and LibreOffice play: in the main sequence (p:cTn@nodeType=\"mainSeq\") each click group it lists waits for the advance unless its p:stCondLst begins it with the slide, the groups inside a click group begin at their p:cond@delay from its start, and the effects inside a group begin with it. The first effect of a click group's first group is on_click when the click group waits for the advance; a later effect of that group is with_previous; an effect of a later group is with_previous when it begins as the group before it does or while that one still runs, and after_previous once it has ended (its begin delay at least that group's delay plus the longest of its effects' delay and running time). An effect of an interactive sequence waits for the click on its trigger and is on_click.",
+        "edge_cases": [
+          "A mediacall effect (presetClass=\"mediacall\"), which plays, pauses or stops a sound or a movie, is media playback rather than an animation of the object it targets, and is not read: so is a play command (a p:cmd that runs no OLE verb) whose node states no presetClass, which both applications play all the same and LibreOffice saves without one.",
+          "At least one handle has to be given; a rule naming none selects no shape and fails.",
+          "A shape nested in a group is not a shape of the slide.",
+          "A shape the timing never targets has no animation and fails.",
+          "p:cTn@nodeType is the animation pane's label and never overrides the timing: an effect labelled withEffect or afterEffect in a click group of its own still waits for that click, and one labelled clickEffect beside the first effect of its group plays with it.",
+          "Where the timing leaves two starts that play alike, the label names the one the author chose when it is one of them: the first effect of a click group that begins with the slide (PowerPoint's cond delay=\"indefinite\" beside an onBegin cond, LibreOffice's cond delay=\"0\"), or an effect of a later group following a group that takes no time. Without such a label both starts hold.",
+          "An effect outside any sequence begins with the slide unless a time node it sits in waits for a click.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once.",
+          "shape_text and shape_name never cut a number short (\"Title 1\" is not \"Title 10\"), and a shape whose text or name is exactly the one given wins over an earlier shape that only contains it.",
+          "shape_name answers to whole words of a longer name or alternative text: \"Title\" answers to \"Title 1\" but not to \"Subtitle 2\". A placeholder's own cNvPr name and alternative text never answer, so a title placeholder python-pptx named \"Big Heading\" is \"Title 1\" before and after LibreOffice saves it as \"PlaceHolder 1\"."
+        ]
+      }
+    },
+    {
+      "name": "ppt_shape_animation_effect",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "shape_kind": {
+            "type": "string",
+            "enum": [
+              "shape",
+              "picture",
+              "graphic_frame"
+            ],
+            "description": "Select the first shape of this kind on the slide: picture is a picture as every picture rule reads one (a p:pic that is no sound or movie, or a text-free p:sp whose own a:blipFill stretches an image, LibreOffice's form for a picture cropped to a shape), shape any other p:sp, and graphic_frame the p:graphicFrame that holds a table, a chart, or SmartArt. A sound or a movie, though stored as a p:pic, is none of these."
+          },
+          "shape_text": {
+            "type": "string",
+            "description": "Select the shape whose text contains this, compared with whitespace removed and letter case folded."
+          },
+          "shape_name": {
+            "type": "string",
+            "description": "Select the shape whose name or alternative text is this or carries it as whole words, compared with whitespace removed and letter case folded. A placeholder answers to the name PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), and never to a name or alternative text of its own, on any file: LibreOffice renames every placeholder \"PlaceHolder N\" and drops its alternative text when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name and alternative text, and answers to them."
+          },
+          "filter": {
+            "type": "string",
+            "description": "The transition filter, from p:animEffect@filter, such as fade or wipe(down): one of the filters both applications play (the list ppt_distinct_animation_preset_count gives), or dissolve; letter case and spacing aside."
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out",
+              "none"
+            ],
+            "description": "Whether the effect brings the shape in or takes it out, from p:animEffect@transition; unstated is in, the schema default."
+          }
+        },
+        "required": [
+          "slide"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Takes the shape the slide places on its own p:spTree, directly or inside the mc:AlternateContent branch PowerPoint takes (its form for an equation text box), that answers to the handles given: shape_text the shape whose text is or contains it, shape_name the shape whose name or alternative text is it or carries it as whole words, a placeholder only by the name PowerPoint gives its kind (a shape that is the handle exactly before one that only contains it, else the first), and shape_kind the first shape of that kind. Then takes every p:spTgt in the slide's timing naming that shape, and reads the p:cBhvr holding the target, the enclosing p:cTn that carries the preset and the start condition, and the p:animEffect around it.",
+        "assertion": "One p:animEffect animating the shape plays the filter given and states the direction given. The filter it plays is its p:animEffect@filter when that is spelled exactly, letter case included, as one of the filters both applications play, and dissolve otherwise; the filter and the direction given are compared with whitespace removed and letter case folded. At least one of them has to be given.",
+        "edge_cases": ["At least one handle has to be given; a rule naming none selects no shape and fails.",
+          "A shape nested in a group is not a shape of the slide.",
+          "A shape the timing never targets has no animation and fails.",
+          "The filter and the direction have to line up on one effect, not merely occur on the slide.",
+          "A filter the file spells otherwise than both applications play it (Wipe(Down), wipe without a direction, wheel(5), fly(fromRight)) plays as dissolve: it answers filter dissolve and not the filter it names.",
+          "A filter given that neither application plays (fly(fromRight), zoom(in), wipe without a direction) names nothing the slide can show and fails, even where the file spells it.",
+          "An animation that is not a p:animEffect, such as a motion path, states no filter and fails.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once.",
+          "shape_text and shape_name never cut a number short (\"Title 1\" is not \"Title 10\"), and a shape whose text or name is exactly the one given wins over an earlier shape that only contains it.",
+          "shape_name answers to whole words of a longer name or alternative text: \"Title\" answers to \"Title 1\" but not to \"Subtitle 2\". A placeholder's own cNvPr name and alternative text never answer, so a title placeholder python-pptx named \"Big Heading\" is \"Title 1\" before and after LibreOffice saves it as \"PlaceHolder 1\"."]
+      }
+    },
+    {
+      "name": "ppt_shape_animation_duration",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "shape_kind": {
+            "type": "string",
+            "enum": [
+              "shape",
+              "picture",
+              "graphic_frame"
+            ],
+            "description": "Select the first shape of this kind on the slide: picture is a picture as every picture rule reads one (a p:pic that is no sound or movie, or a text-free p:sp whose own a:blipFill stretches an image, LibreOffice's form for a picture cropped to a shape), shape any other p:sp, and graphic_frame the p:graphicFrame that holds a table, a chart, or SmartArt. A sound or a movie, though stored as a p:pic, is none of these."
+          },
+          "shape_text": {
+            "type": "string",
+            "description": "Select the shape whose text contains this, compared with whitespace removed and letter case folded."
+          },
+          "shape_name": {
+            "type": "string",
+            "description": "Select the shape whose name or alternative text is this or carries it as whole words, compared with whitespace removed and letter case folded. A placeholder answers to the name PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), and never to a name or alternative text of its own, on any file: LibreOffice renames every placeholder \"PlaceHolder N\" and drops its alternative text when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name and alternative text, and answers to them."
+          },
+          "expected_milliseconds": {
+            "type": "integer",
+            "description": "Expected time in milliseconds."
+          }
+        },
+        "required": [
+          "slide",
+          "expected_milliseconds"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Takes the shape the slide places on its own p:spTree, directly or inside the mc:AlternateContent branch PowerPoint takes (its form for an equation text box), that answers to the handles given: shape_text the shape whose text is or contains it, shape_name the shape whose name or alternative text is it or carries it as whole words, a placeholder only by the name PowerPoint gives its kind (a shape that is the handle exactly before one that only contains it, else the first), and shape_kind the first shape of that kind. Then takes every p:spTgt in the slide's timing naming that shape, and reads the p:cBhvr holding the target, the enclosing p:cTn that carries the preset and the start condition, and the p:animEffect around it.",
+        "assertion": "One effect targeting the shape runs for expected_milliseconds.",
+        "edge_cases": [
+          "A mediacall effect (presetClass=\"mediacall\"), which plays, pauses or stops a sound or a movie, is media playback rather than an animation of the object it targets, and is not read: so is a play command (a p:cmd that runs no OLE verb) whose node states no presetClass, which both applications play all the same and LibreOffice saves without one.",
+          "At least one handle has to be given; a rule naming none selects no shape and fails.",
+          "A shape nested in a group is not a shape of the slide.",
+          "A shape the timing never targets has no animation and fails.",
+          "The duration is the time the effect runs, which is what the Duration box in PowerPoint sets together with any behaviour delay inside the effect, not the delay before the effect starts.",
+          "An animation with no stated duration fails rather than counting as the default.",
+          "expected_milliseconds is the effect's running time: from its start to the end of its last behaviour, each behaviour's cBhvr/cTn delay plus its running time. A behaviour runs its dur once per play its repeatCount states, and twice with autoRev, which plays it forward and back: the Pulse emphasis is a 250 ms scale reversed, an effect of half a second. A behaviour repeating without end has no running time. The effect node's own dur and repeatCount are not read: the repeat an author sets is ppt_animation_repeat's.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once.",
+          "shape_text and shape_name never cut a number short (\"Title 1\" is not \"Title 10\"), and a shape whose text or name is exactly the one given wins over an earlier shape that only contains it.",
+          "shape_name answers to whole words of a longer name or alternative text: \"Title\" answers to \"Title 1\" but not to \"Subtitle 2\". A placeholder's own cNvPr name and alternative text never answer, so a title placeholder python-pptx named \"Big Heading\" is \"Title 1\" before and after LibreOffice saves it as \"PlaceHolder 1\"."
+        ]
+      }
+    },
+    {
+      "name": "ppt_shape_animation_delay",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "shape_kind": {
+            "type": "string",
+            "enum": [
+              "shape",
+              "picture",
+              "graphic_frame"
+            ],
+            "description": "Select the first shape of this kind on the slide: picture is a picture as every picture rule reads one (a p:pic that is no sound or movie, or a text-free p:sp whose own a:blipFill stretches an image, LibreOffice's form for a picture cropped to a shape), shape any other p:sp, and graphic_frame the p:graphicFrame that holds a table, a chart, or SmartArt. A sound or a movie, though stored as a p:pic, is none of these."
+          },
+          "shape_text": {
+            "type": "string",
+            "description": "Select the shape whose text contains this, compared with whitespace removed and letter case folded."
+          },
+          "shape_name": {
+            "type": "string",
+            "description": "Select the shape whose name or alternative text is this or carries it as whole words, compared with whitespace removed and letter case folded. A placeholder answers to the name PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), and never to a name or alternative text of its own, on any file: LibreOffice renames every placeholder \"PlaceHolder N\" and drops its alternative text when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name and alternative text, and answers to them."
+          },
+          "expected_milliseconds": {
+            "type": "integer",
+            "description": "Expected time in milliseconds."
+          }
+        },
+        "required": [
+          "slide",
+          "expected_milliseconds"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Takes the shape the slide places on its own p:spTree, directly or inside the mc:AlternateContent branch PowerPoint takes (its form for an equation text box), that answers to the handles given: shape_text the shape whose text is or contains it, shape_name the shape whose name or alternative text is it or carries it as whole words, a placeholder only by the name PowerPoint gives its kind (a shape that is the handle exactly before one that only contains it, else the first), and shape_kind the first shape of that kind. Then takes every p:spTgt in the slide's timing naming that shape, and reads the p:cBhvr holding the target, the enclosing p:cTn that carries the preset and the start condition, and the p:animEffect around it.",
+        "assertion": "A p:cond in the enclosing p:cTn's p:stCondLst states @delay equal to expected_milliseconds.",
+        "edge_cases": [
+          "A mediacall effect (presetClass=\"mediacall\"), which plays, pauses or stops a sound or a movie, is media playback rather than an animation of the object it targets, and is not read: so is a play command (a p:cmd that runs no OLE verb) whose node states no presetClass, which both applications play all the same and LibreOffice saves without one.",
+          "At least one handle has to be given; a rule naming none selects no shape and fails.",
+          "A shape nested in a group is not a shape of the slide.",
+          "A shape the timing never targets has no animation and fails.",
+          "The delay is on the enclosing time node rather than on the behaviour, which is where the Delay box in PowerPoint writes it.",
+          "A delay of \"indefinite\" is a click trigger, not a number, so it never matches a millisecond value.",
+          "When the effect is collapsed into a click group listed directly by the main or interactive sequence, that group's delay is not read.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once.",
+          "shape_text and shape_name never cut a number short (\"Title 1\" is not \"Title 10\"), and a shape whose text or name is exactly the one given wins over an earlier shape that only contains it.",
+          "shape_name answers to whole words of a longer name or alternative text: \"Title\" answers to \"Title 1\" but not to \"Subtitle 2\". A placeholder's own cNvPr name and alternative text never answer, so a title placeholder python-pptx named \"Big Heading\" is \"Title 1\" before and after LibreOffice saves it as \"PlaceHolder 1\"."
+        ]
+      }
+    },
+    {
+      "name": "ppt_shape_is_animated",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "shape_kind": {
+            "type": "string",
+            "enum": [
+              "shape",
+              "picture",
+              "graphic_frame"
+            ],
+            "description": "Select the first shape of this kind on the slide: picture is a picture as every picture rule reads one (a p:pic that is no sound or movie, or a text-free p:sp whose own a:blipFill stretches an image, LibreOffice's form for a picture cropped to a shape), shape any other p:sp, and graphic_frame the p:graphicFrame that holds a table, a chart, or SmartArt. A sound or a movie, though stored as a p:pic, is none of these."
+          },
+          "shape_text": {
+            "type": "string",
+            "description": "Select the shape whose text contains this, compared with whitespace removed and letter case folded."
+          },
+          "shape_name": {
+            "type": "string",
+            "description": "Select the shape whose name or alternative text is this or carries it as whole words, compared with whitespace removed and letter case folded. A placeholder answers to the name PowerPoint gives its kind, number aside (\"Title 1\", \"Content Placeholder 2\"), and never to a name or alternative text of its own, on any file: LibreOffice renames every placeholder \"PlaceHolder N\" and drops its alternative text when it saves. A placeholder LibreOffice saves as an ordinary object instead -- a picture, table, chart, diagram or media placeholder, or one other than a title or subtitle given a shape other than a rectangle -- keeps its own name and alternative text, and answers to them."
+          }
+        },
+        "required": [
+          "slide"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Takes the shape the slide places on its own p:spTree, directly or inside the mc:AlternateContent branch PowerPoint takes (its form for an equation text box), that answers to the handles given: shape_text the shape whose text is or contains it, shape_name the shape whose name or alternative text is it or carries it as whole words, a placeholder only by the name PowerPoint gives its kind (a shape that is the handle exactly before one that only contains it, else the first), and shape_kind the first shape of that kind. Then takes every p:spTgt in the slide's timing naming that shape, and reads the p:cBhvr holding the target, the enclosing p:cTn that carries the preset and the start condition, and the p:animEffect around it.",
+        "assertion": "The slide's timing names that shape as the target of at least one animation.",
+        "edge_cases": ["A mediacall effect (presetClass=\"mediacall\"), which plays, pauses or stops a sound or a movie, is media playback rather than an animation of the object it targets, and is not read: so is a play command (a p:cmd that runs no OLE verb) whose node states no presetClass, which both applications play all the same and LibreOffice saves without one.",
+          "At least one handle has to be given; a rule naming none selects no shape and fails.",
+          "A shape nested in a group is not a shape of the slide.",
+          "A shape the timing never targets has no animation and fails.",
+          "A shape lying wholly beyond the slide's edges is not on the slide unless a motion path the slide's timing plays on it, or on a group holding it, carries it over the slide at some point of its way: driven along a line or a curve from beyond one edge to beyond the other it crosses the slide though neither end of its path is on it, while a move (M) inside a path jumps without crossing.",
+          "The rule says nothing about which effect is applied, only that the shape takes part in the animation order.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once.",
+          "shape_text and shape_name never cut a number short (\"Title 1\" is not \"Title 10\"), and a shape whose text or name is exactly the one given wins over an earlier shape that only contains it.",
+          "shape_name answers to whole words of a longer name or alternative text: \"Title\" answers to \"Title 1\" but not to \"Subtitle 2\". A placeholder's own cNvPr name and alternative text never answer, so a title placeholder python-pptx named \"Big Heading\" is \"Title 1\" before and after LibreOffice saves it as \"PlaceHolder 1\"."]
+      }
+    },
+    {
+      "name": "ppt_animation_order",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "expected_targets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The shapes the animation must reach, in order. Each entry may offer alternatives separated by \"|\", and is looked for in the shape's name and in its text."
+          }
+        },
+        "required": [
+          "slide",
+          "expected_targets"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Walks the p:spTgt targets in the slide's timing in document order, resolving each to the shape it names and skipping a shape already seen.",
+        "assertion": "The named shapes appear in that order as a subsequence: each entry is matched by a later target than the one before it, with whitespace removed and letter case folded.",
+        "edge_cases": [
+          "A mediacall effect (presetClass=\"mediacall\"), which plays, pauses or stops a sound or a movie, is media playback rather than an animation of the object it targets, and is not read: so is a play command (a p:cmd that runs no OLE verb) whose node states no presetClass, which both applications play all the same and LibreOffice saves without one.",
+          "Other animated shapes may come between the named ones, because the rule states an order rather than a complete list.",
+          "A shape animated twice is considered at its first appearance only.",
+          "An entry no animated shape answers to fails the whole order.",
+          "An entry means the slide's shapes whose name, text or alternative text is exactly it, when any shape has it exactly; otherwise every shape whose name, text or alternative text contains it. A number is not cut short: \"Title 1\" is not contained in \"Title 10\", and \"Arrow\" means the shape named \"Arrow\", not \"Arrow 2\" beside it.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_animated_shape_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "shape_kind": {
+            "type": "string",
+            "enum": [
+              "shape",
+              "picture",
+              "graphic_frame"
+            ],
+            "description": "Count only the animated shapes of this kind: picture a p:pic that is no sound or movie, or a text-free p:sp whose own a:blipFill stretches an image; shape any other p:sp; graphic_frame a p:graphicFrame."
+          },
+          "shape_text": {
+            "type": "string",
+            "description": "Count only the animated shapes whose text is or contains this, compared with whitespace removed and letter case folded, never cutting a number short: \"Item 1\" does not count a shape saying \"Item 10\"."
+          },
+          "expected_count": {
+            "type": "integer",
+            "description": "Number of animated shapes the slide must hold."
+          },
+          "count_comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "greater_than"
+            ],
+            "description": "How the counted number must relate to expected_count.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "slide",
+          "expected_count"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the p:spTgt targets in the slide's timing to the shapes the slide draws that they name (a shape in an mc:AlternateContent branch PowerPoint passes over is not drawn), counting each shape once, then narrows by shape_kind and shape_text.",
+        "assertion": "The counted number relates to expected_count as count_comparison states.",
+        "edge_cases": ["A mediacall effect (presetClass=\"mediacall\"), which plays, pauses or stops a sound or a movie, is media playback rather than an animation of the object it targets, and is not read: so is a play command (a p:cmd that runs no OLE verb) whose node states no presetClass, which both applications play all the same and LibreOffice saves without one.",
+          "A shape animated by several effects counts once, because the rule counts shapes and not effects.",
+          "A target naming a shape the slide does not hold is not counted.",
+          "A shape lying wholly beyond the slide's edges is not on the slide unless a motion path the slide's timing plays on it, or on a group holding it, carries it over the slide at some point of its way: driven along a line or a curve from beyond one edge to beyond the other it crosses the slide though neither end of its path is on it, while a move (M) inside a path jumps without crossing.",
+          "A slide index past the end of the deck fails rather than counting zero, so it fails the rule and its negation alike.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once.",
+          "A count a slide with nothing to count meets (equals 0, or greater_or_equal 0) also needs the seed the task started from. It reads the submission's slide at position slide, as the assertion does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is. A slide in the place of the seed's is that slide edited only when it keeps a text frame saying what the seed's said or an object drawn where the seed's drew one, other than an object of a kind another slide of the seed draws in the same place (the title box or background every slide repeats); a seed slide drawing at most one object is taken as edited by any slide in its place but a copy of another of the seed's slides. So a slide whose text frames the task all rewrites, every object left where its layout puts it, fails as a slide put in its place would. Without the seed it fails.",
+          "A count a slide with nothing to count meets is not met by deleting what it counts: every shape the count finds on the seed's slide now read (animated, and answering shape_kind and shape_text) has to be on the submission's slide still, animated or not, which then draws at least as many objects looking like it -- a picture drawing the same image, or an object of the same kind saying the same words -- as the seed's slide did. Deleting the shape shape_text names, or the animated picture, fails; a slide the task added holds no shape of the seed and is read as it is."]
+      }
+    },
+    {
+      "name": "ppt_slide_animation_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "expected_count": {
+            "type": "integer",
+            "description": "Number of animation effects the slide must play."
+          },
+          "count_comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "greater_than"
+            ],
+            "description": "How the counted number must relate to expected_count.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "slide",
+          "expected_count"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Counts the effects that animate a shape on the slide, once each: every behaviour targeting a shape the slide holds belongs to the nearest p:cTn carrying a presetID, or, in a timing written without preset attributes, to the p:cTn whose child list holds it.",
+        "assertion": "The counted number relates to expected_count as count_comparison states.",
+        "edge_cases": ["A mediacall effect (presetClass=\"mediacall\"), which plays, pauses or stops a sound or a movie, is media playback rather than an animation of the object it targets, and is not read: so is a play command (a p:cmd that runs no OLE verb) whose node states no presetClass, which both applications play all the same and LibreOffice saves without one.",
+          "This counts effects rather than shapes, so one shape animated three times counts three.",
+          "An effect written without presetID or presetClass plays all the same and is counted.",
+          "A shape lying wholly beyond the slide's edges is not on the slide unless a motion path the slide's timing plays on it, or on a group holding it, carries it over the slide at some point of its way: driven along a line or a curve from beyond one edge to beyond the other it crosses the slide though neither end of its path is on it, while a move (M) inside a path jumps without crossing.",
+          "A preset on a node with no behaviour is not an effect.",
+          "A slide index past the end of the deck fails rather than counting zero, so it fails the rule and its negation alike.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once.",
+          "A count a slide with nothing to count meets (equals 0, or greater_or_equal 0) also needs the seed the task started from. It reads the submission's slide at position slide, as the assertion does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is. A slide in the place of the seed's is that slide edited only when it keeps a text frame saying what the seed's said or an object drawn where the seed's drew one, other than an object of a kind another slide of the seed draws in the same place (the title box or background every slide repeats); a seed slide drawing at most one object is taken as edited by any slide in its place but a copy of another of the seed's slides. So a slide whose text frames the task all rewrites, every object left where its layout puts it, fails as a slide put in its place would. Without the seed it fails."]
+      }
+    },
+    {
+      "name": "ppt_distinct_animation_preset_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_count": {
+            "type": "integer",
+            "description": "Number of distinct animation effects the presentation must use."
+          },
+          "count_comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "greater_than"
+            ],
+            "description": "How the counted number must relate to expected_count.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "expected_count"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Takes every effect that animates a shape on its slide, across the timing of every slide, found as ppt_slide_animation_count finds them, and names what each plays by its behaviours. Its class: an effect that sets style.visibility to hidden is an exit, one that sets it visible an entrance, one made only of p:animMotion a motion path, one made only of p:cmd media playback (not an effect), anything else an emphasis. Its look: the family of the filter each p:animEffect plays (wipe for wipe(down)), a p:animEffect@filter being one both applications play only when spelled exactly, letter case included, as one of barn(inHorizontal), barn(inVertical), barn(outHorizontal), barn(outVertical), blinds(horizontal), blinds(vertical), box(in), box(out), checkerboard(across), checkerboard(down), circle(in), circle(out), diamond(in), diamond(out), dissolve, fade, plus(in), plus(out), randombar(horizontal), randombar(vertical), slide(fromBottom), slide(fromLeft), slide(fromRight), slide(fromTop), strips(downLeft), strips(downRight), strips(upLeft), strips(upRight), wedge, wheel(1), wheel(2), wheel(3), wheel(4), wheel(8), wipe(down), wipe(left), wipe(right), wipe(up); any other spelling (fly, zoom or spin, a family without its direction such as wipe or circle, a direction it lacks such as wheel(5), another case such as Wipe(Down)) is dissolve, which both play it as and LibreOffice saves it as and what each other behaviour changes (position for ppt_x/ppt_y, size for ppt_w/ppt_h or p:animScale, rotation for r/style.rotation or p:animRot, colour, opacity, font, motion). The effect is the preset its presetID names when its presetClass is the class its behaviours play and, for the entrances, exits and emphases of LibreOffice's preset library, the preset plays that look (as LibreOffice or as PowerPoint writes it: PowerPoint's Teeter, emphasis 32, only rocks the shape with p:animRot, and its Zoom, entrance 53, from the slide centre also moves it); a presetID outside the library is taken at its word only when no library preset of its class plays that look. Otherwise (no preset attributes, presetID 0, a label the behaviours contradict, or an unknown label on a library look) it is the first preset of its class with that look, else that look itself; a motion path without such a label (a Custom path, presetID 0) is the path it draws.",
+        "assertion": "The number of distinct (class, effect) pairs relates to expected_count as count_comparison states. Motion paths drawing the same path count as one effect, labelled or not.",
+        "edge_cases": ["A deck with no slides fails every count, 0 included: deleting the slides does not leave the deck unanimated.",
+          "A count an unanimated deck meets (equals 0, greater_or_equal 0) also needs the seed the task started from: every slide of the seed that played an effect has to still be in the deck, followed to wherever it now sits, edited or not, so deleting the animated slides fails, while deleting a slide that played none takes none away; without the seed it fails.",
+          "Three Fade entrances labelled 10, 24 and 57 are one effect: a number outside the library does not make what a library preset plays another effect.",
+          "The same effect used on several slides counts once, which is what tells variety apart from repetition.",
+          "The effect's direction is a separate subtype and does not make it a distinct effect here.",
+          "Entrance Fade and exit Fade share a presetID but are two effects.",
+          "A label the behaviours contradict names nothing: a Fly In presetID on an effect whose only behaviour sets the shape visible is Appear, and an entrance presetClass on an effect that hides its shape is an exit.",
+          "An effect written without preset attributes is the preset that plays what it plays: a visibility set with a fade filter is Fade.",
+          "Presets that play the same look, such as Fly In and the slower Crawl In, are told apart only by labels their behaviours agree with; a motion path is taken at its presetID once its class agrees, since its preset is the path it draws.",
+          "Motion paths whose p:animMotion@path draw the same path, compared from its start and scaled to its extent (so a line dragged longer, written in relative steps or in several pieces is the same path), are one effect whatever presetIDs they carry, or none: a Custom path (presetID 0) along the Down preset's line is the Down preset, and two custom paths drawing different paths are two effects; a preset dragged in another direction keeps its presetID, and a path that cannot be read stands by its presetID alone.",
+          "A preset on a node with no behaviour is not an effect.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once.",
+          "Entrances whose p:animEffect filters are spelled fly(fromRight), zoom(in), spin, wipe, circle or box (no direction), wheel(5) or Wipe(Down) are one effect, the Dissolve both applications play them as, whatever preset each is labelled with: a filter is known only by its exact spelling."]
+      }
+    }
+  ]
+}

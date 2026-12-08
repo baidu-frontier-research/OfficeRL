@@ -1,0 +1,202 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_text_character_spacing",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text whose formatting is checked."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based visible-text occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than in the file the task started from, a copy may stand in for the occurrence meant, so none is selected and the rule fails; a place that file showed it in whose text, otherwise at least 80% alike, no longer shows it counts too, so an original disabled by a look-alike letter beside a copy is two."},
+          "direction": {"type": "string", "enum": ["expanded", "condensed"], "description": "Whether character spacing is positive or negative."},
+          "expected_points": {"type": "number", "description": "Absolute spacing in points."},
+          "spacing_comparison": {"type": "string", "enum": ["equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal", "not_equals"], "default": "equals", "description": "Numeric relation for the signed spacing."}
+        },
+        "required": ["text", "direction", "expected_points"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one visible-text occurrence; phrases split across runs are one occurrence.",
+        "assertion": "Every contributing run's effective w:spacing, converted from twentieths of a point, must satisfy spacing_comparison.",
+        "edge_cases": ["Direct run formatting overrides character style, paragraph style, and document defaults."]
+      }
+    },
+    {
+      "name": "word_text_tab",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Text selecting one paragraph."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based matching paragraph. Entries of a table of contents, index or table of figures are not counted. If more paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so none is selected and the rule fails."},
+          "position_points": {"type": "number", "description": "Optional tab position in points."},
+          "alignment": {"type": "string", "enum": ["left", "center", "right", "decimal", "clear"], "description": "Optional tab alignment. \"clear\" asks that the paragraph has no tab stop at position_points, or no tab stop at all when no position is stated."},
+          "leader": {"type": "string", "enum": ["none", "dot", "hyphen", "underscore"], "description": "Optional tab leader."}
+        },
+        "required": ["text"],
+        "additionalProperties": false,
+        "anyOf": [
+          {"required": ["position_points"]},
+          {"required": ["alignment"]},
+          {"required": ["leader"]}
+        ]
+      },
+      "semantics": {
+        "selector": "Selects a body paragraph by text/occurrence and merges its tab stops by position across docDefaults, the style chain, the numbering level and the paragraph; a clear stop removes an inherited one.",
+        "assertion": "One tab must satisfy every stated position, alignment, and leader property; with alignment \"clear\", no effective tab stop may sit at position_points (none at all without a position).",
+        "edge_cases": ["Tab positions are converted from twips to points.", "A cleared stop is judged by its effect: a w:tab w:val=\"clear\" removing a style's stop and a position where no stop was ever set both answer \"clear\"; a cleared stop has no leader, so a leader other than none fails it."]
+      }
+    },
+    {
+      "name": "word_text_scale_percentage",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text whose formatting is checked."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based visible-text occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than in the file the task started from, a copy may stand in for the occurrence meant, so none is selected and the rule fails; a place that file showed it in whose text, otherwise at least 80% alike, no longer shows it counts too, so an original disabled by a look-alike letter beside a copy is two."},
+          "expected_scale": {"type": "integer", "description": "Expected character-scale percentage."},
+          "scale_comparison": {"type": "string", "enum": ["equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal", "not_equals"], "default": "equals", "description": "Numeric relation for the percentage."}
+        },
+        "required": ["text", "expected_scale"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the shared visible-text run-group selector.",
+        "assertion": "Every contributing run's effective w:w percentage must satisfy scale_comparison.",
+        "edge_cases": ["Text no source gives a w:w value (or a w:w without w:val) is at 100%, the scale Word and LibreOffice leave unwritten.", "w:fitText width is a separate property and is not read."]
+      }
+    },
+    {
+      "name": "word_text_hidden",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Text whose hidden state is checked, found in shown and hidden runs alike."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based text occurrence, hidden occurrences counted. Entries of a table of contents, index or table of figures are not counted. If the body holds text in more places, hidden ones included, than in the file the task started from, a copy may stand in for the occurrence meant, so none is selected and the rule fails; a place that file showed it in whose text, otherwise at least 80% alike, no longer shows it counts too, so an original disabled by a look-alike letter beside a copy is two."},
+          "expected_hidden": {"type": "boolean", "default": true, "description": "Expected effective vanish state."}
+        },
+        "required": ["text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the shared run-group selector with hidden runs read too, since being hidden is what is asked; every other text rule finds text only in the runs that show.",
+        "assertion": "Every contributing run's effective vanish toggle must equal expected_hidden.",
+        "edge_cases": ["webHidden is a different property and does not satisfy this rule."]
+      }
+    },
+    {
+      "name": "word_text_emphasis_mark",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text whose formatting is checked."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based visible-text occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than in the file the task started from, a copy may stand in for the occurrence meant, so none is selected and the rule fails; a place that file showed it in whose text, otherwise at least 80% alike, no longer shows it counts too, so an original disabled by a look-alike letter beside a copy is two."},
+          "expected_mark": {"type": "string", "enum": ["dot", "comma", "circle", "underDot"], "description": "Expected w:em value."}
+        },
+        "required": ["text", "expected_mark"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the shared visible-text run-group selector.",
+        "assertion": "Every contributing run must resolve w:em equal to expected_mark.",
+        "edge_cases": ["A present w:em without val is the dot mark."]
+      }
+    },
+    {
+      "name": "word_text_vertical_alignment",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text whose formatting is checked."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based visible-text occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than in the file the task started from, a copy may stand in for the occurrence meant, so none is selected and the rule fails; a place that file showed it in whose text, otherwise at least 80% alike, no longer shows it counts too, so an original disabled by a look-alike letter beside a copy is two."},
+          "expected_alignment": {"type": "string", "enum": ["superscript", "subscript", "baseline"], "description": "Expected w:vertAlign value."}
+        },
+        "required": ["text", "expected_alignment"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the shared visible-text run-group selector.",
+        "assertion": "Every contributing run must resolve vertAlign equal to expected_alignment.",
+        "edge_cases": ["Raised/lowered point offsets are checked separately by the text-position rules.", "Text no source gives a w:vertAlign sits on the baseline."]
+      }
+    },
+    {
+      "name": "word_text_underline",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text whose formatting is checked."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based visible-text occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than in the file the task started from, a copy may stand in for the occurrence meant, so none is selected and the rule fails; a place that file showed it in whose text, otherwise at least 80% alike, no longer shows it counts too, so an original disabled by a look-alike letter beside a copy is two."},
+          "expected_style": {"type": "string", "enum": ["single", "double", "wave", "dotted", "dash", "thick"], "description": "Optional underline style family: the line's pattern, its heavy variant included (wave also wavyHeavy, dotted also dottedHeavy, dash also dashLong, dashedHeavy and dashLongHeavy); thick is the heavy unbroken line."},
+          "expected_color": {"type": "string", "description": "Optional RGB, theme, or named underline color."}
+        },
+        "required": ["text"],
+        "additionalProperties": false,
+        "anyOf": [
+          {"required": ["expected_style"]},
+          {"required": ["expected_color"]}
+        ]
+      },
+      "semantics": {
+        "selector": "Uses the shared visible-text run-group selector.",
+        "assertion": "Every contributing run must have enabled underline satisfying all stated properties.",
+        "edge_cases": ["A phrase split across runs requires every run to have the underline.", "LibreOffice saves its bold dash, dot and wave underlines as dashedHeavy, dottedHeavy and wavyHeavy, and its long dash as dashLongHeavy; dot-dash patterns and words belong to no family.", "The colour holds only where Word and LibreOffice draw it alike: Word paints a w:themeColor (with its tint or shade) stated beside w:color, LibreOffice the w:color itself, so an underline whose w:color is not its theme colour's cache shows no one colour and fails every expected_color. An expected theme colour name (accent1, Text 1) is resolved through the document's theme.", "An underline with no w:color, or w:color auto, is drawn in the text's colour as each application reads its w:color (automatic text read as 000000), and holds only where the two agree."]
+      }
+    },
+    {
+      "name": "word_text_shading",
+      "libreoffice_unstorable_values": {"expected_pattern": ["solid"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text whose formatting is checked."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based visible-text occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than in the file the task started from, a copy may stand in for the occurrence meant, so none is selected and the rule fails; a place that file showed it in whose text, otherwise at least 80% alike, no longer shows it counts too, so an original disabled by a look-alike letter beside a copy is two."},
+          "expected_pattern": {"type": "string", "enum": ["clear", "solid"], "description": "Expected w:shd pattern: clear shows the fill alone, solid the pattern colour alone."},
+          "expected_color": {"type": "string", "description": "Optional foreground or fill color."}
+        },
+        "required": ["text", "expected_pattern"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the shared visible-text run-group selector.",
+        "assertion": "Every contributing run must resolve the exact pattern and, when supplied, a matching color.",
+        "edge_cases": ["Paragraph and table shading are not run shading.", "expected_color is compared with the colour the pattern paints: w:fill under clear, w:color under solid, theme colours resolved; an auto fill paints nothing and matches no expected_color, while an auto or unstated w:color under solid is drawn black, 000000.", "A w:shd without w:val is drawn as clear.", "LibreOffice has no character shading pattern: it saves a pattern as clear with the blended colour as its fill, so no pattern beyond clear and solid is admitted, and solid is LibreOffice-unstorable.", "A w:highlight is not shading. A clear or solid shading painting one of the 16 Word highlight palette colours also reads as that highlight to word_text_highlight_color, which is how LibreOffice saves its highlighting, so the two rules agree on such a run."]
+      }
+    },
+    {
+      "name": "word_text_highlight_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text whose formatting is checked."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based visible-text occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than in the file the task started from, a copy may stand in for the occurrence meant, so none is selected and the rule fails; a place that file showed it in whose text, otherwise at least 80% alike, no longer shows it counts too, so an original disabled by a look-alike letter beside a copy is two."},
+          "expected_color": {"type": "string", "enum": ["black", "blue", "cyan", "darkBlue", "darkCyan", "darkGray", "darkGreen", "darkMagenta", "darkRed", "darkYellow", "green", "lightGray", "magenta", "none", "red", "white", "yellow"], "description": "Expected Word highlight value."}
+        },
+        "required": ["text", "expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the shared visible-text run-group selector.",
+        "assertion": "Every contributing run must resolve highlight equal to expected_color: its effective w:highlight when that is not none, else the palette colour its effective run shading paints (clear with that w:fill, or solid with that w:color), else none.",
+        "edge_cases": ["LibreOffice saves its highlighting as run shading, clear with the colour as fill; shading painting exactly one of the 16 highlight palette colours is that highlight and is not none, which word_text_shading reads as the same clear shading.", "Shading in any other colour is not a Word highlight value: such text has the highlight none.", "Text no source highlights or shades has the highlight none.", "A w:highlight value outside ST_HighlightColor is not one Office paints and matches neither a colour nor none."]
+      }
+    },
+    {
+      "name": "word_text_border_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text whose formatting is checked."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based visible-text occurrence. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than in the file the task started from, a copy may stand in for the occurrence meant, so none is selected and the rule fails; a place that file showed it in whose text, otherwise at least 80% alike, no longer shows it counts too, so an original disabled by a look-alike letter beside a copy is two."},
+          "expected_color": {"type": "string", "description": "Expected RGB, theme, or named text-border color."}
+        },
+        "required": ["text", "expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Uses the shared visible-text run-group selector and effective w:bdr.",
+        "assertion": "Every contributing run must have a drawn border -- w:val stated and not none or nil, and w:sz, when stated, above 0 -- in expected_color.",
+        "edge_cases": ["Paragraph, table, and page borders do not satisfy this rule.", "The colour holds only where Word and LibreOffice paint it alike: Word paints a w:themeColor (with its tint or shade) stated beside w:color, LibreOffice the w:color itself, so a border whose w:color is not its theme colour's cache shows no one colour and fails every expected_color. An expected theme colour name (accent1, Text 1) is resolved through the document's theme.", "An omitted or auto w:color is the automatic border colour, 000000."]
+      }
+    }
+  ]
+}

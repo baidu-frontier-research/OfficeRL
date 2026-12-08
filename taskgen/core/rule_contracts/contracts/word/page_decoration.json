@@ -1,0 +1,35 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_page_border",
+      "libreoffice_unstorable_values": {"style": ["thick", "triple", "thinThickThinSmallGap", "thinThickThinMediumGap", "thinThickThinLargeGap", "wave", "doubleWave", "dashDotStroked", "apples", "archedScallops", "babyPacifier", "babyRattle", "balloons3Colors", "balloonsHotAir", "basicBlackDashes", "basicBlackDots", "basicBlackSquares", "basicThinLines", "basicWhiteDashes", "basicWhiteDots", "basicWhiteSquares", "basicWideInline", "basicWideMidline", "basicWideOutline", "bats", "birds", "birdsFlight", "cabins", "cakeSlice", "candyCorn", "celticKnotwork", "certificateBanner", "chainLink", "champagneBottle", "checkedBarBlack", "checkedBarColor", "checkered", "christmasTree", "circlesLines", "circlesRectangles", "classicalWave", "clocks", "compass", "confetti", "confettiGrays", "confettiOutline", "confettiStreamers", "confettiWhite", "cornerTriangles", "couponCutoutDashes", "couponCutoutDots", "crazyMaze", "creaturesButterfly", "creaturesFish", "creaturesInsects", "creaturesLadyBug", "crossStitch", "cup", "decoArch", "decoArchColor", "decoBlocks", "diamondsGray", "doubleD", "doubleDiamonds", "earth1", "earth2", "earth3", "eclipsingSquares1", "eclipsingSquares2", "eggsBlack", "fans", "film", "firecrackers", "flowersBlockPrint", "flowersDaisies", "flowersModern1", "flowersModern2", "flowersPansy", "flowersRedRose", "flowersRoses", "flowersTeacup", "flowersTiny", "gems", "gingerbreadMan", "gradient", "handmade1", "handmade2", "heartBalloon", "heartGray", "hearts", "heebieJeebies", "holly", "houseFunky", "hypnotic", "iceCreamCones", "lightBulb", "lightning1", "lightning2", "mapPins", "mapleLeaf", "mapleMuffins", "marquee", "marqueeToothed", "moons", "mosaic", "musicNotes", "northwest", "ovals", "packages", "palmsBlack", "palmsColor", "paperClips", "papyrus", "partyFavor", "partyGlass", "pencils", "people", "peopleWaving", "peopleHats", "poinsettias", "postageStamp", "pumpkin1", "pushPinNote2", "pushPinNote1", "pyramids", "pyramidsAbove", "quadrants", "rings", "safari", "sawtooth", "sawtoothGray", "scaredCat", "seattle", "shadowedSquares", "sharksTeeth", "shorebirdTracks", "skyrocket", "snowflakeFancy", "snowflakes", "sombrero", "southwest", "stars", "starsTop", "stars3d", "starsBlack", "starsShadowed", "sun", "swirligig", "tornPaper", "tornPaperBlack", "trees", "triangleParty", "triangles", "triangle1", "triangle2", "triangleCircle1", "triangleCircle2", "shapes1", "shapes2", "twistedLines1", "twistedLines2", "vine", "waveline", "weavingAngles", "weavingBraid", "weavingRibbon", "weavingStrips", "whiteFlowers", "woodwork", "xIllusions", "zanyTriangles", "zigZag", "zigZagStitch", "custom"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "text": {"type": "string", "description": "Text selecting the section containing a paragraph."},
+          "occurrence": {"type": "integer", "description": "One-based text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "side": {"type": "string", "description": "Border side; omitted searches every side.", "enum": ["top", "left", "bottom", "right"]},
+          "style": {"type": "string", "description": "Expected OOXML line-border value."},
+          "width": {"type": ["integer", "string"], "description": "A raw w:sz number (eighths of a point for a line border), or a width in points written as a number followed by pt, such as 2pt, 1.5 pt or 3.0pt."},
+          "color": {"type": "string", "description": "Expected border colour: an RGB hex value, a known colour name (black, white, red, green, blue, yellow, purple, gray), a theme colour (accent1 to accent6, Text 1, Background 1 and the like) resolved through the document's theme, or auto for black."},
+          "shadow": {"type": "boolean", "description": "Expected shadow state."}
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [
+          {"required": ["style"]},
+          {"required": ["width"]},
+          {"required": ["color"]},
+          {"required": ["shadow"]}
+        ]
+      },
+      "semantics": {
+        "selector": "Uses the shared section selector, direct pgBorders, and one side or all four sides.",
+        "assertion": "Every stated style, width, color, and shadow expectation holds on the same border element.",
+        "edge_cases": ["A line border's w:sz is in eighths of a point; a width in points matches within 0.05 pt, so any width LibreOffice draws (2 pt is written 16) can be asked. An art border's width is in whole points. Unstated sides search all four sides.", "An undrawn side (none or nil) fails width, colour and shadow expectations. An auto or omitted colour is black, and theme colours are resolved. The colour is the one Word and LibreOffice both draw: a w:themeColor beside a w:color that is not its value (Word draws the theme colour, LibreOffice the w:color) matches no colour.", "LibreOffice keeps a page-border shadow only for the border as a whole, not for one side alone, so generation must not ask for a shadow on one side while another drawn side has none."]
+      }
+    }
+  ]
+}

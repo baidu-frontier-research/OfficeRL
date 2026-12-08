@@ -1,0 +1,460 @@
+{
+  "id": "58b7b576-1abd-429f-8ea3-ed25f3df22b1",
+  "snapshot": "libreoffice_calc",
+  "instruction": "1. 请将“研究摘要”工作表中展示文化适应压力与跨境文化联结关系的案例散点图标题改为“国际劳工迁移文化适应压力与跨境文化联结指数”。 请保留“研究摘要”工作表中与该图表对应的12条迁移走廊标签。\n2. 请将“研究摘要”工作表中案例散点图的横轴标题改为“文化适应压力（1—5分）”。 请保留该图表的纵轴标题“跨境文化联结指数（1—5分）”。\n3. 请在“案例比较”工作表中冻结前4行，使案例表的表头在滚动浏览时持续可见。 请保留案例表的表头筛选功能。\n4. 请将“案例比较”工作表中“研究来源”列的列宽设置为24个字符单位，以完整显示来源名称。 请保留“研究来源”列中的全部来源文本。",
+  "source": "taskgen.core Agent SDK + officerl_rules",
+  "config": [
+    {
+      "type": "download",
+      "parameters": {
+        "files": [
+          {
+            "url": "http://localhost:8000/58b7b576-1abd-429f-8ea3-ed25f3df22b1/%E5%9B%BD%E9%99%85%E5%8A%B3%E5%B7%A5%E8%BF%81%E7%A7%BB%E6%96%87%E5%8C%96%E5%BD%B1%E5%93%8D%E7%A0%94%E7%A9%B6.xlsx",
+            "path": "/home/user/国际劳工迁移文化影响研究.xlsx"
+          }
+        ]
+      }
+    },
+    {
+      "type": "open",
+      "parameters": {
+        "path": "/home/user/国际劳工迁移文化影响研究.xlsx"
+      }
+    }
+  ],
+  "trajectory": "trajectories/",
+  "related_apps": [
+    "libreoffice_calc"
+  ],
+  "evaluator": {
+    "postconfig": [
+      {
+        "type": "activate_window",
+        "parameters": {
+          "window_name": "国际劳工迁移文化影响研究.xlsx - LibreOffice Calc",
+          "strict": false
+        }
+      },
+      {
+        "type": "sleep",
+        "parameters": {
+          "seconds": 0.5
+        }
+      },
+      {
+        "type": "execute",
+        "parameters": {
+          "command": [
+            "python",
+            "-c",
+            "import pyautogui, time; pyautogui.hotkey('ctrl', 's'); time.sleep(0.5);"
+          ]
+        }
+      },
+      {
+        "type": "sleep",
+        "parameters": {
+          "seconds": 0.5
+        }
+      }
+    ],
+    "func": "score_office_rules",
+    "result": {
+      "type": "vm_file",
+      "path": "/home/user/国际劳工迁移文化影响研究.xlsx",
+      "dest": "国际劳工迁移文化影响研究.xlsx"
+    },
+    "options": {
+      "app": "Excel",
+      "bundle_root": ".",
+      "officerl_rules_task": {
+        "exam": "58b7b576-1abd-429f-8ea3-ed25f3df22b1",
+        "metadata": {
+          "dataset": "taskgen.core",
+          "source": "taskgen.core.generate_office_tasks",
+          "emitted_score_groups": 4,
+          "emitted_rules": 4,
+          "emitted_preservation_guards": 4
+        },
+        "question_files": [],
+        "target_files": {
+          "Excel": {
+            "id": "58b7b576-1abd-429f-8ea3-ed25f3df22b1",
+            "name": "国际劳工迁移文化影响研究.xlsx",
+            "type": "2"
+          }
+        },
+        "rules": {
+          "Excel": {
+            "name": "国际劳工迁移文化影响研究.xlsx",
+            "target": {
+              "id": "58b7b576-1abd-429f-8ea3-ed25f3df22b1",
+              "name": "国际劳工迁移文化影响研究.xlsx",
+              "type": "2"
+            },
+            "groups": [
+              {
+                "full_score": 1.0,
+                "logic": "AND",
+                "rules": [
+                  {
+                    "name": "excel_chart_title_text",
+                    "params": {
+                      "scope": "研究摘要",
+                      "target": "国际劳工迁移文化适应压力与跨境文化联结指数"
+                    },
+                    "score": 0.0,
+                    "error_message": "案例散点图标题未显示完整的国际劳工迁移文化影响表述。",
+                    "id": "goal-1/rule:1"
+                  }
+                ]
+              },
+              {
+                "full_score": 1.0,
+                "logic": "AND",
+                "rules": [
+                  {
+                    "name": "excel_chart_axis_title",
+                    "params": {
+                      "scope": "研究摘要",
+                      "expected_value": "category",
+                      "comparison": "文化适应压力（1—5分）",
+                      "expected_values": 6
+                    },
+                    "score": 0.0,
+                    "error_message": "案例散点图横轴标题未显示为“文化适应压力（1—5分）”。",
+                    "id": "goal-2/rule:1"
+                  }
+                ]
+              },
+              {
+                "full_score": 1.0,
+                "logic": "AND",
+                "rules": [
+                  {
+                    "name": "excel_frozen_pane",
+                    "params": {
+                      "scope": "案例比较",
+                      "target": 4,
+                      "expected_value": 0,
+                      "comparison": "A5",
+                      "expected_values": "frozen"
+                    },
+                    "score": 0.0,
+                    "error_message": "案例比较工作表未设置真实冻结状态，或冻结位置不是前4行。",
+                    "id": "goal-3/rule:1"
+                  }
+                ]
+              },
+              {
+                "full_score": 1.0,
+                "logic": "AND",
+                "rules": [
+                  {
+                    "name": "excel_column_width",
+                    "params": {
+                      "sheet": "案例比较",
+                      "column": 13,
+                      "expected_width": 24,
+                      "comparison": "equals"
+                    },
+                    "score": 0.0,
+                    "error_message": "案例比较工作表的研究来源列宽未设置为24个字符单位。",
+                    "id": "goal-4/rule:1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "preservation_guards": {
+          "Excel": {
+            "logic": "AND",
+            "failure_policy": "zero_score",
+            "rules": [
+              {
+                "name": "excel_cell_array_text_equals",
+                "params": {
+                  "sheet_candidates": [
+                    "研究摘要"
+                  ],
+                  "cells": [
+                    "A17",
+                    "A18",
+                    "A19",
+                    "A20",
+                    "A21",
+                    "A22",
+                    "A23",
+                    "A24",
+                    "A25",
+                    "A26",
+                    "A27",
+                    "A28"
+                  ],
+                  "accepted_texts": [
+                    [
+                      "墨西哥—美国"
+                    ],
+                    [
+                      "菲律宾—阿联酋"
+                    ],
+                    [
+                      "印度—英国"
+                    ],
+                    [
+                      "土耳其—德国"
+                    ],
+                    [
+                      "摩洛哥—法国"
+                    ],
+                    [
+                      "尼泊尔—马来西亚"
+                    ],
+                    [
+                      "叙利亚—瑞典"
+                    ],
+                    [
+                      "乌克兰—波兰"
+                    ],
+                    [
+                      "孟加拉国—意大利"
+                    ],
+                    [
+                      "罗马尼亚—西班牙"
+                    ],
+                    [
+                      "埃及—约旦"
+                    ],
+                    [
+                      "越南—韩国"
+                    ]
+                  ]
+                },
+                "score": 0.0,
+                "error_message": "更新图表标题后，摘要表中的12个迁移走廊标签未完整保留。",
+                "id": "guard:goal-1-preserve-1/rule:1"
+              },
+              {
+                "name": "excel_chart_axis_title",
+                "params": {
+                  "scope": "研究摘要",
+                  "expected_value": "value",
+                  "comparison": "跨境文化联结指数（1—5分）",
+                  "expected_values": 6
+                },
+                "score": 0.0,
+                "error_message": "更新横轴标题后，纵轴标题未保留。",
+                "id": "guard:goal-2-preserve-1/rule:1"
+              },
+              {
+                "name": "excel_auto_filter",
+                "params": {
+                  "scope": "A4:N16",
+                  "comparison": "案例比较"
+                },
+                "score": 0.0,
+                "error_message": "冻结窗格后，案例表的表头筛选功能未保留。",
+                "id": "guard:goal-3-preserve-1/rule:1"
+              },
+              {
+                "name": "excel_cell_array_text_equals",
+                "params": {
+                  "sheet_candidates": [
+                    "案例比较"
+                  ],
+                  "cells": [
+                    "M5",
+                    "M6",
+                    "M7",
+                    "M8",
+                    "M9",
+                    "M10",
+                    "M11",
+                    "M12",
+                    "M13",
+                    "M14",
+                    "M15",
+                    "M16"
+                  ],
+                  "accepted_texts": [
+                    [
+                      "国际劳工组织：劳工迁移资料"
+                    ],
+                    [
+                      "世界银行：移民与发展资料"
+                    ],
+                    [
+                      "联合国移民署：世界移民资料"
+                    ],
+                    [
+                      "国际移民研究中心：跨国社会网络资料"
+                    ],
+                    [
+                      "国际劳工组织：劳工迁移资料"
+                    ],
+                    [
+                      "世界银行：移民与发展资料"
+                    ],
+                    [
+                      "联合国移民署：世界移民资料"
+                    ],
+                    [
+                      "国际移民研究中心：跨国社会网络资料"
+                    ],
+                    [
+                      "国际劳工组织：劳工迁移资料"
+                    ],
+                    [
+                      "世界银行：移民与发展资料"
+                    ],
+                    [
+                      "联合国移民署：世界移民资料"
+                    ],
+                    [
+                      "国际移民研究中心：跨国社会网络资料"
+                    ]
+                  ]
+                },
+                "score": 0.0,
+                "error_message": "调整研究来源列宽后，研究来源列中的来源文本未完整保留。",
+                "id": "guard:goal-4-preserve-1/rule:1"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "generation_meta": {
+    "harness": "codex",
+    "model": "gpt-5.6-luna",
+    "persona": "An anthropology major passionate about understanding the cultural influences behind international labor migrations",
+    "title": "国际劳工迁移的文化影响分析",
+    "generation_plan": {
+      "content_plan": {
+        "app": "Excel",
+        "file_format": "xlsx",
+        "file_name": "国际劳工迁移文化影响研究.xlsx",
+        "title": "国际劳工迁移的文化影响分析",
+        "purpose": "为人类学专业学生提供可直接用于比较、解释和汇报国际劳工迁移文化影响的研究工作簿。",
+        "audience": "关注国际劳工迁移文化背景的人类学专业学生。",
+        "content_outline": [
+          "“研究摘要”工作表：研究问题、课堂比较数据说明、指标均值，以及展示文化适应压力与跨境文化联结关系的案例散点图。",
+          "“案例比较”工作表：12条国际劳工迁移走廊记录，包含案例编号、迁移走廊、原居地、目的地、研究年份、语言保持指数、家庭仪式延续指数、社区网络强度、跨境文化联结指数、文化适应压力、综合文化影响指数、资料类型、研究来源和田野观察备注。",
+          "“指标概览”工作表：按语言保持、家庭仪式延续、社区网络、跨境文化联结和文化适应压力汇总均值、样本范围与人类学解释，并列出综合均值。",
+          "“资料与备注”工作表：列出资料来源、资料年份、资料类型、适用维度、编码说明与使用限制。"
+        ],
+        "required_elements": [
+          "工作簿的第一个工作表名为“研究摘要”，并在打开时呈现研究问题、数据口径和图表摘要。",
+          "所有可见标题、字段、注释、来源说明和图表文字均使用简体中文。",
+          "“案例比较”工作表包含12条完整案例记录，并可按表头筛选；每条记录同时包含定量评分、来源和解释性备注。",
+          "所有指数使用1.00至5.00的统一评分口径，综合文化影响指数由案例表中的指标可追溯计算得到。",
+          "案例散点图使用“文化适应压力”和“跨境文化联结指数”作为两个坐标维度，并在同页案例表中列出案例分类。",
+          "工作簿不依赖外部文件即可阅读研究问题、案例数据、指标定义和来源说明。"
+        ]
+      },
+      "task_goals": [
+        {
+          "goal_id": "goal-1",
+          "goal": "请将“研究摘要”工作表中展示文化适应压力与跨境文化联结关系的案例散点图标题改为“国际劳工迁移文化适应压力与跨境文化联结指数”。",
+          "rationale": "完整标题能让图表脱离数据表后仍清楚表达研究主题和比较维度。",
+          "target_object": "“研究摘要”工作表中案例散点图的图表标题。",
+          "baseline_state": "该图标题目前为“文化指标关系图”，未明确国际劳工迁移主题及两个指标。",
+          "desired_state": [
+            "案例散点图标题显示为“国际劳工迁移文化适应压力与跨境文化联结指数”。"
+          ],
+          "preservation_requirements": [
+            "请保留“研究摘要”工作表中与该图表对应的12条迁移走廊标签。"
+          ],
+          "expected_impact": "提升图表在课堂展示和研究笔记中的独立可读性。"
+        },
+        {
+          "goal_id": "goal-2",
+          "goal": "请将“研究摘要”工作表中案例散点图的横轴标题改为“文化适应压力（1—5分）”。",
+          "rationale": "在横轴标题中补充评分口径，能帮助读者正确解释横轴数值。",
+          "target_object": "“研究摘要”工作表中案例散点图的横轴标题。",
+          "baseline_state": "横轴标题仅显示“文化适应压力”，没有说明评分范围。",
+          "desired_state": [
+            "案例散点图横轴标题显示为“文化适应压力（1—5分）”。"
+          ],
+          "preservation_requirements": [
+            "请保留该图表的纵轴标题“跨境文化联结指数（1—5分）”。"
+          ],
+          "expected_impact": "减少读者对指标单位和数值范围的误解。"
+        },
+        {
+          "goal_id": "goal-3",
+          "goal": "请在“案例比较”工作表中冻结前4行，使案例表的表头在滚动浏览时持续可见。",
+          "rationale": "案例表包含多条记录，固定标题、说明和表头能提高纵向比较时的定位效率。",
+          "target_object": "“案例比较”工作表的前4行滚动区域。",
+          "baseline_state": "该工作表当前没有冻结窗格，向下滚动后案例表表头会离开视野。",
+          "desired_state": [
+            "“案例比较”工作表冻结前4行，滚动时仍显示案例表表头。"
+          ],
+          "preservation_requirements": [
+            "请保留案例表的表头筛选功能。"
+          ],
+          "expected_impact": "让长表浏览和跨行比较更加稳定。"
+        },
+        {
+          "goal_id": "goal-4",
+          "goal": "请将“案例比较”工作表中“研究来源”列的列宽设置为24个字符单位，以完整显示来源名称。",
+          "rationale": "来源是人类学比较数据的重要复核线索，足够的列宽能减少截断和反复展开单元格的需要。",
+          "target_object": "“案例比较”工作表中表头为“研究来源”的整列。",
+          "baseline_state": "“研究来源”列当前宽度为12个字符单位，较长的来源名称无法完整显示。",
+          "desired_state": [
+            "“研究来源”列的列宽设置为24个字符单位。"
+          ],
+          "preservation_requirements": [
+            "请保留“研究来源”列中的全部来源文本。"
+          ],
+          "expected_impact": "提升来源信息的可读性和资料复核效率。"
+        }
+      ]
+    },
+    "content_plan": {
+      "app": "Excel",
+      "file_format": "xlsx",
+      "file_name": "国际劳工迁移文化影响研究.xlsx",
+      "title": "国际劳工迁移的文化影响分析",
+      "purpose": "为人类学专业学生提供可直接用于比较、解释和汇报国际劳工迁移文化影响的研究工作簿。",
+      "audience": "关注国际劳工迁移文化背景的人类学专业学生。",
+      "content_outline": [
+        "“研究摘要”工作表：研究问题、课堂比较数据说明、指标均值，以及展示文化适应压力与跨境文化联结关系的案例散点图。",
+        "“案例比较”工作表：12条国际劳工迁移走廊记录，包含案例编号、迁移走廊、原居地、目的地、研究年份、语言保持指数、家庭仪式延续指数、社区网络强度、跨境文化联结指数、文化适应压力、综合文化影响指数、资料类型、研究来源和田野观察备注。",
+        "“指标概览”工作表：按语言保持、家庭仪式延续、社区网络、跨境文化联结和文化适应压力汇总均值、样本范围与人类学解释，并列出综合均值。",
+        "“资料与备注”工作表：列出资料来源、资料年份、资料类型、适用维度、编码说明与使用限制。"
+      ],
+      "required_elements": [
+        "工作簿的第一个工作表名为“研究摘要”，并在打开时呈现研究问题、数据口径和图表摘要。",
+        "所有可见标题、字段、注释、来源说明和图表文字均使用简体中文。",
+        "“案例比较”工作表包含12条完整案例记录，并可按表头筛选；每条记录同时包含定量评分、来源和解释性备注。",
+        "所有指数使用1.00至5.00的统一评分口径，综合文化影响指数由案例表中的指标可追溯计算得到。",
+        "案例散点图使用“文化适应压力”和“跨境文化联结指数”作为两个坐标维度，并在同页案例表中列出案例分类。",
+        "工作簿不依赖外部文件即可阅读研究问题、案例数据、指标定义和来源说明。"
+      ]
+    },
+    "goal_ids": [
+      "goal-1",
+      "goal-2",
+      "goal-3",
+      "goal-4"
+    ],
+    "rule_names": [
+      "excel_chart_title_text",
+      "excel_chart_axis_title",
+      "excel_frozen_pane",
+      "excel_column_width"
+    ],
+    "preservation_guard_rule_names": [
+      "excel_cell_array_text_equals",
+      "excel_chart_axis_title",
+      "excel_auto_filter",
+      "excel_cell_array_text_equals"
+    ]
+  },
+  "proxy": false,
+  "fixed_ip": false,
+  "possibility_of_env_change": "low"
+}

@@ -1,0 +1,46 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_sparkline_reference",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the sparkline, offering alternative spellings separated by \"|\"."},
+          "source_range": {"type": "string", "description": "Exact A1 source range used by one sparkline."},
+          "target_cell": {"type": "string", "description": "Optional exact cell containing that sparkline."}
+        },
+        "required": ["sheet", "source_range"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads x14:sparkline elements only in the x14:sparklineGroup elements under worksheet/extLst/ext whose uri is {05C60535-1F16-4fd2-B633-F4F36F0B64E0} (compared case-insensitively), and pairs each xm:f with its own xm:sqref, both in the xm namespace.",
+        "assertion": "One sparkline must use source_range and, when supplied, occupy target_cell after A1 normalization.",
+        "edge_cases": ["Dollar signs are ignored. The formula must be sheet-qualified, quoted when the name needs it, and name an existing sheet. Its sheet must equal the sheet source_range names, or the rule's sheet when source_range has no prefix. The target has to be one cell.", "Values elsewhere in worksheet XML do not count.", "A group stating minAxisType=\"custom\" without manualMin, or maxAxisType=\"custom\" without manualMax, is neither drawn nor saved by LibreOffice and is not known to be drawn by Excel, so it answers neither way: its sparklines do not match."]
+      }
+    },
+    {
+      "name": "excel_sparkline_type",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet holding the sparkline group, offering alternative spellings separated by \"|\"."},
+          "expected_type": {"type": "string", "enum": ["line", "column", "stacked"], "description": "Which sparkline the group draws. \"stacked\" is the win/loss sparkline: the ribbon and the format disagree on its name, and the format's name is the one to state."}
+        },
+        "required": ["sheet", "expected_type"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads sparklineGroup@type on each x14:sparklineGroup under worksheet/extLst/ext whose uri is {05C60535-1F16-4fd2-B633-F4F36F0B64E0} (compared case-insensitively) that draws at least one sparkline: a sheet-qualified xm:f naming an existing sheet and a single-cell xm:sqref, both in the xm namespace.",
+        "assertion": "column or stacked: one group on the worksheet has to draw that sparkline, or, where the seed's worksheet drew sparklines, every group drawing in a cell a seed sparkline was drawn in, and there has to be one. line: every group on the worksheet has to draw a line, since a line is what a group draws once a column or win/loss choice is taken off, and where the seed's worksheet drew sparklines a group has to draw in one of the seed's sparkline cells.",
+        "edge_cases": [
+          "A group stating minAxisType=\"custom\" without manualMin, or maxAxisType=\"custom\" without manualMax, is neither drawn nor saved by LibreOffice and is not known to be drawn by Excel, so it answers neither way: it is never the group a column or win/loss sparkline is asked of, and it keeps every group from drawing a line.",
+          "A group stating no type draws a line, which is the sparkline Excel inserts before the author picks another one.",
+          "For column or stacked, a worksheet with several sparkline groups satisfies the rule when any one of them matches, unless the seed's worksheet drew sparklines; for line, a second group still drawing columns or win/loss fails it.",
+          "Where the seed's worksheet drew sparklines, a group the submission adds beside them -- one sparkline of the asked type in a far cell -- would answer while the task's group is unchanged, so only the groups drawing in a cell a seed sparkline was drawn in are asked, and a submission holding more groups on the worksheet than the seed answers neither way, assertion and negation alike: which group the task means is not settled. The seed's group deleted and another drawn elsewhere answers nothing, and a task adding a second group where the seed had one cannot be judged by this rule.",
+          "A worksheet drawing no sparkline fails every type."
+        ]
+      }
+    }
+  ]
+}

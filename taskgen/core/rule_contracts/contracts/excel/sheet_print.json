@@ -1,0 +1,250 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_worksheet_page_orientation",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet to inspect, offering alternative spellings separated by \"|\"."},
+          "expected_orientation": {"type": "string", "enum": ["landscape", "portrait"], "description": "Exact page orientation."}
+        },
+        "required": ["sheet", "expected_orientation"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the direct pageSetup child on sheet.",
+        "assertion": "orientation must exactly equal expected_orientation.",
+        "edge_cases": ["Substrings such as land no longer count as landscape.", "A pageSetup stating no orientation, or orientation=\"default\", and a worksheet with no pageSetup print portrait."]
+      }
+    },
+    {
+      "name": "excel_print_title_rows",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet whose title rows are inspected, offering alternative spellings separated by \"|\"."},
+          "expected_rows": {"type": "string", "description": "Expected row reference, such as $1:$2."}
+        },
+        "required": ["sheet", "expected_rows"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the _xlnm.Print_Titles defined name whose localSheetId belongs to sheet.",
+        "assertion": "Its row-range component must exactly equal expected_rows after A1 normalization.",
+        "edge_cases": ["An unrelated defined name and a longer row range that merely contains the same digits do not count."]
+      }
+    },
+    {
+      "name": "excel_worksheet_print_horizontal_centered",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet to inspect, offering alternative spellings separated by \"|\"."},
+          "expected_centered": {"type": "boolean", "description": "Whether the printed worksheet is horizontally centered."}
+        },
+        "required": ["sheet", "expected_centered"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads sheet's printOptions child.",
+        "assertion": "horizontalCentered must equal expected_centered.",
+        "edge_cases": ["An omitted attribute reads as false."]
+      }
+    },
+    {
+      "name": "excel_paper_size",
+      "libreoffice_unstorable_values": {"expected_paper_size": [2, 10, 17, 18, 41, 42, 48, 49, 54, 55, 56, 61, 62, 67, 68, 71, 72, 73, 74, 84, 85, 86, 87, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet to inspect, offering alternative spellings separated by \"|\"."},
+          "expected_paper_size": {"type": "integer", "description": "Expected OOXML paperSize code."}
+        },
+        "required": ["sheet", "expected_paper_size"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads sheet's pageSetup child.",
+        "assertion": "paperSize must equal expected_paper_size.",
+        "edge_cases": ["The rule does not infer paper names from dimensions.", "A pageSetup that leaves paperSize out prints on its schema default, 1 (Letter), as Excel and LibreOffice read it; a worksheet with no pageSetup states no paper and fails."]
+      }
+    },
+    {
+      "name": "excel_page_setup_fit_to_height_absent",
+      "params_schema": {
+        "type": "object",
+        "properties": {"sheet": {"type": "string", "description": "Worksheet whose pageSetup is inspected, offering alternative spellings separated by \"|\"."}},
+        "required": ["sheet"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves sheet through the workbook relationship and reads its sheetPr/pageSetUpPr fitToPage switch and its direct pageSetup.",
+        "assertion": "pageSetUpPr@fitToPage has to be on and pageSetup has to state fitToHeight=\"0\", which puts no limit on the pages down.",
+        "edge_cases": ["Worksheet part filenames and rId suffixes are not assumed to match.", "An omitted fitToHeight is its schema default, 1 page tall, and fails.", "The page counts apply only while fitToPage is on, so fitToHeight=\"0\" under a sheet printed at a scale fails."]
+      }
+    },
+    {
+      "name": "excel_page_setup_scale",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet whose pageSetup is inspected, offering alternative spellings separated by \"|\"."},
+          "expected_scale": {"type": "integer", "description": "Expected numeric scale percentage."}
+        },
+        "required": ["sheet", "expected_scale"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves sheet through the workbook relationship and reads pageSetup scale.",
+        "assertion": "pageSetUpPr@fitToPage has to be off, and the parsed unsigned integer scale must equal expected_scale.",
+        "edge_cases": ["This is a numeric comparison, not a raw lexical token comparison.", "The scale counts only while pageSetUpPr@fitToPage is off: a sheet fitted to pages prints at the size the fit gives, whatever scale it stores.", "A pageSetup stating no scale, and a worksheet with no pageSetup, print at 100, the schema default Excel leaves out."]
+      }
+    },
+    {
+      "name": "excel_sheet_header_footer_margin",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet to inspect, offering alternative spellings separated by \"|\"."},
+          "part": {"type": "string", "enum": ["header", "footer"], "description": "Margin attribute to inspect."},
+          "expected_margin": {"type": "number", "description": "Expected margin in the stated unit."},
+          "unit": {"type": "string", "enum": ["inches", "centimeters"], "description": "Unit of expected_margin."}
+        },
+        "required": ["sheet", "part", "expected_margin", "unit"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the selected pageMargins attribute on sheet.",
+        "assertion": "The stored inch value, converted only when unit says centimeters, must match within 0.05 of that unit.",
+        "edge_cases": ["The scorer does not guess between inches and centimeters.", "LibreOffice writes the header margin only while the page style's header is switched on, and the footer margin only while its footer is, writing its default of 0.5118 in (1.3 cm) otherwise; it opens a worksheet whose header or footer holds no text with that header or footer switched off, so such a worksheet's margin is not kept when LibreOffice saves it."]
+      }
+    },
+    {
+      "name": "excel_fit_to_width",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet selector; omit to inspect every worksheet."},
+          "expected_pages": {"type": "integer", "description": "Expected positive page count across."}
+        },
+        "required": ["expected_pages"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads worksheets selected by sheet and requires pageSetUpPr fitToPage.",
+        "assertion": "fitToWidth, defaulting to one only after fitToPage is enabled, must equal expected_pages.",
+        "edge_cases": ["A fitToWidth value without fitToPage does not count."]
+      }
+    },
+    {
+      "name": "excel_page_margin",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet whose page setup is read, offering alternative spellings separated by \"|\"."},
+          "side": {"type": "string", "enum": ["left", "right", "top", "bottom"], "description": "Which of the four page margins is asked about."},
+          "expected_margin": {"type": "number", "description": "How wide that margin is, in the stated unit."},
+          "unit": {"type": "string", "enum": ["inches", "centimeters"], "description": "The unit expected_margin is stated in."}
+        },
+        "required": ["sheet", "side", "expected_margin", "unit"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the pageMargins child of sheet.",
+        "assertion": "The named margin has to be the stated width, to within half a millimetre.",
+        "edge_cases": [
+          "The format stores every margin in inches, so a margin stated in centimetres is compared after converting both sides.",
+          "A worksheet with no pageMargins child states no margin and matches nothing.",
+          "How far the header and the footer sit from the paper edge is a different pair of attributes, asked with excel_sheet_header_footer_margin."
+        ]
+      }
+    },
+    {
+      "name": "excel_print_option",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet whose print options are read, offering alternative spellings separated by \"|\"."},
+          "option": {"type": "string", "enum": ["vertical_centered", "grid_lines"], "description": "Which print checkbox is asked about: centring the page down the paper, printing the gridlines, or printing the row and column headings."},
+          "expected_enabled": {"type": "boolean", "description": "Whether that checkbox is ticked."}
+        },
+        "required": ["sheet", "option", "expected_enabled"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the printOptions child of sheet.",
+        "assertion": "The named attribute has to be set, or, negated, absent or cleared.",
+        "edge_cases": [
+          "A worksheet with no printOptions child has both options off, which satisfies the negated rule.",
+          "Centring across the paper is asked with excel_worksheet_print_horizontal_centered, so it is not one of the options here."
+        ]
+      }
+    },
+    {
+      "name": "excel_print_area",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet whose title rows are inspected, offering alternative spellings separated by \"|\"."},
+          "expected_range": {"type": "string", "description": "The A1 range the worksheet prints, without the sheet prefix."}
+        },
+        "required": ["sheet", "expected_range"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the workbook's defined names, keeping the _xlnm.Print_Area scoped to sheet.",
+        "assertion": "That defined name has to cover the stated range.",
+        "edge_cases": [
+          "The print area is not a worksheet property: Excel records it as a defined name scoped to the sheet.",
+          "A print area covering several ranges lists them comma-separated, and the rule is satisfied when the stated range is one of them.",
+          "Dollar signs and letter case are ignored, and a sheet prefix on the stated range is dropped."
+        ]
+      }
+    },
+    {
+      "name": "excel_print_title_columns",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet whose title rows are inspected, offering alternative spellings separated by \"|\"."},
+          "expected_columns": {"type": "string", "description": "The repeating column range, spelled as A:B."}
+        },
+        "required": ["sheet", "expected_columns"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the workbook's defined names, keeping the _xlnm.Print_Titles scoped to sheet.",
+        "assertion": "That defined name has to list the stated column range.",
+        "edge_cases": [
+          "Rows and columns share one defined name, so the two are told apart by their spelling: $1:$2 is a row range and $A:$B a column range.",
+          "A value that is not a column range fails rather than being compared against the row ranges.",
+          "The repeating rows are asked with excel_print_title_rows."
+        ]
+      }
+    },
+    {
+      "name": "excel_page_break",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet whose title rows are inspected, offering alternative spellings separated by \"|\"."},
+          "axis": {"type": "string", "enum": ["row", "column"], "description": "Whether a horizontal or a vertical break is asked about."},
+          "expected_position": {"type": "integer", "description": "The one-based row or column the new page starts at."},
+          "expected_present": {"type": "boolean", "description": "true asserts the break is there, false that it is not.", "default": true}
+        },
+        "required": ["sheet", "axis", "expected_position"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the rowBreaks or colBreaks list of sheet.",
+        "assertion": "A manual break at that position is present when expected_present is true and absent otherwise.",
+        "edge_cases": [
+          "brk@id is zero-based and the break falls before that row or column, so a page starting at row 18 is stored as id=\"17\"; expected_position stays the one-based row or column the new page starts at.",
+          "Excel also writes the automatic breaks it computed, which carry man=\"0\"; only the ones the author inserted are read.",
+          "A worksheet with no break list at all has no manual breaks, which satisfies the negated rule."
+        ]
+      }
+    }
+  ]
+}

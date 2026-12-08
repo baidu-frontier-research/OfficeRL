@@ -1,0 +1,638 @@
+[
+  {
+    "name": "基本列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/default"
+  },
+  {
+    "name": "交替六边形",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/AlternatingHexagons"
+  },
+  {
+    "name": "图片题注列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/pList1"
+  },
+  {
+    "name": "线型列表",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/LinedList"
+  },
+  {
+    "name": "垂直项目符号列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/vList2"
+  },
+  {
+    "name": "垂直框列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/list1"
+  },
+  {
+    "name": "水平项目符号列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hList1"
+  },
+  {
+    "name": "方形重点列表",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/SquareAccentList"
+  },
+  {
+    "name": "图片重点列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hList2"
+  },
+  {
+    "name": "蛇形图片重点列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/bList2"
+  },
+  {
+    "name": "堆叠列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hList9"
+  },
+  {
+    "name": "垂直操作列表",
+    "id": "urn:microsoft.com/office/officeart/2024/layout/VerticalActionList"
+  },
+  {
+    "name": "递增循环流程",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/IncreasingCircleProcess"
+  },
+  {
+    "name": "饼图流程",
+    "id": "urn:microsoft.com/office/officeart/2009/3/layout/PieProcess"
+  },
+  {
+    "name": "详细流程",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hProcess7"
+  },
+  {
+    "name": "分组列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/lProcess2"
+  },
+  {
+    "name": "水平图片列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/pList2"
+  },
+  {
+    "name": "连续图片列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hList7"
+  },
+  {
+    "name": "图片条纹",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/PictureStrips"
+  },
+  {
+    "name": "垂直图片列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/vList4"
+  },
+  {
+    "name": "交替图片块",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/AlternatingPictureBlocks"
+  },
+  {
+    "name": "垂直图片重点列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/vList3"
+  },
+  {
+    "name": "图片重点列表",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/PictureAccentList"
+  },
+  {
+    "name": "垂直块列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/vList5"
+  },
+  {
+    "name": "垂直 V 形列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/chevron2"
+  },
+  {
+    "name": "垂直重点列表",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/VerticalAccentList"
+  },
+  {
+    "name": "垂直箭头列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/vList6"
+  },
+  {
+    "name": "梯形列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hList6"
+  },
+  {
+    "name": "降序基本块列表",
+    "id": "urn:microsoft.com/office/officeart/2009/3/layout/BlockDescendingList"
+  },
+  {
+    "name": "图标圆形标签列表",
+    "id": "urn:microsoft.com/office/officeart/2024/layout/IconCircleLabelList"
+  },
+  {
+    "name": "表格列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hList3"
+  },
+  {
+    "name": "分段流程",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/process4"
+  },
+  {
+    "name": "垂直曲形列表",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/VerticalCurvedList"
+  },
+  {
+    "name": "棱锥型列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/pyramid2"
+  },
+  {
+    "name": "目标图列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/target3"
+  },
+  {
+    "name": "层次结构列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy3"
+  },
+  {
+    "name": "垂直圆形列表",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/VerticalCircleList"
+  },
+  {
+    "name": "表层次结构",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy4"
+  },
+  {
+    "name": "基本流程",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/process1"
+  },
+  {
+    "name": "步骤上移流程",
+    "id": "urn:microsoft.com/office/officeart/2009/3/layout/StepUpProcess"
+  },
+  {
+    "name": "步骤下移流程",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/StepDownProcess"
+  },
+  {
+    "name": "编号线性箭头流程",
+    "id": "urn:microsoft.com/office/officeart/2024/layout/NumberedLinearArrowProcess"
+  },
+  {
+    "name": "重点流程",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/process3"
+  },
+  {
+    "name": "图片重点流程",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hProcess10"
+  },
+  {
+    "name": "交替流",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hProcess4"
+  },
+  {
+    "name": "连续块状流程",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hProcess9"
+  },
+  {
+    "name": "递增箭头流程",
+    "id": "urn:microsoft.com/office/officeart/2009/3/layout/IncreasingArrowsProcess"
+  },
+  {
+    "name": "连续箭头流程",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hProcess3"
+  },
+  {
+    "name": "流程箭头",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hProcess6"
+  },
+  {
+    "name": "项目符号时间线",
+    "id": "urn:microsoft.com/office/officeart/2024/layout/BulletTimeline"
+  },
+  {
+    "name": "项目符号时间轴倒置",
+    "id": "urn:microsoft.com/office/officeart/2024/layout/BulletTimelineInverted"
+  },
+  {
+    "name": "圆形重点日程表",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/CircleAccentTimeline"
+  },
+  {
+    "name": "基本日程表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hProcess11"
+  },
+  {
+    "name": "基本 V 形流程",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/chevron1"
+  },
+  {
+    "name": "闭合 V 形流程",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hChevron3"
+  },
+  {
+    "name": "V 型列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/lProcess3"
+  },
+  {
+    "name": "子步骤流程",
+    "id": "urn:microsoft.com/office/officeart/2009/3/layout/SubStepProcess"
+  },
+  {
+    "name": "分阶段流程",
+    "id": "urn:microsoft.com/office/officeart/2009/3/layout/PhasedProcess"
+  },
+  {
+    "name": "随机至结果流程",
+    "id": "urn:microsoft.com/office/officeart/2009/3/layout/RandomtoResultProcess"
+  },
+  {
+    "name": "垂直流程",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/process2"
+  },
+  {
+    "name": "交错流程",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/vProcess5"
+  },
+  {
+    "name": "流程列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/lProcess1"
+  },
+  {
+    "name": "圆箭头流程",
+    "id": "urn:microsoft.com/office/officeart/2009/layout/CircleArrowProcess"
+  },
+  {
+    "name": "基本蛇形流程",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/process5"
+  },
+  {
+    "name": "重复蛇形流程",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/bProcess3"
+  },
+  {
+    "name": "垂直蛇形流程",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/bProcess4"
+  },
+  {
+    "name": "升序图片重点流程",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/AscendingPictureAccentProcess"
+  },
+  {
+    "name": "向上箭头",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/arrow2"
+  },
+  {
+    "name": "降序流程",
+    "id": "urn:microsoft.com/office/officeart/2009/3/layout/DescendingProcess"
+  },
+  {
+    "name": "环状蛇形流程",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/bProcess2"
+  },
+  {
+    "name": "公式",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/equation1"
+  },
+  {
+    "name": "垂直公式",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/equation2"
+  },
+  {
+    "name": "漏斗",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/funnel1"
+  },
+  {
+    "name": "齿轮",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/gear1"
+  },
+  {
+    "name": "带形箭头",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/arrow6"
+  },
+  {
+    "name": "反向箭头",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/arrow4"
+  },
+  {
+    "name": "汇聚箭头",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/arrow5"
+  },
+  {
+    "name": "分叉箭头",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/arrow1"
+  },
+  {
+    "name": "基本循环",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/cycle2"
+  },
+  {
+    "name": "文本循环",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/cycle1"
+  },
+  {
+    "name": "块循环",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/cycle5"
+  },
+  {
+    "name": "不定向循环",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/cycle6"
+  },
+  {
+    "name": "连续循环",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/cycle3"
+  },
+  {
+    "name": "多向循环",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/cycle7"
+  },
+  {
+    "name": "分段循环",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/cycle8"
+  },
+  {
+    "name": "基本饼图",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/chart3"
+  },
+  {
+    "name": "射线循环",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/radial6"
+  },
+  {
+    "name": "基本射线图",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/radial1"
+  },
+  {
+    "name": "分离射线",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/radial5"
+  },
+  {
+    "name": "射线维恩图",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/radial3"
+  },
+  {
+    "name": "循环矩阵",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/cycle4"
+  },
+  {
+    "name": "射线群集",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/RadialCluster"
+  },
+  {
+    "name": "组织结构图",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/orgChart1"
+  },
+  {
+    "name": "姓名和职务组织结构图",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/NameandTitleOrganizationalChart"
+  },
+  {
+    "name": "半圆组织结构图",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/HalfCircleOrganizationChart"
+  },
+  {
+    "name": "圆形图片层次结构",
+    "id": "urn:microsoft.com/office/officeart/2009/layout/CirclePictureHierarchy"
+  },
+  {
+    "name": "层次结构",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy1"
+  },
+  {
+    "name": "标记的层次结构",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy6"
+  },
+  {
+    "name": "水平组织结构图",
+    "id": "urn:microsoft.com/office/officeart/2009/3/layout/HorizontalOrganizationChart"
+  },
+  {
+    "name": "水平多层层次结构",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/HorizontalMultiLevelHierarchy"
+  },
+  {
+    "name": "水平层次结构",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy2"
+  },
+  {
+    "name": "水平标记的层次结构",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy5"
+  },
+  {
+    "name": "平衡",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/balance1"
+  },
+  {
+    "name": "循环关系",
+    "id": "urn:microsoft.com/office/officeart/2009/3/layout/CircleRelationship"
+  },
+  {
+    "name": "六边形群集",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/HexagonCluster"
+  },
+  {
+    "name": "对立观点",
+    "id": "urn:microsoft.com/office/officeart/2009/3/layout/OpposingIdeas"
+  },
+  {
+    "name": "加和减",
+    "id": "urn:microsoft.com/office/officeart/2009/3/layout/PlusandMinus"
+  },
+  {
+    "name": "反转列表",
+    "id": "urn:microsoft.com/office/officeart/2009/layout/ReverseList"
+  },
+  {
+    "name": "平衡箭头",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/arrow3"
+  },
+  {
+    "name": "分段棱锥图",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/pyramid4"
+  },
+  {
+    "name": "嵌套目标图",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/target2"
+  },
+  {
+    "name": "聚合射线",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/radial4"
+  },
+  {
+    "name": "射线列表",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/radial2"
+  },
+  {
+    "name": "基本目标图",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/target1"
+  },
+  {
+    "name": "基本维恩图",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/venn1"
+  },
+  {
+    "name": "线性维恩图",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/venn3"
+  },
+  {
+    "name": "堆积维恩图",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/venn2"
+  },
+  {
+    "name": "基本矩阵",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/matrix3"
+  },
+  {
+    "name": "带标题的矩阵",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/matrix1"
+  },
+  {
+    "name": "网格矩阵",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/matrix2"
+  },
+  {
+    "name": "基本棱锥图",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/pyramid1"
+  },
+  {
+    "name": "倒棱锥图",
+    "id": "urn:microsoft.com/office/officeart/2005/8/layout/pyramid3"
+  },
+  {
+    "name": "重音图片",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/AccentedPicture"
+  },
+  {
+    "name": "圆形图片标注",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/CircularPictureCallout"
+  },
+  {
+    "name": "快照图片列表",
+    "id": "urn:microsoft.com/office/officeart/2009/3/layout/SnapshotPictureList"
+  },
+  {
+    "name": "螺旋图",
+    "id": "urn:microsoft.com/office/officeart/2009/3/layout/SpiralPicture"
+  },
+  {
+    "name": "题注图片",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/CaptionedPictures"
+  },
+  {
+    "name": "蛇形图片题注",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/BendingPictureCaption"
+  },
+  {
+    "name": "蛇形图片半透明文本",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/BendingPictureSemiTransparentText"
+  },
+  {
+    "name": "蛇形图片块 ",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/BendingPictureBlocks"
+  },
+  {
+    "name": "蛇形图片题注列表",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/BendingPictureCaptionList"
+  },
+  {
+    "name": "标题图片块",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/TitledPictureBlocks"
+  },
+  {
+    "name": "图片网格",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/PictureGrid"
+  },
+  {
+    "name": "图片重点块",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/PictureAccentBlocks"
+  },
+  {
+    "name": "交替图片圆形",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/AlternatingPictureCircles"
+  },
+  {
+    "name": "标题图片排列",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/TitlePictureLineup"
+  },
+  {
+    "name": "图片排列",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/PictureLineup"
+  },
+  {
+    "name": "带框架的文本图片",
+    "id": "urn:microsoft.com/office/officeart/2009/3/layout/FramedTextPicture"
+  },
+  {
+    "name": "气泡图片列表",
+    "id": "urn:microsoft.com/office/officeart/2008/layout/BubblePictureList"
+  },
+  {
+    "name": "交替圆形流程",
+    "id": "urn:microsoft.com/office/officeart/2024/layout/AlternatingCircleProcess"
+  },
+  {
+    "name": "水平编号点",
+    "id": "urn:microsoft.com/office/officeart/2026/layout/NumberedDotsHorizontal"
+  },
+  {
+    "name": "垂直编号点",
+    "id": "urn:microsoft.com/office/officeart/2026/layout/NumberedDotsVertical"
+  },
+  {
+    "name": "水平小点",
+    "id": "urn:microsoft.com/office/officeart/2026/layout/SmallDotsHorizontal"
+  },
+  {
+    "name": "垂直小点",
+    "id": "urn:microsoft.com/office/officeart/2026/layout/SmallDotsVertical"
+  },
+  {
+    "name": "团队介绍",
+    "id": "urn:microsoft.com/office/officeart/2024/layout/MeetTheTeam"
+  },
+  {
+    "name": "团队介绍卡片",
+    "id": "urn:microsoft.com/office/officeart/2024/layout/MeetTheTeamCard"
+  },
+  {
+    "name": "垂直团队介绍卡片",
+    "id": "urn:microsoft.com/office/officeart/2024/layout/MeetTheTeamCardVertical"
+  },
+  {
+    "name": "椭圆形团队介绍",
+    "id": "urn:microsoft.com/office/officeart/2024/layout/MeetTheTeamOval"
+  },
+  {
+    "name": "带编号的侧边线文本卡",
+    "id": "urn:microsoft.com/office/officeart/2026/layout/TextCardSideLineNumbered"
+  },
+  {
+    "name": "文本卡侧边线图标",
+    "id": "urn:microsoft.com/office/officeart/2026/layout/TextCardSideLineIcon"
+  },
+  {
+    "name": "文本卡侧边线引文",
+    "id": "urn:microsoft.com/office/officeart/2026/layout/TextCardSideLineQuote"
+  },
+  {
+    "name": "文本卡侧边线宽幅图像",
+    "id": "urn:microsoft.com/office/officeart/2026/layout/TextCardSideLineWideImage"
+  },
+  {
+    "name": "文本卡短线",
+    "id": "urn:microsoft.com/office/officeart/2026/layout/TextCardShortLine"
+  },
+  {
+    "name": "文本卡短线编号",
+    "id": "urn:microsoft.com/office/officeart/2026/layout/TextCardShortLineNumber"
+  },
+  {
+    "name": "文本卡短线引文",
+    "id": "urn:microsoft.com/office/officeart/2026/layout/TextCardShortLineQuote"
+  },
+  {
+    "name": "文本卡片短线宽",
+    "id": "urn:microsoft.com/office/officeart/2026/layout/TextCardShortLineWide"
+  },
+  {
+    "name": "水平操作列表",
+    "id": "urn:microsoft.com/office/officeart/2024/layout/HorizontalActionList"
+  },
+  {
+    "name": "编号卡片列表",
+    "id": "urn:microsoft.com/office/officeart/2024/layout/NumberedTitleCardList"
+  },
+  {
+    "name": "编号标题列表",
+    "id": "urn:microsoft.com/office/officeart/2024/layout/NumberedTitleList"
+  }
+]

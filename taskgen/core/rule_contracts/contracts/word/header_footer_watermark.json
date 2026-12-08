@@ -1,0 +1,45 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_header_watermark",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "part_kind": {"type": "string", "description": "Part kind; watermarks are stored in headers.", "enum": ["header"]},
+          "section_index": {"type": "integer", "description": "One-based section index; negative values count from the end."},
+          "section_indexes": {"type": "array", "description": "One-based section indexes.", "items": {"type": "integer"}},
+          "text": {"type": "string", "description": "Body text selecting the section that contains a paragraph."},
+          "expected_text": {"type": "string", "description": "Expected watermark text."},
+          "occurrence": {"type": "integer", "description": "One-based body-text occurrence. Entries of a table of contents, index or table of figures are not counted. If more body paragraphs contain text than in the file the task started from, a copy may stand in for the paragraph meant, so no section is selected and the rule fails.", "default": 1},
+          "reference_types": {"type": "array", "description": "Effective header types to inspect.", "items": {"type": "string", "enum": ["first", "even", "default"]}},
+          "text_comparison": {"type": "string", "description": "Watermark text comparison.", "enum": ["contains", "equals"], "default": "contains"},
+          "case_sensitive": {"type": "boolean", "description": "Whether watermark text matching preserves letter case.", "default": true},
+          "ignore_whitespace": {"type": "boolean", "description": "Whether whitespace is removed before watermark text comparison.", "default": false},
+          "font": {"type": "string", "description": "Font family, compared as a whole name through font aliases: the first family of the VML v:textpath style's font-family, or the DrawingML WordArt text runs' font."},
+          "font_size": {"type": "string", "description": "Text size in points, as \"54pt\" or \"54\": the VML v:textpath style's font-size, or the DrawingML WordArt text runs' point size."},
+          "fill_color": {"type": "string", "description": "Text fill colour, as RRGGBB hex or a VML colour name: the VML v:fill color, else the shape's fillcolor (white when neither is stated), or the DrawingML WordArt text runs' w14:textFill (else w:color, as Word and LibreOffice both paint it: a w:themeColor beside a w:val of another colour paints none)."},
+          "opacity": {"type": "number", "description": "Fill opacity as a fraction: the VML v:fill opacity (opaque when unstated), or 1 - w14:alpha on the DrawingML WordArt text runs."},
+          "rotation_present": {"type": "boolean", "description": "Whether the shape is rotated: a non-zero VML style rotation, in degrees or fd units, or a non-zero a:xfrm/@rot on a DrawingML WordArt shape."},
+          "contains_picture": {"type": "boolean", "description": "Whether the watermark must contain picture data: a VML watermark shape's v:imagedata or a:blip, or a DrawingML picture laid behind the body text from the header."}
+        },
+        "required": ["part_kind"],
+        "additionalProperties": false,
+        "anyOf": [
+          {"required": ["expected_text"]},
+          {"required": ["font"]},
+          {"required": ["font_size"]},
+          {"required": ["fill_color"]},
+          {"required": ["opacity"]},
+          {"required": ["rotation_present"]},
+          {"required": ["contains_picture"]}
+        ]
+      },
+      "semantics": {
+        "selector": "Uses the shared effective-header selector; without a selector, every effective header is inspected.",
+        "assertion": "Every stated property matches the same watermark shape, drawn on the page.",
+        "edge_cases": ["Ordinary visible header text is not treated as watermark text.", "contains_picture is compared both ways: false needs the matched watermark to hold no picture, so a picture watermark never answers it.", "VML values are parsed and compared, not matched as substrings: font-size:54pt is 54 points, \"Arial Black\" is not Arial, and fillcolor silver, #c0c0c0 and #C0C0C0 [3212] are one colour.", "Decimal, percent, and VML 16.16 fixed-point opacity values are converted to a fraction, one reading for the opacity a rule compares and for whether a fill or outline shows: opacity=\"0%\" paints nothing, as 0 does.", "A VML opacity matches within 0.025: LibreOffice writes most opacities a hundredth lower each time it saves them (0.14 as 0.13, then 0.12), whether Word or LibreOffice made the watermark, while 0.25, 0.5 and 0.75 keep, so the drift of two saves is accepted: a correct answer LibreOffice saved twice may read two hundredths low, and one three hundredths off does not match.", "rotation:0 in the shape style is not a rotation.", "A VML text-path shape whose type names a v:shapetype holding a v:textbox is no watermark: Word draws its text but LibreOffice drops the shape. A shapetype with no v:textpath of its own draws in both.", "A DrawingML WordArt shape counts as a watermark only when it is a wps:wsp with a:prstTxWarp inside a wp:anchor with behindDoc=1 (the form LibreOffice saves a VML watermark in).", "A DrawingML picture counts as a picture watermark when it is a pic:pic drawing an image inside a wp:anchor with behindDoc=1 whose vertical middle falls between the top and bottom margins of a page showing the header (wp:positionV aligned or offset from the page, margin, top or bottom margin, or the header paragraph, taken at w:pgMar/@w:header; or wp:simplePos): the form LibreOffice saves Word's VML picture watermark in and authors one in. A picture in front of the text, inline, or kept within the header band is ordinary header content. Such a watermark answers contains_picture=true and rotation_present (its a:xfrm/@rot), each alone or together, as Word's VML picture watermark does; contains_picture=false and any text, font, size, fill or opacity expectation fail on it.", "DrawingML WordArt text in All Caps (w:caps) is read upper-cased, as shown.", "LibreOffice reads a VML v:textpath font-family as a quoted name and drops its first and last character when it is unquoted (font-family:Arial becomes ria), so a seed watermark whose font name is unquoted no longer shows that font once LibreOffice saves it: generation must not ask about the font of such a watermark.", "Only a watermark drawn on the page counts: one hidden (VML visibility:hidden or display:none, wp:docPr/@hidden), too small to see (under 1 mm both ways, or letters squeezed under 1 mm high), placed wholly off the page (a VML offset or wp:posOffset past the page edge, with no alignment; a shape in a v:group is placed and sized through the group's coordorigin and coordsize onto the group's box), or painting nothing (VML letters neither filled -- filled=f, v:fill off or opacity 0 -- nor outlined; letters filled white or nearly (every channel at least F0) on a white page, VML's default fill being white, so a shape written with no fillcolor and stroked=f draws white letters; an outline in such a colour, or of opacity 0; WordArt runs whose w14:textFill is no fill, wholly transparent or white, or with no text fill whose w:color is white, with no w14:textOutline painting them otherwise; a picture whose image is wholly transparent or made so with a:alphaModFix 0) is no watermark anybody sees, and answers nothing.", "Where the selected headers hold more watermarks than the seed's headers did, each header content counted once as the rule reads it (LibreOffice saves a copy of a header for every section and page type showing it), each shape of a VML or DrawingML group counted on its own (a copy grouped with the seed watermark is a second watermark), and a seed watermark kept but hidden, emptied or turned into ordinary header content still counted when it says the same text or draws the same image, a watermark carrying the asked text added beside the unchanged original may answer for it, so the rule fails both ways. A task asking for a second watermark beside one the seed already has cannot be judged by this rule."]
+      }
+    }
+  ]
+}

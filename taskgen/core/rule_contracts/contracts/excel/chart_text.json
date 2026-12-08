@@ -1,0 +1,179 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_chart_title_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "expected_texts": {
+            "type": "array",
+            "description": "The phrases asserted about the title.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "relation": {
+            "type": "string",
+            "description": "How the title must relate to expected_texts, or that it shows any text at all.",
+            "enum": ["contains_any", "contains_all", "equals", "absent", "present"],
+            "default": "contains_any"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["expected_texts"]
+          },
+          {
+            "required": ["relation"]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Reads the title of each chart. The automatic title of a chart plotting a single named series is that series' name, which Excel reads from the series' cell and LibreOffice, when it opens the file, from what the series records (its c:tx c:strCache, or c:v), so a record that is stale or missing (openpyxl writes none) is read both ways. A chart stating no c:title whose c:autoTitleDeleted does not hide its automatic title is titled with that name by Excel; LibreOffice draws it, from the recorded name and only when there is one, where c:autoTitleDeleted is stated false or docProps/app.xml claims Excel 2007 (Application beginning \"Microsoft\" and AppVersion beginning \"12.\"), and draws no title otherwise; the title is read both ways where the two differ. Otherwise a chart stating no c:title shows none. A c:title stating no text of its own (no c:tx holding a c:rich or a c:strRef), which is how Excel writes the title it makes up, is drawn with the automatic title, read as each application names it, and where an application has no single named series to name it after, with the placeholder Excel writes in the language of its interface, read both as \"Chart Title\" and as \"图表标题\".",
+        "assertion": "One chart's title must relate to expected_texts as relation says, read every way the chart is drawn; \"present\" instead asks only that a title show some text, and \"absent\" that every chart in scope show none of the expected texts, every way it is drawn.",
+        "edge_cases": ["Text is compared with whitespace removed and letter case folded, because a title typed once is stored as however many runs Excel chose.", "The title's text is read whether it was typed in or read from a cell, because both are what the chart shows.", "\"absent\" with no expected_texts asks that the chart show no title text at all.", "A sheet that carries no chart fails the rule, so a missing chart never satisfies an expectation of absence.", "A \"contains\" expectation matches a whole-token fragment: it may cross whitespace but may not end inside a longer ASCII word, number or cell address, so \"A1\" is not in \"A10\" and \"80\" is not in \"800\". A generated fragment should be a whole word, number or reference.", "Values, names, categories and cell-linked titles are read from the cells their c:f names; a defined name is read as the range it stands for; the chart's cache is used only for literals, names standing for no range and external references. Categories read from a block several columns wide -- a c:multiLvlStrRef, or a c:numRef or c:strRef over the block as openpyxl writes one -- are multi-level: each point is named by its levels' texts joined by a space, the leftmost column outermost (\"2023 Q1\"), a blank outer cell continuing the group above it, as LibreOffice names the point; a block wider than it is deep runs its points along the columns, the top row outermost. A number cell formatted other than General that a label reads -- a category, a series or chart title, a strRef -- shows as its format draws it: a date or time format is rendered from the cell, and any other format is read from the text caches (c:strCache, c:multiLvlStrCache) the charts of the workbook holding the cells record for that cell -- the recalculated copy's, which are what LibreOffice drew, for a rule reading its cells there -- or is the stored number when none records it. A category number reference over text cells, as openpyxl writes one, shows the text. On a scatter series c:yVal and c:xVal stand for the values and the categories.", "The chart is read from the submission and the cells a cell-linked title names from the copy of it LibreOffice recalculated when the scorer has one, so a title a formula computes reads as the text it computes; the copy's own chart is not read, because a LibreOffice save replaces a cell-linked title with fixed text -- the cache beside its formula, stale or forged as it may be, or a placeholder.", "A title read from a cell shows the cell's text; the formula behind it is not part of the title.", "A stated c:title shows whatever autoTitleDeleted says.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "expected_texts": {
+            "type": "array",
+            "description": "The phrases asserted about what the chart shows.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "relation": {
+            "type": "string",
+            "description": "How what the chart shows must relate to expected_texts.",
+            "enum": ["contains_any", "contains_all", "equals", "absent"],
+            "default": "contains_all"
+          }
+        },
+        "required": ["expected_texts"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Collects the chart's and its axes' titles, the series titles and category labels, the numbers it plots for its points, the text typed into a point's, a trendline's or a display unit's label, and the text of any shape drawn on top of it; a series the chart filter hides (c15:filtered...Series) and a deleted point label show nothing.",
+        "assertion": "With relation absent every chart in scope must lack the text; with any other relation one chart's text must relate to expected_texts as relation says.",
+        "edge_cases": ["Text is compared with whitespace removed and letter case folded.", "absent asks it of every chart in scope, so a second chart that never showed the text does not answer for one still showing it; a sheet with no chart fails.", "The c:f formulas naming the cells a chart plots are not drawn on the chart, so a cell range or sheet name appearing only there is not its text.", "Title paragraphs and line breaks, and separate chart-shape captions, are separate lines, so a phrase at a line's end or start matches as a whole token.", "The shapes drawn on top of a chart are where a chart sheet keeps a caption the chart itself has no room for, so their text counts as the chart's.", "A \"contains\" expectation matches a whole-token fragment: it may cross whitespace but may not end inside a longer ASCII word, number or cell address, so \"A1\" is not in \"A10\" and \"80\" is not in \"800\". A generated fragment should be a whole word, number or reference.", "Values, names, categories and cell-linked titles are read from the cells their c:f names; a defined name is read as the range it stands for; the chart's cache is used only for literals, names standing for no range and external references. Categories read from a block several columns wide -- a c:multiLvlStrRef, or a c:numRef or c:strRef over the block as openpyxl writes one -- are multi-level: each point is named by its levels' texts joined by a space, the leftmost column outermost (\"2023 Q1\"), a blank outer cell continuing the group above it, as LibreOffice names the point; a block wider than it is deep runs its points along the columns, the top row outermost. A number cell formatted other than General that a label reads -- a category, a series or chart title, a strRef -- shows as its format draws it: a date or time format is rendered from the cell, and any other format is read from the text caches (c:strCache, c:multiLvlStrCache) the charts of the workbook holding the cells record for that cell -- the recalculated copy's, which are what LibreOffice drew, for a rule reading its cells there -- or is the stored number when none records it. A category number reference over text cells, as openpyxl writes one, shows the text. On a scatter series c:yVal and c:xVal stand for the values and the categories.", "A title read from a cell shows the cell's text; the formula behind it is not part of the title.", "The chart's and its axes' titles are read as excel_chart_title_text and excel_chart_axis_title read them, once for each application and placeholder language: a title stated without text shows its automatic title or its placeholder (\"Chart Title\" or \"图表标题\", \"Axis Title\" or \"坐标轴标题\"), and the relation has to hold for each reading, so a placeholder is present to \"absent\" and is met by contains_any naming it in both languages.", "Charts and the shapes over them are read from the submission, and the cells they name from the copy of it LibreOffice recalculated when the scorer has one, so a title or name a formula computes reads as the text it computes even when the submission stores no result.", "A point label whose show switches cannot be told (a switch left out, outside a workbook whose docProps/app.xml claims Excel 2007; see excel_chart_data_labels) may or may not be drawn, so the relation has to hold both with and without its typed text.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_legend_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "expected_present": {
+            "type": "boolean",
+            "description": "Whether the chart should show a legend.",
+            "default": true
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Reads the legend of each chart.",
+        "assertion": "When expected_present is true, one chart in scope must show a legend; when it is false, every chart in scope must show none, so a second chart still showing its legend does not answer.",
+        "edge_cases": ["A legend marked deleted is not shown even though its element remains.", "A sheet that carries no chart fails the rule, so a missing chart never satisfies an expectation of absence.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_legend_position",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "expected_position": {
+            "type": "string",
+            "description": "Where the legend should sit.",
+            "enum": ["bottom", "top", "left", "right"]
+          }
+        },
+        "required": ["expected_position"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Reads the legend position of each chart that shows a legend.",
+        "assertion": "One shown legend must sit at expected_position.",
+        "edge_cases": ["A legend that states no position sits on the right, which is where Excel puts one by default.", "A chart whose legend is marked deleted answers no position.", "A c:layout/c:manualLayout on the legend places it by hand and overrides c:legendPos: an edge-mode c:x or c:y is the legend's left or top edge as a fraction of the chart, its middle half its c:w or c:h further on when stated, and a factor-mode one (the default) moves it by that fraction from its docked spot (right 1,0.5; left 0,0.5; top 0.5,0; bottom 0.5,1; top right 1,0); a coordinate left out keeps the docked spot. The legend's middle then sits at the position whose third of the chart it falls in across and down -- right, left, top, bottom or top right -- and at none of them anywhere else. LibreOffice saves a top-right legend as c:legendPos r placed at edge x 1, y 0, which sits at the top right, not on the right.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_text_format",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "element": {
+            "type": "string",
+            "description": "Whose text: the chart title, the category or value axis labels, the legend, or the data labels.",
+            "enum": ["title", "category_axis", "value_axis", "legend", "data_labels"]
+          },
+          "expected_size_points": {
+            "type": "number",
+            "description": "The font size, in points. Compared within 0.05 pt. Omit when the task does not say."
+          },
+          "expected_bold": {
+            "type": "boolean",
+            "description": "Whether the text is bold. Omit when the task does not say."
+          },
+          "expected_color": {
+            "type": "string",
+            "description": "The font colour, as an RGB value or the name of a theme colour. Omit when the task does not say."
+          }
+        },
+        "required": ["element"],
+        "anyOf": [
+          {
+            "required": ["expected_size_points"]
+          },
+          {
+            "required": ["expected_bold"]
+          },
+          {
+            "required": ["expected_color"]
+          }
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. A typed title (c:title/c:tx/c:rich) is its runs with text, each taking a setting from its a:rPr, then its paragraph's a:pPr/a:defRPr; a title read from a cell, an axis, the legend and the data labels take it from the a:defRPr of the first paragraph of their own c:txPr. Every piece falls back to the a:defRPr of the chart's c:chartSpace/c:txPr. An axis's role comes from the plot that lists it: c:catAx or c:dateAx is the category axis and c:valAx the value axis, except that for a scatter or bubble plot the first c:valAx it lists is the category (X) axis; c:axPos settles only axes no plot lists. Only a shown element counts: a stated title, an axis without c:delete on whose c:tickLblPos is not none (one that may or may not be drawn -- no c:delete, or a c:delete without val in a workbook claiming Excel 2007 -- counts and has to be formatted as asked too), a legend without c:delete on, and the data labels: each series' visible label group (its own c:dLbls, else its plot's; a group every plotted point overrides with a c:dLbl of its own is not visible), taking its c:txPr, and each point c:dLbl of it that draws a label, taking its own c:txPr, then its group's, then the chart's; labels whose show switches cannot be told (see excel_chart_data_labels) count and have to be formatted as asked too.",
+        "assertion": "With expected_bold false every chart showing the element, and otherwise one chart, must answer: on it every piece of the element's text must have sz/100 equal expected_size_points, b on exactly when expected_bold is true, and a solid fill of expected_color, for each of the three that is stated.",
+        "edge_cases": [
+          "A setting nothing along a piece's chain states is left to the chart style, which the file does not record, so it fails either way.",
+          "Every run of a typed title must carry the format: a title half bold is not a bold title.",
+          "A theme colour is resolved through the workbook's theme, so it answers both its own name and the hex it paints. A theme colour asked for is also answered by the hex the workbook's theme gives it, stated as an RGB value, as a LibreOffice save writes a chart colour back and a script typing the hex writes it; tx1, bg1, tx2 and bg2 paint as dk1, lt1, dk2 and lt2.",
+          "An element the chart does not show answers nothing: an axis whose c:tickLblPos is none draws no labels, so its text formatting is not read.",
+          "Taking the bold off asks it of every chart, so adding a second chart with plain text does not answer.",
+          "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."
+        ]
+      }
+    }
+  ]
+}

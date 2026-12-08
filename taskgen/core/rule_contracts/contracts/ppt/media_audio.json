@@ -1,0 +1,121 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_slide_uses_audio",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "source_file": {
+            "type": "string",
+            "description": "Sound file the slide must hold, named as the file the task ships or its seed holds. Omit to require only that the slide holds a sound."
+          }
+        },
+        "required": [
+          "slide"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the media objects the slide draws, groups' members included: PowerPoint stores a sound as a p:pic holding an a:audioFile. An object is a sound when the part its r:link reaches is declared audio/*, whichever of a:audioFile and a:videoFile holds the link (python-pptx inserts a sound as an a:videoFile linking an audio/wav part, and LibreOffice saves it as an a:audioFile); a part declared neither, or a file outside the package, is what the element names.",
+        "assertion": "The slide holds at least one such object. With source_file, one of them is that file: the media part it plays has the same bytes as the file the task ships, or, when it ships none, the media its seed holds as that file: a media part named as the file, or the media an object the seed labels with the file's whole name or stem draws or plays.",
+        "edge_cases": [
+          "A sound inserted with Link to File is the file only when the file its External relationship names can be read and has the same bytes; the name the link spells does not make it the file.", "The package renames what it embeds to mediaN, so the file is recognised by its bytes, never by the name of the media part or of the object.",
+          "The poster frame of a sound is not a picture, so it is not counted by the picture rules.",
+          "The embedded bytes must equal the file the task ships or, when it ships none, the media the seed holds as that file. The submission's own name or alternative text never makes an object the file, and with neither a shipped file nor one in the seed nothing is that file.",
+          "The file is reached through the required r:link; an r:embed on a:audioFile or a:videoFile is not in the schema and does not make the picture a media object.",
+          "What the r:link reaches has to be media: a part [Content_Types].xml declares as audio/* or video/* (judged by the relationship type, audio, video or media, when the package declares no type for it), or a file outside the package named by an External relationship of such a type. A link naming the poster image or any other part plays nothing, and a part whose bytes are a PNG, JPEG, GIF or BMP image is no media whatever type it is given, as LibreOffice saves the image such a link names as audio/unknown."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_audio_start",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "start": {
+            "type": "string",
+            "enum": [
+              "on_click",
+              "automatic"
+            ],
+            "description": "Whether the sound waits for a click or plays as the slide appears."
+          }
+        },
+        "required": [
+          "slide",
+          "start"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the slide's timing tree: the mediacall effect whose p:cmd calls a play-family verb (play or playFrom) on the sound's shape, and the sound's p:cMediaNode.",
+        "assertion": "An effect in a trigger sequence means on_click. Any other effect waits for a click when its p:cTn or an enclosing one up to the main sequence waits for one -- every begin condition it states is an indefinite delay with no event, an onClick event or a trigger shape -- and is automatic otherwise, so a click group whose conditions add onBegin (the form PowerPoint writes for With Previous on the first effect) starts with the slide. When no effect plays the object, the media node itself is read the same way. An object no media node times (LibreOffice writes none for the media it inserts and drops PowerPoint's click-waiting one when it saves) starts as the effects that play it do, and with none it is on_click: it plays when it is clicked.",
+        "edge_cases": [
+          "A media node that states no start condition begins with its parent node.",
+          "A slide holding no sound matches nothing.",
+          "The sound is read as ppt_slide_uses_audio reads it, by the part its link reaches, and a media node times it whichever of p:audio and p:video it is: python-pptx times the sound it inserts under a p:video node. Only for a part the package declares neither audio/* nor video/* does the node's element say whether it times a sound or a movie.",
+          "A media node counts only when it is a member of a time node list, its p:cMediaNode holds its p:cTn, and its p:tgtEl/p:spTgt names one of the slide's media objects; a node aimed at a text box or with no target plays nothing.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_uses_video",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "source_file": {"type": "string", "description": "The movie file the slide has to hold. Omit to ask only whether it holds a movie at all."}
+        },
+        "required": ["slide"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the pictures the slide draws, groups' members included, that stand in for a movie rather than for a sound or an image.",
+        "assertion": "The slide has to hold such an object, and, when source_file is named, one of them has to be that file.",
+        "edge_cases": [
+          "A sound and a movie are both stored as a picture standing in for the media; the four audio rules read only the sound ones, so a deck asked for a video is answered by none of them.",
+          "An object is a movie when the part its r:link reaches is declared video/*, and a sound when it is declared audio/*, whichever of a:videoFile and a:audioFile holds the link: python-pptx's sound, an a:videoFile linking an audio/wav part, is no movie. A part declared neither, or a file outside the package, is what the element names.",
+          "The package renames embedded media, so the file is recognised by its bytes, against the shipped file or the media the seed holds as that file.",
+          "A movie inserted with Link to File is the file only when the file its External relationship names can be read and has the same bytes; the name the link spells does not make it the file.",
+          "The embedded bytes must equal the file the task ships or, when it ships none, the media the seed holds as that file. The submission's own name or alternative text never makes an object the file, and with neither a shipped file nor one in the seed nothing is that file.",
+          "The file is reached through the required r:link; an r:embed on a:audioFile or a:videoFile is not in the schema and does not make the picture a media object.",
+          "What the r:link reaches has to be media: a part [Content_Types].xml declares as audio/* or video/* (judged by the relationship type, audio, video or media, when the package declares no type for it), or a file outside the package named by an External relationship of such a type. A link naming the poster image or any other part plays nothing, and a part whose bytes are a PNG, JPEG, GIF or BMP image is no media whatever type it is given, as LibreOffice saves the image such a link names as audio/unknown."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_video_start",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order."},
+          "start": {"type": "string", "enum": ["on_click", "automatic"], "description": "Whether the movie waits for a click before it plays."}
+        },
+        "required": ["slide", "start"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the slide's timing tree: the mediacall effect whose p:cmd calls a play-family verb (play or playFrom) on the movie's shape, and the movie's p:cMediaNode.",
+        "assertion": "An effect in a trigger sequence means on_click. Any other effect waits for a click when its p:cTn or an enclosing one up to the main sequence waits for one -- every begin condition it states is an indefinite delay with no event, an onClick event or a trigger shape -- and is automatic otherwise, so a click group whose conditions add onBegin (the form PowerPoint writes for With Previous on the first effect) starts with the slide. When no effect plays the object, the media node itself is read the same way. An object no media node times (LibreOffice writes none for the media it inserts and drops PowerPoint's click-waiting one when it saves) starts as the effects that play it do, and with none it is on_click: it plays when it is clicked.",
+        "edge_cases": [
+          "A movie is timed under its own p:video node rather than the p:audio one the four audio rules read. What the object plays decides first: a p:video node timing an object whose part is declared audio/* (python-pptx's sound) times a sound, and the node's element decides only for a part declared neither.",
+          "Without an effect playing it, a click-triggered movie is recorded as a start delay of \"indefinite\" and an automatically started one as \"0\"; a media node with a zero delay inside a click group still waits for that click.",
+          "A slide holding no movie matches nothing.",
+          "A media node counts only when it is a member of a time node list, its p:cMediaNode holds its p:cTn, and its p:tgtEl/p:spTgt names one of the slide's media objects; a node aimed at a text box or with no target plays nothing.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once.",
+          "LibreOffice keeps a movie started automatically only as a play effect starting with the slide; a media node with a zero delay and no play effect is dropped when it saves."
+        ]
+      }
+    }
+  ]
+}

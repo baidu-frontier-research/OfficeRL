@@ -1,0 +1,69 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_pivot_boolean_option",
+      "libreoffice_unstorable_values": {"option": ["merge_items", "show_headers", "row_grand_totals", "column_grand_totals", "show_row_stripes", "show_column_stripes"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the pivot table."},
+          "option": {"type": "string", "enum": ["show_drill", "merge_items", "show_headers", "row_grand_totals", "column_grand_totals", "show_row_stripes", "show_column_stripes"], "description": "Single boolean pivot option to inspect."},
+          "expected_enabled": {"type": "boolean", "description": "Whether the option is on, as the pivot table shows it."}
+        },
+        "required": ["sheet", "option", "expected_enabled"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the option's defined root or style attribute on pivot tables related to sheet.",
+        "assertion": "With expected_enabled true at least one selected pivot table that shows the option has to have it on, stated or defaulted; with expected_enabled false every selected pivot table that shows it has to have it off, and at least one has to show it.",
+        "edge_cases": ["An omitted attribute reads as its schema default: showDrill, showHeaders and both grand totals default on; mergeItem and the row and column stripes default off. LibreOffice never writes mergeItem, showHeaders, rowGrandTotals or colGrandTotals, so in a workbook whose docProps/app.xml Application begins with \"LibreOffice\" an omitted one states nothing and the option answers neither value, unless it is a grand total its layout states.", "row_grand_totals is rowGrandTotals, Excel's grand totals for rows: the Grand Total column at the right, totalling each row. column_grand_totals is colGrandTotals: the Grand Total row at the bottom, totalling each column. This is Excel's reading; LibreOffice reads the two attributes the other way round and writes neither, so both options are withdrawn from tasks built in LibreOffice.", "A grand total is also read off the layout: the grand totals for rows are shown when colItems lists an <i t=\"grand\"> line, and those for columns when rowItems does; the layout states this only when it lists that axis's lines. A grand total shows only along an axis holding a field (the value-field level is not one), so with no column field the grand totals for rows, and with no row field those for columns, answer neither value whatever the attribute states. LibreOffice switches a grand total off by dropping that line and writes no attribute, so a layout the attribute does not state is read as stated.", "When the attribute and the layout both state a grand total and disagree, Excel shows the laid-out cells while LibreOffice lays the table out again from the attribute, so the pivot answers neither value, unless its cache definition sets refreshOnLoad, when Excel too lays it out from the attribute.", "A stripe option shows only through a style that draws those stripes: every built-in PivotStyle, or a custom tableStyle listing firstRowStripe or firstColumnStripe. A pivot drawn in no style, or in one drawing no such stripes, answers neither value. LibreOffice has no setting for a pivot table's style or its stripe switches, so the stripe options are withdrawn from tasks built in LibreOffice.", "Switching an option off is asked of every pivot of the sheet that shows it: a second pivot left on still shows it, and one whose setting cannot be read (an attribute the layout contradicts, an option LibreOffice never writes) leaves the sheet answering neither value.","A pivot table whose location@ref is not a range within A1:XFD1048576 shows nothing and is ignored."]
+      }
+    },
+    {
+      "name": "excel_pivot_field_items",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "Worksheet containing the pivot table."
+          },
+          "field": {
+            "type": "string",
+            "description": "The field, by its source column's name or the caption the pivot table gives it."
+          },
+          "expected_visible": {
+            "type": "array",
+            "description": "Every item the field shows, as the labels the table shows for them, no more and no fewer. Omit when the task names only items to hide."
+          },
+          "expected_hidden": {
+            "type": "array",
+            "description": "Every item the field hides, as the labels the table shows for them, no more and no fewer. Omit when the task names the items to show."
+          }
+        },
+        "required": ["sheet", "field"],
+        "anyOf": [
+          {
+            "required": ["expected_visible"]
+          },
+          {
+            "required": ["expected_hidden"]
+          }
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the pivot tables sheet relates to and, in each, the row or column field field names (see excel_pivot_field_subtotals for how a field is named), and that field's data items: its pivotField/items/item entries stating no t. An item's label is its @n when stated, else the value its @x indexes among its cache field's fieldGroup/groupItems when the field is grouped, else among its sharedItems, where m shows as (blank).",
+        "assertion": "An item is hidden when item@h is on. With expected_visible stated the field's visible items must be exactly those labels; with expected_hidden stated the field's hidden items must be exactly those labels: each of them hidden, and every hidden item one of them. Both hold for one field when both are stated.",
+        "edge_cases": [
+          "A number item is compared as a number, so 2024 names 2024.0, and a date item by its yyyy-mm-dd day.",
+          "A field on no row or column axis lists nothing and fails; a report filter's selection is asked with excel_pivot_page_item.",
+          "Items a label or value filter drops are not hidden items.",
+          "Hiding more items than expected_hidden names fails: a field with every item but one hidden hides the named ones and others besides.",
+          "Excel shows the cells the stored layout lists and LibreOffice lays the table out again from the items, so a field whose rowItems or colItems list an item it hides, or leave out an item it does not hide that the cache records hold while no filter, report filter or other field's hidden item narrows the table, answers neither, unless the cache definition sets refreshOnLoad, when Excel too lays it out anew. An item the records do not show holding data, such as a date group's bounds, is laid out by neither, and a table whose layout lists no line of that axis is not compared."
+        ]
+      }
+    }
+  ]
+}

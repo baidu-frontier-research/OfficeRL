@@ -1,0 +1,177 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_table_cell_exists",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_exists": {"type": "boolean", "default": true, "description": "Whether the selected physical cell must exist."}
+        },
+        "required": ["table_index", "row_index", "column_index"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects a top-level table, physical row, and physical cell by one-based indexes.",
+        "assertion": "Cell existence equals expected_exists.",
+        "edge_cases": ["A missing row counts as a missing cell, but a missing table does not: expected_exists=false needs the indexed table to still be present (a cell is merged or its row removed with the table standing), so deleting the whole table never satisfies it."]
+      }
+    },
+    {
+      "name": "word_table_cell_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_text": {"type": "string", "description": "Expected visible cell text."},
+          "text_comparison": {"type": "string", "enum": ["equals", "not_equals", "contains", "not_contains"], "default": "contains", "description": "Visible-text comparison."}
+        },
+        "required": ["table_index", "row_index", "column_index", "expected_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one physical table cell and reads the text it shows: field instructions, tracked deletions and moved-away text, runs hidden with w:vanish, and the text of a text box anchored in the cell are left out; a table nested in the cell counts.",
+        "assertion": "The cell text satisfies text_comparison against expected_text.",
+        "edge_cases": ["Use one rule per acceptable value instead of packing alternatives into a token string.", "A table, row or cell the indexes do not name fails every comparison, not_equals and not_contains included.", "A cell that is there but shows no text neither contains nor equals expected_text: not_equals and not_contains pass, equals and contains fail.", "An expected_text with no visible characters fails every comparison."]
+      }
+    },
+    {
+      "name": "word_table_contains_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "expected_text": {"type": "string", "description": "Visible text required anywhere in the table."}
+        },
+        "required": ["table_index", "expected_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one top-level table and reads the text its cells show, as word_table_cell_text does.",
+        "assertion": "The normalized table text contains expected_text.",
+        "edge_cases": ["The rule does not identify which cell contains the text."]
+      }
+    },
+    {
+      "name": "word_table_cell_field_code",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_code": {"type": "string", "description": "Field instruction token or expression required in the cell."}
+        },
+        "required": ["table_index", "row_index", "column_index", "expected_code"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Extracts fldSimple and complex instrText instructions from the selected cell.",
+        "assertion": "Some instruction is the field expected_code spells (field name whole, stated arguments and switches carried), or, when expected_code does not open with a Word field name, expected_code equals one of the field arguments before the first switch (e.g. the sequence name Record in SEQ Record \\* ARABIC). Formula fields compare their expression whole.",
+        "edge_cases": ["Visible field results and arbitrary XML markup cannot satisfy the rule.", "PAGE does not match NUMPAGES, PAGEREF or SECTIONPAGES.", "A bookmark or sequence named PAGE does not match PAGE.", "Switch arguments such as ARABIC are not labels."]
+      }
+    },
+    {
+      "name": "word_table_cell_merge_presence",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether the cell must participate in a horizontal or vertical merge."}
+        },
+        "required": ["table_index", "row_index", "column_index"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects one physical table cell by one-based indexes.",
+        "assertion": "Presence of an effective horizontal or vertical merge equals expected_present. A horizontal gridSpan counts only when it covers at least two visible columns (a w:gridCol narrower than 20 twips is a sliver that adds none), the row does not reach past the w:tblGrid columns (gridBefore + spans + gridAfter) and every visible boundary inside the span is a cell start in another row, the same test word_table_cell_grid_span uses; a span added beside cells that were never removed pushes the row past the grid, leaves the cell one column wide, and is no merge.",
+        "edge_cases": ["A missing selected cell fails even when expected_present is false.", "A gridSpan greater than one that does not cover table columns is not a horizontal merge.", "A gridSpan that only takes in sliver grid columns, as LibreOffice writes when rows' cell widths differ by a twip or two, is not a merge.", "A vertical merge needs a restart with a continue below it in the same grid column; an unpaired restart or continue reads as none. Legacy hMerge pairs count as a horizontal merge."]
+      }
+    },
+    {
+      "name": "word_table_cell_grid_span",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_span": {"type": "integer", "description": "Expected horizontal grid span; an absent gridSpan means one."}
+        },
+        "required": ["table_index", "row_index", "column_index", "expected_span"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the selected cell's direct tcPr/gridSpan value.",
+        "assertion": "The cell's span, counted in visible columns, equals expected_span. A w:gridCol narrower than 20 twips is a sliver that adds no visible column. A span above one counts only when the row does not reach past the w:tblGrid columns (gridBefore + spans + gridAfter), and every visible boundary inside the span is a cell start in another row; otherwise the cell merges nothing.",
+        "edge_cases": ["There are no packed alternative spans; emit separate rules for alternatives.", "LibreOffice saves rows whose cell widths differ by a twip or two with sliver grid columns and gridSpan 2 or 3 on cells that merge nothing; such a cell reads as a span of one."]
+      }
+    },
+    {
+      "name": "word_table_cell_vertical_merge",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_state": {"type": "string", "enum": ["none", "restart", "continue"], "description": "Expected direct vertical-merge state."}
+        },
+        "required": ["table_index", "row_index", "column_index", "expected_state"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads tcPr/vMerge on the selected physical cell.",
+        "assertion": "The direct state equals none, restart, or continue.",
+        "edge_cases": ["An empty vMerge value is the OOXML continuation state.", "A vertical merge needs a restart with a continue below it in the same grid column; an unpaired restart or continue reads as none. Legacy hMerge pairs count as a horizontal merge."]
+      }
+    },
+    {
+      "name": "word_table_cell_numbering_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether a cell paragraph showing text must use effective numbering (true), or no cell paragraph may (false)."}
+        },
+        "required": ["table_index", "row_index", "column_index"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Examines every paragraph in the selected cell and resolves direct or style numbering.",
+        "assertion": "Numbering presence equals expected_present. Presence takes a numbered paragraph that shows text a reader sees; absence takes no numbered paragraph at all.",
+        "edge_cases": ["A numId of zero disables numbering.", "An empty paragraph, or one holding only hidden, 1 pt or white-on-white text, is no item a reader sees numbered: it does not make numbering present, while it does count against its absence."]
+      }
+    },
+    {
+      "name": "word_table_cell_numbering_format",
+      "libreoffice_unstorable_values": {"expected_format": ["decimalEnclosedParen", "decimalEnclosedFullstop", "decimalFullWidth2", "ideographDigital", "ideographEnclosedCircle", "ideographZodiacTraditional", "japaneseDigitalTenThousand", "taiwaneseDigital", "vietnameseCounting", "hindiNumbers", "hindiConsonants", "hindiCounting", "thaiNumbers", "thaiCounting", "bahtText", "dollarText", "hex", "numberInDash", "iroha", "irohaFullWidth", "custom"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_format": {"type": "string", "description": "Expected numbering format, such as decimal or bullet, compared by name or by the labels it shows: decimalZero is not decimal."},
+          "expected_level_text": {"type": "string", "default": "", "description": "Optional expected level text, read as word_paragraph_numbering_text reads it: the exact w:lvlText when written with a placeholder, such as \"%1.\" rather than \"%1\", else the first label shown or a mark the label contains, such as the bullet •."}
+        },
+        "required": ["table_index", "row_index", "column_index", "expected_format"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the numbering level of each paragraph in the selected cell that shows text a reader sees; an empty paragraph, or one holding only hidden, 1 pt or white-on-white text, is not read.",
+        "assertion": "At least one such paragraph's effective level -- style numbering and lvlOverride included -- has expected_format, by name ignoring case or by writing every number from 1 to 99 that either of them renders with the same labels (circled formats render only ① to ⑳, so decimalEnclosedCircleChinese, which LibreOffice saves as decimalEnclosedCircle, matches it), and, when supplied, the level text expected_level_text names.",
+        "edge_cases": ["A raw numbering id is not a user-facing assertion and is not exposed.", "Both are compared whole against the effective level: decimalZero is not decimal, and \"%1\" is not \"%1.\".", "chineseCounting, chineseCountingThousand and taiwaneseCountingThousand all write 一, 二, 三 below one hundred, and LibreOffice saves one as another, so each matches the others; a bullet is the glyph the level's font draws, so • is Symbol U+F0B7.", "LibreOffice has no numbering type for decimalEnclosedParen, decimalEnclosedFullstop, decimalFullWidth2, ideographDigital, ideographEnclosedCircle, ideographZodiacTraditional, japaneseDigitalTenThousand, taiwaneseDigital, vietnameseCounting, the Hindi and Thai counting formats, bahtText, dollarText, hex or numberInDash and saves them as another format, swaps iroha and irohaFullWidth on every save, and writes custom only inside markup compatibility, so generation does not ask for them."]
+      }
+    }
+  ]
+}

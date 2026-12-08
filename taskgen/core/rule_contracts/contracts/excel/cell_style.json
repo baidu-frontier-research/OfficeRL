@@ -1,0 +1,253 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_cell_font_name",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_fonts": {
+            "type": "string",
+            "description": "The typeface the text is set in, offering alternatives separated by \"|\", such as the English and Chinese names of one typeface."
+          },
+          "match": {
+            "type": "string",
+            "enum": ["equals", "not_equals"],
+            "description": "Whether the cells are set in one of the stated typefaces or in none of them, the latter being how a task asking for a cell to be taken off the workbook default is stated.",
+            "default": "equals"
+          }
+        },
+        "required": ["addresses", "expected_fonts"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names, a cell a merge covers read as the merge's top-left cell. With sheet omitted, one worksheet satisfying the rule is enough, but not_equals is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every cell's font has to name one of the stated typefaces, or, negated, none of them.",
+        "edge_cases": ["A rule naming no cell fails, because it then asserts nothing.", "A typeface is recognised by its English and Chinese names alike, so naming either one of them is enough.", "A Microsoft font and the metric-compatible clone LibreOffice draws and saves it as (Arial and Liberation Sans, Times New Roman and Liberation Serif, Courier New and Liberation Mono, Calibri and Carlito, Cambria and Caladea) are one typeface.", "A font naming no typeface, as openpyxl writes Font(bold=True), is drawn in the default font's typeface by Excel and in Cambria by LibreOffice, so the rule, or its negation, has to hold for both.", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.", "match not_equals is a negation, and given the file the submission started from (the seed) every named cell also has to hold the value it held there, so clearing the cell, or deleting its row or column so that another cell moves into its place, takes the format away with what it formatted and fails; read on the seed's own worksheet (the first of the sheet alternatives the seed has): two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed keeps its value by keeping its formula. A worksheet the seed lacks keeps nothing, and without the seed only the format is read."]
+      }
+    },
+    {
+      "name": "excel_cell_font_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_size": {
+            "type": "number",
+            "description": "How large the text is set, in points."
+          },
+          "size_comparison": {
+            "type": "string",
+            "enum": ["equals", "not_equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal"],
+            "description": "How the point size the workbook records is compared with the one the task states.",
+            "default": "equals"
+          }
+        },
+        "required": ["addresses", "expected_size"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names, a cell a merge covers read as the merge's top-left cell. With sheet omitted, one worksheet satisfying the rule is enough, but not_equals is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every cell's font has to be drawn at a size standing in the stated relation to the expected one, within a twentieth of a point.",
+        "edge_cases": ["A rule naming no cell fails, because it then asserts nothing.", "A font stating no size, as openpyxl writes Font(bold=True), is drawn at the default font's size by Excel and at 11 points by LibreOffice, so the rule, or its negation, has to hold at both.", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.", "size_comparison not_equals is a negation, and given the file the submission started from (the seed) every named cell also has to hold the value it held there, so clearing the cell, or deleting its row or column so that another cell moves into its place, takes the format away with what it formatted and fails; read on the seed's own worksheet (the first of the sheet alternatives the seed has): two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed keeps its value by keeping its formula. A worksheet the seed lacks keeps nothing, and without the seed only the format is read."]
+      }
+    },
+    {
+      "name": "excel_cell_font_bold",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_bold": {
+            "type": "boolean",
+            "description": "Whether the text is set in bold. Clear it to ask for bold to be taken off.",
+            "default": true
+          }
+        },
+        "required": ["addresses"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names, a cell a merge covers read as the merge's top-left cell. With sheet omitted, one worksheet satisfying the rule is enough, but expected_bold cleared is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every cell's font has to turn bold on, or, with expected_bold cleared, leave it off.",
+        "edge_cases": ["A rule naming no cell fails, because it then asserts nothing.", "The bold element being present turns bold on; its value is only needed to turn back off a bold a cell style would otherwise have carried.", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.", "expected_bold cleared is a negation, and given the file the submission started from (the seed) every named cell also has to hold the value it held there, so clearing the cell, or deleting its row or column so that another cell moves into its place, takes the format away with what it formatted and fails; read on the seed's own worksheet (the first of the sheet alternatives the seed has): two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed keeps its value by keeping its formula. A worksheet the seed lacks keeps nothing, and without the seed only the format is read."]
+      }
+    },
+    {
+      "name": "excel_cell_border",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "border_side": {
+            "type": "string",
+            "enum": ["left", "right", "top", "bottom", "all", "outline"],
+            "description": "Which side of the cell is asked about. \"all\" is Excel's All Borders: all four sides of every cell drawn, the lines between the cells included, which is what a task asking for every cell or a grid to be bordered means. \"outline\" asks for a box: every edge around the outside of each named range drawn, which is what a task asking for an outline, a border around a range or a box means."
+          },
+          "expected_present": {
+            "type": "boolean",
+            "description": "Whether the side is bordered. Clear it to ask for a border to be taken off.",
+            "default": true
+          }
+        },
+        "required": ["addresses", "border_side"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names. With sheet omitted, one worksheet satisfying the rule is enough, but expected_present cleared is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "For a side, that side of every cell has to be drawn, or, with expected_present cleared, be left undrawn. For \"all\", all four sides of every cell have to be drawn, or, negated, no side of any of them. For \"outline\", every edge around the outside of each named range has to be drawn, or, negated, none of them.",
+        "edge_cases": ["A rule naming no cell fails, because it then asserts nothing.", "A cell with some of its sides drawn satisfies neither \"all\" nor its negation.", "A side is bordered when it names a line style, so a side carrying only a colour is not bordered.", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.", "A line the neighbouring cell draws on the shared edge counts for this cell too: the right border of B2 is the left border of C2.", "A cell a merge covers is read as the merged cell, whose edges run along the merge's outside: its right edge down the merge's last column, its bottom edge along its last row, its left and top edges down its first column and along its first row, each piece shared with the cell outside the merge there; the lines between the cells a merge covers are drawn by neither application and are never read. Excel draws each piece with the side of the cell the merge covers there; LibreOffice draws the left and top edges with the top-left cell's sides, the right edge with the top-right cell's right side and the bottom edge with the bottom-left cell's bottom side, each the merge's whole length. An edge is drawn when both applications draw a line along all of it and undrawn when neither draws any of it; an edge drawn along part of its length, or by one application only, satisfies neither the rule nor its negation. So a border given to a merged cell's top-left cell alone, as openpyxl's ws[\"B9\"].border writes over an existing merge, does not border the merged cell's right or bottom edge and draws its left and top edges in LibreOffice alone.", "expected_present cleared is a negation, and given the file the submission started from (the seed) every named cell, for \"outline\" every cell along each named range's rim, also has to hold the value it held there, so clearing the cell, or deleting its row or column so that another cell moves into its place, takes the format away with what it formatted and fails; read on the seed's own worksheet (the first of the sheet alternatives the seed has): two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed keeps its value by keeping its formula. A worksheet the seed lacks keeps nothing, and without the seed only the format is read."]
+      }
+    },
+    {
+      "name": "excel_cell_font_style",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "style": {"type": "string", "enum": ["italic", "underline", "strikethrough"], "description": "Which font toggle is asked about."},
+          "expected_present": {"type": "boolean", "description": "Whether the toggle is on. Negated, this is how a task asking for a style to be cleared is stated.", "default": true}
+        },
+        "required": ["addresses", "style"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, a cell a merge covers read as the merge's top-left cell, on each worksheet sheet names, and follows its cell format to the font it uses. With sheet omitted, one worksheet satisfying the rule is enough, but expected_present cleared is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every cell's font has to carry the named toggle, or, negated, has to leave it off.",
+        "edge_cases": [
+          "A rule naming no cell fails, because it then asserts nothing.",
+          "The element being there turns the toggle on; a val of 0 or false is how a style's toggle is turned back off, and reads as off.",
+          "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.",
+          "Bold is asked for with excel_cell_font_bold, so it is not one of the toggles here.",
+          "expected_present cleared is a negation, and given the file the submission started from (the seed) every named cell also has to hold the value it held there, so clearing the cell, or deleting its row or column so that another cell moves into its place, takes the format away with what it formatted and fails; read on the seed's own worksheet (the first of the sheet alternatives the seed has): two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed keeps its value by keeping its formula. A worksheet the seed lacks keeps nothing, and without the seed only the format is read."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_font_underline_kind",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_kind": {"type": "string", "enum": ["single", "double"], "description": "Which line the text is underlined with."}
+        },
+        "required": ["addresses", "expected_kind"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, a cell a merge covers read as the merge's top-left cell, on each worksheet sheet names, and follows its cell format to the font it uses.",
+        "assertion": "Every cell's font has to carry an underline drawn with the stated line.",
+        "edge_cases": [
+          "A rule naming no cell fails, because it then asserts nothing.",
+          "An underline stating no val is a single line, which is how the format spells the underline a task asks for without qualifying it.",
+          "A cell with no underline at all matches nothing, including \"single\".",
+          "Whether a cell is underlined at all is asked with excel_cell_font_style."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_font_vertical_alignment",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_alignment": {"type": "string", "enum": ["superscript", "subscript", "baseline"], "description": "Where the text sits against the baseline."}
+        },
+        "required": ["addresses", "expected_alignment"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, a cell a merge covers read as the merge's top-left cell, on each worksheet sheet names, and follows its cell format to the font it uses. With sheet omitted, one worksheet satisfying the rule is enough, but baseline is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every cell's font has to state the requested vertical alignment, or state none at all when baseline is asked for.",
+        "edge_cases": [
+          "A rule naming no cell fails, because it then asserts nothing.",
+          "A font stating no vertAlign sits on the baseline, so asking for baseline is answered by the element being absent.",
+          "A rich-text cell is drawn run by run, and every run has to sit as asked.",
+          "LibreOffice raises or lowers only text typed into the cell: a superscript or subscript number, date, logical value, error, or anything a formula computes, text included, it draws on the baseline at full size and saves without the setting, while Excel draws it raised or lowered. Such a cell satisfies neither the rule nor its negation; a task asking for a raised footnote marker has the marker typed as text.",
+          "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.",
+          "Asking for baseline is a negation, and given the file the submission started from (the seed) every named cell also has to hold the value it held there, so clearing the cell, or deleting its row or column so that another cell moves into its place, takes the format away with what it formatted and fails; read on the seed's own worksheet (the first of the sheet alternatives the seed has): two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed keeps its value by keeping its formula. A worksheet the seed lacks keeps nothing, and without the seed only the format is read."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_border_style",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "border_side": {"type": "string", "enum": ["left", "right", "top", "bottom", "diagonal", "all"], "description": "Which side of the cell is asked about. \"all\" asks about every one of the four edges, as in excel_cell_border, because one double edge out of four does not answer a task asking for the cell to be boxed in double lines."},
+          "expected_style": {"type": "string", "enum": ["thin", "medium", "thick", "double", "dotted", "dashed"], "description": "The line the border is drawn with."}
+        },
+        "required": ["addresses", "border_side", "expected_style"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names, and follows its cell format, and the format of the neighbour across each edge, to the borders they use.",
+        "assertion": "Every named side of every cell has to be drawn with the stated line. The diagonal is drawn only in a direction diagonalUp or diagonalDown turns on, so it has to turn one on.",
+        "edge_cases": [
+          "A rule naming no cell fails, because it then asserts nothing.",
+          "\"all\" requires each of the four edges to carry the style.",
+          "A side with no line at all matches no style, so this rule also answers whether the side is drawn.",
+          "An edge is the line either cell sharing it draws: a bottom border on B2 is the top edge of B3, so it gives B3's top that style; where the two cells state different lines, the wider one is drawn (hair, then thin, dotted and dashed, then the medium styles, then double, then thick), and of two lines of one width the line of the cell to the right or below: a dashed right border of B2 meeting a thin left border of C2 is a thin edge for both cells. That is how LibreOffice draws it; Excel's own choice between two lines of one width is not what is read. The diagonal is the cell's own.", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.",
+          "A cell a merge covers is read as the merged cell, whose edges run along the merge's outside, as excel_cell_border reads them: every piece of the edge has to be drawn with the stated line both as Excel draws it, with the side of the cell the merge covers there, and as LibreOffice draws it, with the merge's top-left cell's side for the left and top edges, its top-right cell's right side for the right edge and its bottom-left cell's bottom side for the bottom edge."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_diagonal_border",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "direction": {"type": "string", "enum": ["up", "down", "both"], "description": "Which corners the diagonal runs between: \"down\" from the top left, \"up\" from the bottom left, \"both\" for the cross of the two."}
+        },
+        "required": ["addresses", "direction"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names, and follows its cell format to the border it uses.",
+        "assertion": "Every cell's border has to draw a diagonal line and to set the flag for each requested direction.",
+        "edge_cases": [
+          "A rule naming no cell fails, because it then asserts nothing.",
+          "A border can set the direction flag without giving the diagonal a line style, or with the style \"none\", which draws nothing, so both are required.",
+          "The two directions share one line style, so \"both\" cannot ask for two different lines.",
+          "Which line the diagonal is drawn with is asked with excel_cell_border_style at border_side diagonal."
+        ]
+      }
+    }
+  ]
+}

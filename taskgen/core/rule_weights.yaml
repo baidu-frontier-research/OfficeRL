@@ -1,0 +1,198 @@
+# Target mix of rule groups for generated tasks, read by taskgen/synth_doc/pool_generate.py
+# (taskgen/synth_doc/generate_pool_tasks.sh) -- and by taskgen.real_doc's runner, which multiplies each
+# weight by the document's ``otherwise`` factor -- and by pool.ipynb when it picks single-goal tasks.
+#
+# This file states the distribution a pool should have, not the one the runs under .runtime/taskgen
+# happen to hold; count what is on disk when you need it, and compare it against these targets.
+#
+# Groups are the contract fragments under rule_contracts/contracts/<app>/, named without .json.
+# A task's app is its bucket's; within it, each goal draws a group with probability
+# proportional to its weight, then one of the group's rules uniformly. So weights are relative
+# within an app, a weight is the group's share of that app, and adding a rule to a group splits
+# that share rather than growing it. An unlisted group weighs 1, 0 excludes a group, and a
+# misspelled or repeated name fails the run.
+
+excel:
+  # Aimed at SpreadsheetBench and the spreadsheet tasks of OSWorld, read against everyday use.
+  # SpreadsheetBench scores only the values a computation leaves in the cells, and computations
+  # -- conditional statistics, lookups, per-record calculations, text clean-up, and restructuring
+  # a table where it stands (removing or inserting rows, filling blanks down) -- are most of the
+  # spreadsheet work people ask for, so they take about half. The operations done almost every
+  # day come next: sorting and filtering, number formats, alignment, merging, fills and fonts,
+  # conditional formatting, building a chart from data and freezing panes. A chart's finer
+  # formatting -- axes, labels, series colours, trendlines -- is asked far less than making one.
+  # Pivots, validation, print setup and sheet management follow; protection, links, drawings,
+  # sparklines and data bars stay present but rare. Weights sum to 100 here.
+
+  # Computed answers: the values a computation over the workbook leaves in its cells
+  answer_aggregate:    8.5
+  answer_lookup:       9.5
+  answer_row:          9
+  answer_structure:    7
+  answer_text:         5.5
+  answer_summary:      2.5
+  answer_date:         3
+  answer_reconcile:    1
+  answer_in_place:     6
+
+  # Cells: values, formulas, number formats, paint, styles, rows and columns
+  cell_formula_format: 5
+  cell_hyperlink:      0.5
+  cell_layout:         2.5
+  cell_paint:          2.5
+  cell_row_column:     2
+  cell_style:          2.5
+  cell_value:          1
+
+  # Charts: making one from data first, its finer formatting after
+  chart_presence:      2.5
+  chart_series:        2.5
+  chart_series_format: 0.5
+  chart_axes:          1
+  chart_data_labels:   0.5
+  chart_formatting:    0.5
+  chart_text:          1
+  chart_trendline:     0.5
+
+  # Conditional formats, data bars, data validation
+  conditional_format:  3
+  data_bar:            0.5
+  data_validation:     1.5
+
+  # Drawings
+  drawing_content:     0.5
+  drawing_position:    0.5
+
+  # PivotTables
+  pivot_data:          1.5
+  pivot_identity:      1.5
+  pivot_options:       1
+
+  # Sheets: data, names, print setup, views
+  sheet_alignment:     0.5
+  sheet_data:          5
+  sheet_names:         1.5
+  sheet_print:         1
+  sheet_view:          2
+
+  # Tables and sparklines
+  sparkline:           0.5
+  table:               1
+
+  # Workbook: links, metadata, protection
+  links_metadata:      1
+  protection:          0.5
+
+ppt:
+  # Aimed at PPT-Eval and the presentation tasks of OSWorld, read against everyday use. What
+  # people change in a deck most is its text: wording, font, size, colour, emphasis, alignment,
+  # bullets and spacing. Then where objects sit -- moved, aligned, placed beside or below another,
+  # kept clear of each other -- and the shapes, connectors and diagrams people draw, slide
+  # backgrounds, pictures, adding, moving and laying out slides, speaker notes and table content.
+  # Charts, animation, SmartArt, master text styles and deck settings are edited far less often
+  # in real decks, so they keep a smaller share than their many rules would give them, but stay
+  # present. Weights sum to 100 here.
+
+  # Text: content, character format, paragraphs
+  text_content:          11
+  text_format:           12
+  text_paragraphs:       6.5
+
+  # Shapes: where they sit, drawing them, their format, text boxes
+  shape_placement:       9
+  shape_objects:         3.5
+  shape_format:          3.5
+  shape_geometry:        1.5
+  shape_text_box:        1.5
+
+  # Backgrounds, masters and themes
+  slide_background:      5
+  media_backgrounds:     1.5
+  theme_layout:          1.5
+  master_text_styles:    1
+
+  # Pictures, audio and video
+  media_picture_format:  4.5
+  media_pictures:        4
+  media_audio:           1
+
+  # Slides: adding, moving, laying out and hiding them, deck settings, notes, links, comments
+  deck_structure:        6
+  deck_setup:            2
+  slide_notes:           3
+  slide_links_comments:  2.5
+
+  # Tables
+  table_content:         3.5
+  table_format:          3
+  table_layout:          1.5
+
+  # Animation and transitions
+  transition:            3
+  animation_effects:     1.5
+  animation_timing:      1
+
+  # SmartArt
+  smartart_structure:    2
+
+  # Charts
+  chart_data:            1.5
+  chart_furniture:       2
+  chart_drawing:         0.5
+
+word:
+  # Aimed at the document tasks of OSWorld, read against everyday use. Character formatting
+  # (font, size, colour, bold, italic, sub- and superscript, strike-through, highlight) and
+  # paragraph formatting (alignment, indents, line and paragraph spacing) are what people do
+  # most, often to the whole document at once -- one font, double spacing, no highlighting, the
+  # text in lower case -- followed by rewriting text, styles, tables, page setup and breaks, page
+  # numbers, headers and footers, and pictures. Fields, mail merge, charts and rare character
+  # effects are used far less than their many rules would suggest.
+  # Weights sum to 100 here.
+
+  # Document content, text format, controls and properties
+  document_content:            9
+  document_controls_fields:    3.5
+  document_properties:         1
+  document_text_format:        3
+  document_wide_format:        6
+
+  # Paragraphs: alignment and spacing, other format, text, borders, notes and fields
+  paragraph_spacing_alignment: 7
+  paragraph_format:            5
+  paragraph_borders:           1
+  paragraph_notes_fields:      3
+  paragraph_text:              2
+
+  # Styles
+  text_style_definitions:      4.5
+  text_style_drawings:         2.5
+  text_style_paragraphs:       3.5
+  text_style_runs:             11
+
+  # Tables
+  table_cell_format:           4.5
+  table_cells:                 3
+  table_format:                3
+  table_structure:             4
+
+  # Pictures and drawings
+  drawing_picture_content:     2
+  drawing_picture_format:      2.5
+  drawing_picture_layout:      2.5
+  drawing_picture_shapes:      0.5
+
+  # Charts
+  chart_data:                  1.5
+  chart_format:                0.5
+  chart_furniture:             1.5
+
+  # Page layout, numbering, decoration
+  page_decoration:             0.5
+  page_layout:                 6
+  page_numbering:              2.5
+
+  # Headers, footers, watermarks
+  header_footer_content:       2
+  header_footer_format:        1
+  header_footer_watermark:     0.5

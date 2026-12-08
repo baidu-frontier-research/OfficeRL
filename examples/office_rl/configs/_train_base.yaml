@@ -1,0 +1,198 @@
+# OfficeRL / Qwen3.5-9B -- shared infrastructure for the training arms.
+#
+# Not a runnable config: it carries no trainer.experiment_name, so submit.sh rejects it if launched
+# directly. It holds the shared infrastructure for OfficeRL DPPO-TV training. Run configs inherit it
+# between `ppo_megatron_trainer` and `_self_`:
+#
+#   defaults:
+#     - ppo_megatron_trainer
+#     - _train_base
+#     - _self_
+
+trainer:
+  project_name: OfficeRL-Qwen3.5-9B
+
+  logger: [console, swanlab]
+  log_val_generations: 10
+  val_before_train: true
+  resume_mode: disable
+
+  # Run cadence and cluster scale -- unified now that every arm trains on the rl_525 pool at
+  # data.train_batch_size 32 (16 steps per epoch).
+  save_freq: 16      # halved with the doubled collection batch, so a rollback gives up about as
+                     # many rows as before
+  test_freq: 16      # == save_freq. Measurement only: earlier arms died with a final number alone.
+  total_epochs: 2    # 525 rows // 32 = 16 steps per epoch.
+  nnodes: 2
+
+  use_v1: true
+  v1:
+    trainer_mode: colocate_async
+    colocate_async:
+      num_warmup_batches: 1
+    sampler:
+      max_off_policy_threshold: 3
+      max_off_policy_strategy: wait
+  n_gpus_per_node: 8
+
+  default_local_dir: ${oc.env:REPO_ROOT}/.runtime/ckpts/${trainer.project_name}/${trainer.experiment_name}_${oc.env:UNI_AGENT_RUN_ID,unstamped}
+
+data:
+  train_files: ${oc.env:REPO_ROOT}/data/officerl_500.parquet
+  val_files: ${oc.env:REPO_ROOT}/data/officerl_val_96.parquet
+  shuffle: true        # the draw order only: a step's batch is whichever groups finish first
+  train_batch_size: 32   # Collection size, not a gradient-step size: the update is
+                         # actor.ppo_mini_batch_size and advantages are keyed on the prompt uid, so
+                         # this sets in-flight rollout sessions -- (1 + num_warmup_batches) *
+                         # train_batch_size * rollout.n, held at each arm's max_concurrent_sessions.
+  filter_overlong_prompts: true   # drops a row whose prompt exceeds max_prompt_length
+  max_prompt_length: 8192
+
+algorithm:
+  # Per-turn rewards on the tokens (verl/verl/trainer/ppo/turn_rewards.py). Estimator-independent:
+  # placed on token_level_rewards before advantage estimation. The cap bounds what a long error
+  # loop can lose. Only labels the environment verifies from its own observations are priced --
+  # API-guess errors are left to the document score.
+  # A 0 entry charges nothing and still reports turn_reward/penalty/<label>/turns_per_episode.
+  # Every run also reports turn_reward/step_cap/episode_frac.
+  turn_reward:
+    enable: true
+    penalties:
+      tool_call_format: 0.02
+      command_timeout: 0.02
+      repeated_action: 0
+      output_clipped: 0
+    penalty_cap: 0.5
+
+  # Evict a rollout group whose rows all scored the same (zero advantage spread), refill the prompt,
+  # and train on the replacement -- enabled for every arm. `metric: score` is the terminal reward
+  # itself, which the framework writes into every scored trajectory's `reward_extra_info`
+  # (uni_agent/framework/framework.py); a finished group missing the key is a hard error, not a
+  # silently unfiltered group. Do NOT use `acc`: this task posts it as "scored exactly 1.0", so
+  # nearly every group would look degenerate.
+  #
+  # THE ONE HAZARD. The async V1 buffer evicts and refills with no bound on the rounds
+  # (`max_num_gen_batches` bounds it only in verl's sync path), so a policy that scored the same on
+  # EVERY group refills forever instead of taking a step. A run that stalls before its first step
+  # with training/filter_groups/evicted_samples climbing is this; the fix is to set `enable: false`
+  # on that arm rather than to wait.
+  filter_groups:
+    enable: true
+    metric: score
+
+  use_kl_in_reward: false
+  kl_ctrl:
+    kl_coef: 0.0
+
+  rollout_correction:     # the v1 trainer reads this copy only
+    bypass_mode: false
+    rollout_is: token
+    rollout_is_threshold: 2.0
+    rollout_is_batch_normalize: false
+    rollout_rs: null
+    rollout_rs_threshold: null
+
+actor_rollout_ref:
+  model:
+    path: Qwen/Qwen3.5-9B
+    use_fused_kernels: true   # also selects the actor's fused log-prob forward; on in every arm
+    override_config:
+      model_config:
+        max_position_embeddings: 262144
+
+  actor:
+    entropy_coeff: 0
+
+    use_dynamic_bsz: true
+    ppo_max_token_len_per_gpu: 262144   # (rollout.prompt_length + rollout.response_length) / context_parallel_size
+    ppo_mini_batch_size: 8   # the gradient-step size; data.train_batch_size is the collection size
+
+    optim:
+      lr: 1.0e-06
+      lr_decay_style: constant
+      lr_decay_steps: 2000
+      weight_decay: 0.1
+      override_optimizer_config:
+        optimizer_cpu_offload: true
+        optimizer_offload_fraction: 1.0
+        overlap_cpu_optimizer_d2h_h2d: true
+        use_precision_aware_optimizer: true
+
+    megatron:
+      tensor_model_parallel_size: 4
+      param_offload: true
+      optimizer_offload: true
+      override_transformer_config:
+        apply_rope_fusion: false
+        bias_activation_fusion: true
+        bias_dropout_fusion: true
+        gradient_accumulation_fusion: false
+        attention_backend: auto
+        deallocate_pipeline_outputs: true
+        recompute_method: uniform
+        recompute_granularity: full
+        recompute_num_layers: 1
+
+    checkpoint:
+      save_contents: [model, hf_model]
+
+  rollout:
+    name: vllm
+    n: 8
+    tensor_model_parallel_size: 1
+    gpu_memory_utilization: 0.90
+    calculate_log_probs: true
+    disable_log_stats: false   # engine stats to the log and /metrics; needs VLLM_LOGGING_LEVEL=INFO
+    # kvcaware: sticky unless the replica's KV usage passes load_threshold, then re-routed. It
+    # polls /metrics, so it needs disable_log_stats false. null restores the built-in balancer.
+    router_config_path: uni_agent/agent_aware_router/configs/agent_aware_router.yaml
+
+    prompt_length: 8192
+    response_length: 253952
+    max_model_len: 262144
+    max_num_batched_tokens: 32768   # one forward pass, so the activation peak; kept well below
+                                    # max_model_len to spare the allocator on a colocated card
+    log_prob_max_token_len_per_gpu: 262144
+
+    # Sampling is the task config's (task_config_docker.yaml agent.model): the agent sends its
+    # temperature and top_p with every request and the gateway lets them win over these and over
+    # val_kwargs, so validation samples exactly like training. Only top_k reaches vLLM from here.
+    # temperature is also the trainer's log-prob temperature, so it must equal the task config's.
+    temperature: 1.0
+    top_p: 1.0
+    top_k: -1
+    val_kwargs:
+      n: 4
+      do_sample: true
+      temperature: 1.0
+      top_p: 0.95
+
+    multi_turn:
+      format: qwen3_coder   # gateway tool-call parser; MUST match the model chat template
+
+    agent:
+      agent_loop_manager_class: uni_agent.framework.entry.AgentFrameworkRolloutAdapter
+
+    custom:
+      agent_framework:
+        use_reward_loop_worker: false
+        gateway_count: 16               # gateway actors fronting the engine; each one tokenizes
+                                        # and tool-parses every turn of every session it owns,
+                                        # single-threaded, so size it off the session peak
+        mask_unfinished_episode: false  # opt-in: zero the loss mask for unfinished episodes
+        # Stamped per submit via UNI_AGENT_RUN_ID, which submit.sh resolves once per job and ships
+        # through the Ray runtime env, so a re-run never writes into the previous run's step_0/.
+        # A launch that bypasses submit.sh gets `unstamped` and collides with the next such launch.
+        log_dir: ${oc.env:REPO_ROOT}/.runtime/logs/${trainer.project_name}/${trainer.experiment_name}_${oc.env:UNI_AGENT_RUN_ID,unstamped}
+        agent_runners:
+          task:
+            runner_fqn: uni_agent.framework.task_runner.run_task
+            dispatch_mode: ray_task
+            trajectory_selection: longest
+            max_concurrent_sessions: 512   # in-flight rollout sessions; a cluster-wide semaphore,
+                                           # so it does not follow trainer.nnodes
+            runner_kwargs:
+              # Run-wide task base (agent + sandbox + sampling), deep-merged onto each row's task.
+              task_config_path: examples/office_rl/task_config_docker.yaml
+              model_name: Qwen3.5-9B   # a label: the gateway echoes it back and selects no model by it
+              report_reward: true

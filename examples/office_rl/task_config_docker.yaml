@@ -1,0 +1,69 @@
+- name: office_rl
+  # Wall-clock cap (s) for isolated child-process scoring (null = in-process, unbounded).
+  score_timeout_seconds: 300
+  sandbox: &office_sandbox
+    provider: docker
+    image: officerl-sandbox:v1-lo26.2.4.2
+    sandbox_kwargs:
+      pull_policy: never
+      run_args:
+        - "--network"
+        - "none"
+        - "--cap-drop=ALL"
+        - "--security-opt=no-new-privileges"
+        - "--memory"
+        - "4g"
+        - "--memory-swap"
+        - "4g"
+        - "--cpus"
+        - "2"
+        - "--pids-limit"
+        - "128"
+        - "--ulimit"
+        - "fsize=134217728"
+        - "--ulimit"
+        - "core=1"
+  agent: &office_agent
+    name: react
+    max_steps: 150
+    tools:
+      - name: read
+        allow_images: true
+      - name: write
+      - name: edit
+      - name: bash
+        command_timeout: 180
+        env_vars:
+          PAGER: "cat"
+          MANPAGER: "cat"
+          PIP_PROGRESS_BAR: "off"
+          TQDM_DISABLE: "1"
+          # LibreOffice sizes its thread pool to the host's cores rather than to `--cpus`, and
+          # under `--pids-limit` above a same-format spreadsheet save cannot start its threads
+          # and aborts without writing a file. This bounds the pool to the CPU quota.
+          MAX_CONCURRENCY: "2"
+      - name: submit
+    model:
+      temperature: 1.0
+      top_p: 1.0
+      max_total_tokens: 253952
+      max_tokens_per_turn: 16384
+
+# External office benchmarks (SpreadsheetBench, PPT-Eval, WordEval, OmegaUse-OfficeVal), rolled out
+# with this agent and scored afterwards by each benchmark's own code from its own checkout. Same
+# image, tools and budgets as `office_rl`, by anchor, so a score there and a score here measure one
+# agent -- except where `agent_budgets` gives a benchmark its official harness's budget instead.
+# SpreadsheetBench and WordEval keep the 150 steps.
+- name: external_bench
+  sandbox: *office_sandbox
+  agent: *office_agent
+  agent_budgets:
+    # OfficeVal's runner stops an agent at 200 steps (officeval_runner/src/config.py).
+    officeval:
+      max_steps: 200
+    # PPT-Eval's CLI agents have no step cap and are killed at 1800 s (agents/cli/base.py
+    # `timeout_s`); their output is graded as it stands. Wall-clock, so it also prices how fast
+    # the engine serves: compare checkpoints on passes run at the same concurrency.
+    ppteval:
+      max_steps: null
+      time_limit_s: 1800

@@ -1,0 +1,300 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_paragraph_contains_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph. Optional: when neither text nor paragraph_index is given, every paragraph is searched."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "expected_text": {
+            "type": "string",
+            "description": "Text that must appear in the paragraph. Whitespace and letter case are ignored."
+          },
+          "expected_present": {
+            "type": "boolean",
+            "description": "true requires the text to be present, false requires it to be absent.",
+            "default": true
+          }
+        },
+        "required": ["expected_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded. When neither is given every body paragraph is a candidate.",
+        "assertion": "The paragraph text with whitespace removed contains expected_text with whitespace removed, case-insensitively. expected_present false requires the opposite: the selected paragraph must not contain it, or no paragraph at all may contain it.",
+        "edge_cases": [
+          "A selected paragraph that does not exist fails, even with expected_present false.",
+          "Field instructions such as PAGEREF codes and deleted text are not paragraph text.",
+          "Text inside a text box belongs to the text box paragraphs, not to the paragraph anchoring the box."
+        ]
+      }
+    },
+    {
+      "name": "word_paragraph_matches_pattern",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Regular expressions tested against the paragraph's visible text with whitespace removed, case-insensitively."
+          },
+          "require_all": {
+            "type": "boolean",
+            "description": "true requires every pattern to match; false (the default) requires one.",
+            "default": false
+          }
+        },
+        "required": ["patterns"],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["text"]
+          },
+          {
+            "required": ["paragraph_index"]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded.",
+        "assertion": "Each pattern is searched (re.search, IGNORECASE) in the whitespace-free visible paragraph text; one matching pattern suffices unless require_all is true.",
+        "edge_cases": ["Typographic quotes, dashes, ellipses and vulgar fractions, which LibreOffice's AutoCorrect types for the plain characters, read as the plain characters in both the text and the patterns.", 
+          "An invalid regular expression is a scorer fault, not a failing verdict.",
+          "Because whitespace is removed before matching, a pattern must not rely on spaces.",
+          "Field instructions (hyperlink targets, bookmark names, switches) are not read; ask about fields with word_field_code.",
+          "A pattern the whitespace-stripped expected text cannot match (for example Mr\\.Mark\\.Minor for 'Mr. Mark Minor') never passes.",
+          "A character that draws nothing where it stands -- a format character such as a zero-width space, a variation selector such as the emoji one a picker types after ✔, a combining grapheme joiner -- is dropped from the text before matching, as text comparisons drop it."
+        ]
+      }
+    },
+    {
+      "name": "word_blank_paragraph_limit",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "max_blank_paragraphs": {
+            "type": "integer",
+            "description": "Largest number of blank paragraphs allowed; 0 means none."
+          },
+          "start_section": {
+            "type": "integer",
+            "description": "One-based section from which paragraphs are counted; 1 (the default) counts the whole document.",
+            "default": 1
+          }
+        },
+        "required": ["max_blank_paragraphs"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Body paragraphs are grouped into sections at every paragraph carrying w:sectPr; paragraphs of sections start_section and later are counted, tables and text boxes included.",
+        "assertion": "A paragraph is blank when it has no visible text and no drawing, page or column break, field, note reference or section properties. The number of blank paragraphs must not exceed max_blank_paragraphs.",
+        "edge_cases": [
+          "An empty paragraph that carries a section break or anchors a picture is not blank.",
+          "A paragraph holding only line breaks (Shift+Enter, w:br of type textWrapping or no type) is blank.",
+          "A start_section beyond the last section fails.",
+          "A text box's paragraphs belong to the section of the paragraph anchoring the box, also when that paragraph ends its section; a w:sectPr inside a text box ends no section.",
+          "The empty paragraphs the format requires are not counted: a cell's only paragraph, the paragraph closing a body, a cell or a text box right after a table, and the paragraph between two tables."
+        ]
+      }
+    },
+    {
+      "name": "word_section_contains_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "section_index": {
+            "type": "integer",
+            "description": "One-based section to inspect; 0 (the default) inspects every section.",
+            "default": 0
+          },
+          "expected_text": {
+            "type": "string",
+            "description": "Text some paragraph of the section must contain. Whitespace and letter case are ignored."
+          },
+          "expected_present": {
+            "type": "boolean",
+            "description": "true requires a paragraph with the text, false requires that none has it.",
+            "default": true
+          }
+        },
+        "required": ["expected_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Body paragraphs are grouped into sections at every paragraph carrying w:sectPr; section_index picks one section or, when 0, all of them.",
+        "assertion": "Some paragraph of the selected sections contains expected_text with whitespace removed, case-insensitively; expected_present false requires that no paragraph does.",
+        "edge_cases": [
+          "A section_index beyond the last section fails regardless of expected_present.",
+          "The paragraph that carries a section break belongs to the section it ends.",
+          "A text box's paragraphs belong to the section of the paragraph anchoring the box, also when that paragraph ends its section; a w:sectPr inside a text box ends no section."
+        ]
+      }
+    },
+    {
+      "name": "word_paragraph_in_section",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "section": {
+            "type": "integer",
+            "description": "One-based section the paragraph is expected in."
+          },
+          "section_comparison": {
+            "type": "string",
+            "enum": ["equals", "at_or_after"],
+            "description": "equals requires exactly that section; at_or_after accepts it or any later section.",
+            "default": "equals"
+          }
+        },
+        "required": ["section"],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["text"]
+          },
+          {
+            "required": ["paragraph_index"]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded. Sections are counted at every paragraph carrying w:sectPr.",
+        "assertion": "The paragraph's one-based section number equals section, or is at least section under at_or_after.",
+        "edge_cases": [
+          "A paragraph carrying a section break counts in the section it ends.",
+          "A text box's paragraphs belong to the section of the paragraph anchoring the box, also when that paragraph ends its section; a w:sectPr inside a text box ends no section.",
+          "at_or_after suits tasks that insert a section break somewhere before the paragraph."
+        ]
+      }
+    },
+    {
+      "name": "word_paragraphs_section_relation",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "first_text": {
+            "type": "string",
+            "description": "Text of the first paragraph; whitespace and case are ignored."
+          },
+          "first_occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing first_text to take, one-based.",
+            "default": 1
+          },
+          "second_text": {
+            "type": "string",
+            "description": "Text of the second paragraph; whitespace and case are ignored."
+          },
+          "second_occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing second_text to take, one-based.",
+            "default": 1
+          },
+          "expected_relation": {
+            "type": "string",
+            "enum": ["same", "different"],
+            "description": "Whether both paragraphs must share a section or lie in different sections."
+          }
+        },
+        "required": ["first_text", "second_text", "expected_relation"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Each paragraph is the requested occurrence of a body paragraph containing its text; sections are counted at every paragraph carrying w:sectPr.",
+        "assertion": "The two section numbers are equal under same and differ under different.",
+        "edge_cases": ["Either paragraph missing fails.", "A text box's paragraphs belong to the section of the paragraph anchoring the box, also when that paragraph ends its section; a w:sectPr inside a text box ends no section."]
+      }
+    },
+    {
+      "name": "word_paragraph_break_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the counted paragraphs must contain; whitespace and case are ignored."
+          },
+          "break_kind": {
+            "type": "string",
+            "enum": ["page", "column", "section"],
+            "description": "page counts explicit page breaks (w:br type page), column counts column breaks, section counts paragraphs carrying w:sectPr."
+          },
+          "expected_count": {
+            "type": "integer",
+            "description": "Expected number of such paragraphs."
+          },
+          "count_comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_than",
+              "greater_or_equal",
+              "less_than",
+              "less_or_equal",
+              "not_equals"
+            ],
+            "description": "Relation the count must have to expected_count.",
+            "default": "equals"
+          }
+        },
+        "required": ["text", "break_kind", "expected_count"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Every paragraph of the body's flow whose text contains text, and the same of the seed document when it is given, paired with them in order. A text box's paragraphs are left out, and so is a break in a text box anchored in a paragraph: a text box's story is laid out in the box and breaks no page of the body.",
+        "assertion": "The number of those paragraphs that carry the break, compared with expected_count through count_comparison. Given the seed, a carried break is new only when the paragraph and the gaps on either side of it (from the content shown before it to the content shown after it, through empty paragraphs) hold more breaks of break_kind than the paired seed paragraph's did, counting each w:br of the kind wherever it is stored and, for page, each paragraph in a gap set to break before itself; a paragraph with no seed counterpart is new. The number of paragraphs carrying a new break and the number carrying any must both meet the comparison, so an untouched or merely resaved seed answers neither adding nor removing the break. When no paragraph contains text, or fewer do than in the seed, the paragraphs were deleted rather than given or rid of the break, and the rule fails for every count and comparison.",
+        "edge_cases": [
+          "A w:br without a type is a line break and never counts.",
+          "Rendered page-break markers are not breaks, and a paragraph's own w:pageBreakBefore is not a break it carries.",
+          "A page or column break at a paragraph boundary (opening the paragraph with nothing shown before it, or closing the previous paragraph in the same container with nothing shown after it) is carried by the paragraph it stands in front of as well as by the one it is stored in; LibreOffice moves a break opening a paragraph to the end of the previous one.",
+          "A page break the next paragraph in the same container puts after this one, through its effective w:pageBreakBefore (direct or from its style chain) or a page break opening it, is carried by this paragraph too: LibreOffice saves both as a w:br closing this paragraph.",
+          "A break moved between the paragraph, its neighbours and w:pageBreakBefore adds none, which is what a LibreOffice resave does; a break already beside the paragraph in the seed has to be joined by another for the paragraph to gain one.",
+          "Without the seed document a pre-existing break cannot be told from a new one, and every carried break counts as new.",
+          "Given the seed document, where the body shows text in more places than the seed did -- a copy added, 1 pt white after a break of its own or in a text box, the original made to stop saying it still counted -- which paragraph is meant is not settled and the rule fails for every count and comparison."
+        ]
+      }
+    }
+  ]
+}

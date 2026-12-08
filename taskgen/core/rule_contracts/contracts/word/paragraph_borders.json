@@ -1,0 +1,62 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_paragraph_border_style",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text selecting the paragraph."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based occurrence among matching paragraphs. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails."},
+          "side": {"type": "string", "enum": ["top", "bottom", "left", "right"], "description": "Paragraph-border side. \"between\" is the line drawn between consecutive paragraphs that share the border, and \"bar\" the one down the side of the block; neither is one of the four edges."},
+          "expected_style": {"type": "string", "enum": ["none", "single", "double", "dashed", "dotted", "dotDash", "dashSmallGap"], "description": "Expected effective border style."}
+        },
+        "required": ["text", "side", "expected_style"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects a body paragraph by visible text and occurrence, then resolves the requested side on its own through direct formatting, the numbering level, the style chain and the document defaults, so a direct w:pBdr stating one side keeps the other sides its style draws.",
+        "assertion": "The requested side has expected_style; none is a side that draws nothing: absent, or stated nil or none.",
+        "edge_cases": ["A missing paragraph does not satisfy an absent-border assertion."]
+      }
+    },
+    {
+      "name": "word_paragraph_border_width",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text selecting the paragraph."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based occurrence among matching paragraphs. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails."},
+          "side": {"type": "string", "enum": ["top", "bottom", "left", "right"], "description": "Paragraph-border side."},
+          "expected_points": {"type": "number", "description": "Expected border width in points, as Word shows it (one line of a compound border) or as LibreOffice shows it (the whole border)."}
+        },
+        "required": ["text", "side", "expected_points"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects a body paragraph by visible text and occurrence, then resolves the requested side on its own through direct formatting, the numbering level, the style chain and the document defaults, so a direct w:pBdr stating one side keeps the other sides its style draws.",
+        "assertion": "The requested side equals expected_points within 0.05 point.",
+        "edge_cases": ["A border's width reads two ways and either equal to expected_points passes: w:sz/8 is the width of one of its lines, which Word's Width field shows, and LibreOffice's Width field shows the whole border -- 3 x w:sz/8 for double, triple, doubleWave and dashDotStroked (LibreOffice's 1.5 pt Double saves w:sz 4); 2 x w:sz/8 for thick, the medium-gap thin-thick styles, threeDEmboss and threeDEngrave; w:sz/8 + 1.5 for the small-gap and w:sz/8 + 2.25 for the large-gap thin-thick styles; 2 x w:sz/8 + 0.75 for inset and outset; w:sz/8 for every single-line style.", "A side that draws nothing (absent, nil or none) or has no w:sz fails."]
+      }
+    },
+    {
+      "name": "word_paragraph_border_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "Visible text selecting the paragraph."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based occurrence among matching paragraphs. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails."},
+          "side": {"type": "string", "enum": ["top", "bottom", "left", "right"], "description": "Paragraph-border side."},
+          "expected_color": {"type": "string", "description": "Expected effective border color or theme color."}
+        },
+        "required": ["text", "side", "expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects a body paragraph by visible text and occurrence, then resolves the requested side on its own through direct formatting, the numbering level, the style chain and the document defaults, so a direct w:pBdr stating one side keeps the other sides its style draws.",
+        "assertion": "The requested side matches expected_color.",
+        "edge_cases": ["A side that draws nothing (absent, nil or none) fails.", "An omitted or auto w:color is the automatic border colour, 000000.", "A w:color that is not the cache of the w:themeColor (with its tint or shade) stated beside it shows no one colour -- Word paints the theme colour, LibreOffice the w:color -- and fails every colour."]
+      }
+    }
+  ]
+}

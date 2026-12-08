@@ -1,0 +1,69 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_slide_notes_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "slide_text": {
+            "type": "string",
+            "description": "Address the slide one of whose objects shows this text, compared with whitespace removed and letter case folded, instead of naming its position."
+          },
+          "expected_text": {
+            "type": "string",
+            "description": "The phrase the speaker notes must carry."
+          },
+          "expected_present": {
+            "type": "boolean",
+            "description": "Whether the notes must carry the phrase or must not.",
+            "default": true
+          }
+        },
+        "required": [
+          "expected_text"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the notes page the slide relates to, taking every text box on it except the slide's thumbnail and the printed furniture.",
+        "assertion": "The notes carry expected_text where expected_present is true, and carry it nowhere where it is false.",
+        "edge_cases": [
+          "A notes box the author added by hand is not a placeholder, and it is read alongside the template's notes placeholder.",
+          "A slide with no notes page carries no notes, which fails a positive assertion.",
+          "expected_present false also needs the seed the task started from, since deleting an addressed slide moves another into its place: it reads the submission's slide at position slide, as expected_present true does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is; without the seed it fails. slide_text addresses the slides showing it in the submission and, for following them, in the seed. Without slide every seed slide the rule addresses is followed to wherever the submission now has it and read there, with the slides the task added; a seed slide the submission no longer carries fails the rule unless its notes never said expected_text, since deleting it took none of it away -- deleting the slide whose notes say it removes nothing from the deck's notes. A slide put in the seed slide's place is not that slide: unless the seed's slide drew a single object and the slide put there is no copy of another of the seed's slides, the slide there has to keep a text frame saying what it said or an object drawn where it was in a place of its own. A placeholder left where its layout puts it, whether it states that rectangle (as LibreOffice writes it) or not, does not count, since a new slide of that layout draws one there too, and nor does an object of a kind another slide of the seed draws in the same place -- the title box or full-slide background a hand-laid deck repeats on every slide -- so a slide whose every text frame was rewritten and whose objects all sit where the deck's other slides have theirs cannot be told from a copy of another slide, and fails.",
+          "A text box on the slide's layout or master that fills no placeholder is drawn on every slide using it, so slide_text finds the slides showing it, unless the slide (or, for the master's, the layout) hides background graphics (showMasterSp=\"0\"); a placeholder there is only the pattern for the slides' own and is not read.",
+          "slide_text is found only in the objects the slide draws: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application, so a copy of another slide's title parked beside this slide does not make it that slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows slide_text and the slides the rule reads show it in more objects than the seed's slides now at those positions did -- a copy of the slide's title added to another slide, or the title made to stop saying it while it looks the same -- which slide the task means cannot be told, so the rule fails, for expected_present false too. An object the seed showed slide_text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Without the seed every slide showing it answers.",
+          "Where the seed the task started from has a slide at position slide that now sits elsewhere while the submission's slide there is one the task added -- a new slide put in front of it -- or a copy of the seed's slide saying what it said stands beside it, which slide the task means is not settled and expected_present true fails: a new slide carrying the note put in front of the untouched seed slide does not give it the note. A seed slide moved into the position by slides added or deleted before it is that slide; without the seed the slide at the position answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_notes_empty",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the notes page the slide relates to the same way ppt_slide_notes_text does.",
+        "assertion": "The notes hold no text once whitespace is removed.",
+        "edge_cases": [
+          "A slide with no notes page at all satisfies the rule, because the presenter reads nothing either way.",
+          "The rule needs the seed the task started from, since deleting a slide with notes moves the next one into its position: it reads the submission's slide at position slide, as every assertion does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is; without the seed it fails. Without slide every seed slide the rule addresses is followed to wherever the submission now has it and read there, with the slides the task added; a seed slide the submission no longer carries fails the rule unless it carried no notes, since deleting it cleared nothing -- deleting the slide that has notes does not clear the deck's notes. A slide put in the seed slide's place is not that slide: unless the seed's slide drew a single object and the slide put there is no copy of another of the seed's slides, the slide there has to keep a text frame saying what it said or an object drawn where it was in a place of its own. A placeholder left where its layout puts it, whether it states that rectangle (as LibreOffice writes it) or not, does not count, since a new slide of that layout draws one there too, and nor does an object of a kind another slide of the seed draws in the same place -- the title box or full-slide background a hand-laid deck repeats on every slide -- so a slide whose every text frame was rewritten and whose objects all sit where the deck's other slides have theirs cannot be told from a copy of another slide, and fails."
+        ]
+      }
+    }
+  ]
+}

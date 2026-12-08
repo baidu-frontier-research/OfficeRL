@@ -1,0 +1,5 @@
+# What the official evaluation/evaluation.py imports. The checkout's own requirements.txt is the
+# inference side's (vllm, transformers, openai) and is not needed to score.
+openpyxl==3.1.5
+numpy==1.26.4
+tqdm==4.67.1

@@ -1,0 +1,27 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "office_student_file_exists",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_filename": {
+            "type": "string",
+            "description": "Expected submitted filename or path; only its final path component is used."
+          }
+        },
+        "required": ["expected_filename"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Takes the basename of expected_filename after converting backslashes to slashes and lists files in context.result_path's parent directory.",
+        "assertion": "At least one regular file in that directory must have a case-insensitively equal filename.",
+        "edge_cases": [
+          "An empty basename or missing result_path fails.",
+          "The submitted Office document content is not inspected by this rule."
+        ]
+      }
+    }
+  ]
+}

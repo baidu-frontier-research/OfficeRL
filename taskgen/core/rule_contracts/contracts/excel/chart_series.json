@@ -1,0 +1,115 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_chart_series_name",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."},
+          "series_index": {"type": "integer", "description": "One-based position of the series in the order the chart plots them. Omit to ask about every series."},
+          "expected_texts": {"type": "array", "description": "The phrases asserted about the series title.", "items": {"type": "string"}},
+          "relation": {"type": "string", "description": "How the text found must relate to the expected texts.", "enum": ["contains_any", "contains_all", "equals", "absent"], "default": "contains_any"}
+        },
+        "required": ["expected_texts"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart lists the series of every plot in the order it draws them, then narrows them by series_index. The series title is the assertion here, so it is not also the selector.",
+        "assertion": "One selected series's title must relate to expected_texts as relation says; for absent, every selected series's title must lack them.",
+        "edge_cases": ["The title is what the legend shows: the cell a c:tx formula names, or the typed text.", "Text is compared with whitespace removed and letter case folded.", "A \"contains\" expectation matches a whole-token fragment: it may cross whitespace but may not end inside a longer ASCII word, number or cell address, so \"A1\" is not in \"A10\" and \"80\" is not in \"800\". A generated fragment should be a whole word, number or reference.", "Values, names, categories and cell-linked titles are read from the cells their c:f names; a defined name is read as the range it stands for; the chart's cache is used only for literals, names standing for no range and external references. Categories read from a block several columns wide -- a c:multiLvlStrRef, or a c:numRef or c:strRef over the block as openpyxl writes one -- are multi-level: each point is named by its levels' texts joined by a space, the leftmost column outermost (\"2023 Q1\"), a blank outer cell continuing the group above it, as LibreOffice names the point; a block wider than it is deep runs its points along the columns, the top row outermost. A number cell formatted other than General that a label reads -- a category, a series or chart title, a strRef -- shows as its format draws it: a date or time format is rendered from the cell, and any other format is read from the text caches (c:strCache, c:multiLvlStrCache) the charts of the workbook holding the cells record for that cell -- the recalculated copy's, which are what LibreOffice drew, for a rule reading its cells there -- or is the stored number when none records it. A category number reference over text cells, as openpyxl writes one, shows the text. On a scatter series c:yVal and c:xVal stand for the values and the categories.", "The chart is read from the submission and the cells it names from the copy of it LibreOffice recalculated when the scorer has one, so the cells hold what their formulas compute; the copy's own chart is not read, because a LibreOffice save drops a series holding literal data and renumbers c:order.", "A chart holding literal data (c:numLit or c:strLit), which Excel plots and LibreOffice drops, offers no series, and with series_index neither does one writing its series out of their c:order, which Excel numbers by c:order and LibreOffice in the order they are written.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule.", "absent is not answered while a chart in scope holds literal data, or with series_index while one writes its series out of their c:order: its series cannot be told, and one may show the text."]
+      }
+    },
+    {
+      "name": "excel_chart_series_names",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."
+          },
+          "expected_names": {
+            "type": "array",
+            "description": "The series titles asserted, in the order the chart should plot them.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "relation": {
+            "type": "string",
+            "description": "Whether the titles are the whole ordered list, its first entries, or merely all present.",
+            "enum": ["equals", "starts_with", "contains_all"],
+            "default": "equals"
+          }
+        },
+        "required": ["expected_names"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Lists the titles of every series of every plot in the order the chart draws them.",
+        "assertion": "One chart's titles must relate to expected_names as relation says.",
+        "edge_cases": ["Titles are compared with whitespace removed and letter case folded.", "A chart that plots more series than the task names still answers \"starts_with\" and \"contains_all\" but not \"equals\".", "Values, names, categories and cell-linked titles are read from the cells their c:f names; a defined name is read as the range it stands for; the chart's cache is used only for literals, names standing for no range and external references. Categories read from a block several columns wide -- a c:multiLvlStrRef, or a c:numRef or c:strRef over the block as openpyxl writes one -- are multi-level: each point is named by its levels' texts joined by a space, the leftmost column outermost (\"2023 Q1\"), a blank outer cell continuing the group above it, as LibreOffice names the point; a block wider than it is deep runs its points along the columns, the top row outermost. A number cell formatted other than General that a label reads -- a category, a series or chart title, a strRef -- shows as its format draws it: a date or time format is rendered from the cell, and any other format is read from the text caches (c:strCache, c:multiLvlStrCache) the charts of the workbook holding the cells record for that cell -- the recalculated copy's, which are what LibreOffice drew, for a rule reading its cells there -- or is the stored number when none records it. A category number reference over text cells, as openpyxl writes one, shows the text. On a scatter series c:yVal and c:xVal stand for the values and the categories.", "The chart is read from the submission and the cells it names from the copy of it LibreOffice recalculated when the scorer has one, so the cells hold what their formulas compute; the copy's own chart is not read, because a LibreOffice save drops a series holding literal data and renumbers c:order.", "A chart holding literal data (c:numLit or c:strLit) lists a series Excel draws and LibreOffice drops, and one writing its series out of their c:order lists them in c:order in Excel and as written in LibreOffice, so neither answers; series out of their c:order still answer contains_all.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_series_values",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."},
+          "series_index": {"type": "integer", "description": "One-based position of the series in the order the chart plots them. Omit to ask about every series."},
+          "series_name": {"type": "string", "description": "The title the chart's legend shows for the series. Omit to ask about every series."},
+          "expected_values": {"type": "array", "description": "The numbers the series should plot, in order.", "items": {"type": "number"}}
+        },
+        "required": ["expected_values"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart lists the series of every plot in the order it draws them, then narrows them by series_index and series_name.",
+        "assertion": "One selected series's numbers, read from its cells, must be exactly expected_values, in the same order.",
+        "edge_cases": ["A series that caches a different count of numbers fails, so a task listing six values asks for six.", "An expected_values holding anything but numbers fails.", "Values, names, categories and cell-linked titles are read from the cells their c:f names; a defined name is read as the range it stands for; the chart's cache is used only for literals, names standing for no range and external references. Categories read from a block several columns wide -- a c:multiLvlStrRef, or a c:numRef or c:strRef over the block as openpyxl writes one -- are multi-level: each point is named by its levels' texts joined by a space, the leftmost column outermost (\"2023 Q1\"), a blank outer cell continuing the group above it, as LibreOffice names the point; a block wider than it is deep runs its points along the columns, the top row outermost. A number cell formatted other than General that a label reads -- a category, a series or chart title, a strRef -- shows as its format draws it: a date or time format is rendered from the cell, and any other format is read from the text caches (c:strCache, c:multiLvlStrCache) the charts of the workbook holding the cells record for that cell -- the recalculated copy's, which are what LibreOffice drew, for a rule reading its cells there -- or is the stored number when none records it. A category number reference over text cells, as openpyxl writes one, shows the text. On a scatter series c:yVal and c:xVal stand for the values and the categories.", "The chart is read from the submission and the cells it names from the copy of it LibreOffice recalculated when the scorer has one, so the cells hold what their formulas compute; the copy's own chart is not read, because a LibreOffice save drops a series holding literal data and renumbers c:order.", "A chart holding literal data (c:numLit or c:strLit), which Excel plots and LibreOffice drops, offers no series, and with series_index neither does one writing its series out of their c:order, which Excel numbers by c:order and LibreOffice in the order they are written.", "The numbers are compared within a millionth, so the author's decimals come back exactly and a series plotting a different but numerically close column fails.", "With c:plotVisOnly on (its default, and what Excel, LibreOffice and openpyxl write) a value or category in a hidden row or column is not plotted and is left out. A number reference (c:numRef) plots nothing for a cell holding text, a number typed as text included, or an error.", "A series_name matching a series title exactly selects only the series titled so; otherwise every series whose title and series_name overlap is selected.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_series_categories",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."},
+          "series_index": {"type": "integer", "description": "One-based position of the series in the order the chart plots them. Omit to ask about every series."},
+          "series_name": {"type": "string", "description": "The title the chart's legend shows for the series. Omit to ask about every series."},
+          "expected_categories": {"type": "array", "description": "The category labels asserted, in the order the series should plot against them.", "items": {"type": "string"}},
+          "relation": {"type": "string", "description": "Whether the labels are the whole ordered list, its first entries, or merely all present.", "enum": ["equals", "starts_with", "contains_all"], "default": "equals"}
+        },
+        "required": ["expected_categories"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart lists the series of every plot in the order it draws them, then narrows them by series_index and series_name.",
+        "assertion": "One selected series's category labels, read from its cells, must relate to expected_categories as relation says.",
+        "edge_cases": ["Labels are compared with whitespace removed and letter case folded.", "A numeric category plots as a label like any other, so a year is compared as its text.", "Values, names, categories and cell-linked titles are read from the cells their c:f names; a defined name is read as the range it stands for; the chart's cache is used only for literals, names standing for no range and external references. Categories read from a block several columns wide -- a c:multiLvlStrRef, or a c:numRef or c:strRef over the block as openpyxl writes one -- are multi-level: each point is named by its levels' texts joined by a space, the leftmost column outermost (\"2023 Q1\"), a blank outer cell continuing the group above it, as LibreOffice names the point; a block wider than it is deep runs its points along the columns, the top row outermost. A number cell formatted other than General that a label reads -- a category, a series or chart title, a strRef -- shows as its format draws it: a date or time format is rendered from the cell, and any other format is read from the text caches (c:strCache, c:multiLvlStrCache) the charts of the workbook holding the cells record for that cell -- the recalculated copy's, which are what LibreOffice drew, for a rule reading its cells there -- or is the stored number when none records it. A category number reference over text cells, as openpyxl writes one, shows the text. On a scatter series c:yVal and c:xVal stand for the values and the categories.", "The chart is read from the submission and the cells it names from the copy of it LibreOffice recalculated when the scorer has one, so the cells hold what their formulas compute; the copy's own chart is not read, because a LibreOffice save drops a series holding literal data and renumbers c:order.", "A chart holding literal data (c:numLit or c:strLit), which Excel plots and LibreOffice drops, offers no series, and with series_index neither does one writing its series out of their c:order, which Excel numbers by c:order and LibreOffice in the order they are written.", "With c:plotVisOnly on (its default, and what Excel, LibreOffice and openpyxl write) a value or category in a hidden row or column is not plotted and is left out. A number reference (c:numRef) plots nothing for a cell holding text, a number typed as text included, or an error.", "A series_name matching a series title exactly selects only the series titled so; otherwise every series whose title and series_name overlap is selected.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    },
+    {
+      "name": "excel_chart_series_reference",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet or chart sheet that carries the chart, offering alternative spellings separated by \"|\". Omit to ask about every chart in the workbook."},
+          "series_index": {"type": "integer", "description": "One-based position of the series in the order the chart plots them. Omit to ask about every series."},
+          "series_name": {"type": "string", "description": "The title the chart's legend shows for the series. Omit to ask about every series."},
+          "reference_kind": {"type": "string", "description": "Which of the series's data sets: its values, its categories, or its title.", "enum": ["values", "categories", "series_name"]},
+          "expected_references": {"type": "array", "description": "The cell ranges the series may read from; naming several accepts any of them.", "items": {"type": "string"}}
+        },
+        "required": ["reference_kind", "expected_references"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the charts a visible graphic frame of the drawing places, on the first spelling of sheet that names a sheet in this workbook, or on every sheet when sheet is omitted. Within each chart lists the series of every plot in the order it draws them, then narrows them by series_index and series_name.",
+        "assertion": "One selected series's reference for that data set must name the same range as one of expected_references.",
+        "edge_cases": ["The reference must be the same range as expected, not a longer one containing it. The sheet may be omitted, and anchoring, quoting and letter case are ignored.", "A defined name, written [0]!Name for a workbook name or Sheet!Name for a sheet's, counts as the range it stands for, and also matches an expectation naming it.", "A series holding literal numbers rather than a cell range states no reference and so fails.", "Multi-level categories, read from a range several columns wide and stated as a c:multiLvlStrRef, are matched by the c:f they read like any other reference.", "A series_name matching a series title exactly selects only the series titled so; otherwise every series whose title and series_name overlap is selected.", "Where the seed held a chart in this scope (the sheet, or the workbook when sheet is omitted) and the submission holds more charts there, hidden frames included, which chart the task means is not settled and the rule answers neither way, assertion and negation alike: a chart added beside the one the task is about -- a copy carrying the asked property, a pixel wide or far off the sheet -- would otherwise answer in its place (rules_common.objects_outgrow_seed, every chart answering). A seed chart kept, moved, renamed, restyled or hidden is still one of them; a chart the task adds to a scope whose seed held none is read as it is, and a task adding a second chart where the seed had one cannot be judged by this rule."]
+      }
+    }
+  ]
+}

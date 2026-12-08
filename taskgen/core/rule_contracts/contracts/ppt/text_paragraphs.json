@@ -1,0 +1,436 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_paragraph_alignment",
+      "libreoffice_unstorable_values": {"expected_alignment": ["distributed"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the paragraphs showing this text, compared with whitespace removed and letter case folded: at each place the text is shown, the consecutive paragraphs of one text box it runs through, taken together, since LibreOffice saves a line feed typed inside a run as a paragraph break. Omit to ask about every paragraph showing text on the slide, all of them together."
+          },
+          "expected_alignment": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right",
+              "justified",
+              "distributed"
+            ],
+            "description": "How the paragraph must be aligned; distributed spreads every line, the last included, across the full width."
+          }
+        },
+        "required": [
+          "expected_alignment"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the paragraphs holding the text and reads the nearest a:pPr@algn they state or inherit.",
+        "assertion": "Every paragraph of one place the text is shown is aligned as expected_alignment states; without text, every paragraph showing text on one addressed slide is.",
+        "edge_cases": [
+          "A paragraph that inherits no alignment is left-aligned, which is DrawingML's own default.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_paragraph_level",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the paragraphs showing this text, compared with whitespace removed and letter case folded: at each place the text is shown, the consecutive paragraphs of one text box it runs through, taken together, since LibreOffice saves a line feed typed inside a run as a paragraph break. Omit to ask about every paragraph showing text on the slide, all of them together."
+          },
+          "expected_level": {
+            "type": "integer",
+            "description": "The outline level the paragraph must sit at, counting the top level as one."
+          }
+        },
+        "required": [
+          "expected_level"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the paragraphs holding the text and reads their own a:pPr@lvl.",
+        "assertion": "Every paragraph of one place the text is shown (without text, every paragraph showing text on one addressed slide) sits at expected_level, which counts from one where the file counts from zero.",
+        "edge_cases": [
+          "A paragraph stating no level is at the top level, which is expected_level one.",
+          "LibreOffice keeps a paragraph's level only while the paragraph shows a bullet, writing an unbulleted one's level as an indent, so generation asks a level above one only of a bulleted paragraph.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_paragraph_left_indent",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the paragraphs showing this text, compared with whitespace removed and letter case folded: at each place the text is shown, the consecutive paragraphs of one text box it runs through, taken together, since LibreOffice saves a line feed typed inside a run as a paragraph break. Omit to ask about every paragraph showing text on the slide, all of them together."
+          },
+          "expected_cm": {
+            "type": "number",
+            "description": "How far the paragraph must be indented from the left, in centimetres."
+          }
+        },
+        "required": [
+          "expected_cm"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the paragraphs holding the text and reads the nearest a:pPr@marL they state or inherit, in EMUs.",
+        "assertion": "Every paragraph of one place the text is shown (without text, every paragraph showing text on one addressed slide) is indented expected_cm from the left, within half a millimetre.",
+        "edge_cases": [
+          "A paragraph that inherits no margin is not indented, which answers an expected_cm of zero.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_paragraph_special_indent",
+      "libreoffice_unstorable_values": {"hanging": [false]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the paragraphs showing this text, compared with whitespace removed and letter case folded: at each place the text is shown, the consecutive paragraphs of one text box it runs through, taken together, since LibreOffice saves a line feed typed inside a run as a paragraph break. Omit to ask about every paragraph showing text on the slide, all of them together."
+          },
+          "expected_cm": {
+            "type": "number",
+            "description": "How far the first line, or the lines after it, must be indented, in centimetres."
+          },
+          "hanging": {
+            "type": "boolean",
+            "description": "Whether the indent hangs the lines after the first instead of indenting the first."
+          }
+        },
+        "required": [
+          "expected_cm",
+          "hanging"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the paragraphs holding the text and reads the nearest a:pPr@indent they state or inherit, in EMUs.",
+        "assertion": "Every paragraph of one place the text is shown (without text, every paragraph showing text on one addressed slide) has an indent with the sign hanging asks for and the size expected_cm, within half a millimetre, and, for a hanging indent, the paragraph's resolved a:pPr@marL (0 when nothing states it) is at least the indent's size.",
+        "edge_cases": [
+          "A hanging indent is stored as a negative value, so the sign, not a separate attribute, says which of the two a paragraph carries.",
+          "A hanging indent wider than the left margin has nothing to hang from; the first line cannot start left of the text box, so it shows no hanging indent and fails.",
+          "LibreOffice does not save a first-line indent on a paragraph with no left margin, which is where a first-line indent is set, so hanging false is withdrawn from tasks built in LibreOffice and hanging has to be stated.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers.",
+          "expected_cm 0 asks for no special indent, first-line or hanging alike, which is what a paragraph stating no indent has; it is a neutral state and has to hold for every paragraph anywhere the text is shown."
+        ]
+      }
+    },
+    {
+      "name": "ppt_paragraph_line_spacing",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the paragraphs showing this text, compared with whitespace removed and letter case folded: at each place the text is shown, the consecutive paragraphs of one text box it runs through, taken together, since LibreOffice saves a line feed typed inside a run as a paragraph break. Omit to ask about every paragraph showing text on the slide, all of them together."
+          },
+          "expected_multiple": {
+            "type": "number",
+            "description": "The line spacing the paragraph must use, as a multiple of the line height."
+          },
+          "expected_points": {
+            "type": "number",
+            "description": "The fixed line spacing the paragraph must use, in points; state it instead of expected_multiple."
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "expected_multiple"
+            ]
+          },
+          {
+            "required": [
+              "expected_points"
+            ]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "Selects the paragraphs holding the text and reads the nearest a:lnSpc they state or inherit: its a:spcPct in thousandths of one percent, or its a:spcPts in hundredths of a point.",
+        "assertion": "Every selected paragraph that shows text, at every place the text is shown, has spacing expected_multiple, so single spacing is 1 and one-and-a-half spacing 1.5, or a fixed expected_points within 0.05 pt; at least one such paragraph has to be selected.",
+        "edge_cases": [
+          "A paragraph whose nearest spacing is a fixed height fails a multiple, and one whose nearest spacing is a multiple fails a height in points, because the two are different settings.",
+          "A paragraph nothing along its chain gives a spacing is single-spaced, a multiple of 1.",
+          "A paragraph that shows no text is left out, so adding an empty paragraph or an unrelated text box does not meet single spacing while the other selected paragraphs keep another spacing.",
+          "PowerPoint's Exactly and LibreOffice's Fixed both write a:spcPts.",
+          "Stating both expected_multiple and expected_points, or neither, fails.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_paragraph_bullet",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the paragraphs showing this text, compared with whitespace removed and letter case folded: at each place the text is shown, the consecutive paragraphs of one text box it runs through, taken together, since LibreOffice saves a line feed typed inside a run as a paragraph break. Omit to ask about every paragraph showing text on the slide, all of them together."
+          },
+          "expected_character": {
+            "type": "string",
+            "description": "The bullet character the paragraph must use. Omit to accept any bullet or automatic numbering."
+          },
+          "expected_present": {
+            "type": "boolean",
+            "description": "Whether the paragraph must be bulleted or must not be.",
+            "default": true
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the paragraphs holding the text and reads the nearest source stating a bullet: their own a:pPr, their shape's list style, the same placeholder on the layout and the master, and the master's text style.",
+        "assertion": "With expected_present true every paragraph of one place the text is shown (without text, every paragraph showing text on one addressed slide) is bulleted, and with expected_character carries that character; with expected_present false no selected paragraph anywhere is.",
+        "edge_cases": [
+          "The nearest source decides, so a paragraph that switches its own bullet off with a:buNone is not bulleted by the style it inherits.",
+          "Automatic numbering counts as a bullet only where no particular character is named.",
+          "A bullet drawn in the Symbol or Wingdings font (the nearest a:buFont typeface) is read through that font's code table, with the code stored as itself or moved to U+F000 and above, so U+F0B7 or U+00B7 in Symbol is the round bullet •, and Wingdings l (U+F06C, LibreOffice's default bullet) is the round bullet ●, § the square ▪, Ø the arrowhead ➢, ü the check mark ✓, q the hollow square ❑ and v the star ❖. The codes LibreOffice saves other bullets as are read the same way: Wingdings U+F0E8 is the arrow ➔ and U+F0FB the cross ✗, Wingdings 2 U+F081 the circle ○, Monotype Sorts U+F048 the star ★ and U+F0E4 the arrowhead ➤, MT Extra U+F057 the hollow square □, and Symbol U+F02D the minus sign − it saves an en dash bullet as. Other fonts are compared as stored.",
+          "Characters naming one bullet shape at different sizes answer for each other: the solid round bullets •, ● and ∙, the solid squares ■ and ▪, the hollow squares □ and ◻, the diamonds ◆ and ⬥, the check marks ✓ and ✔, and the dashes – and −.",
+          "A picture bullet (a:buBlip) is a bullet, answering where no particular character is named.",
+          "A paragraph that shows no text draws no bullet and is not selected, so the empty paragraph a text body ends with does not answer for the bullet it inherits.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers.",
+          "A bullet character that is empty or blank (a:buChar char=\"\") draws no bullet. a:buFontTx draws the bullet in the text's own font, so a stored character is drawn as itself there, not as the symbol a symbol font's code would draw."
+        ]
+      }
+    },
+    {
+      "name": "ppt_paragraph_auto_numbering",
+      "libreoffice_unstorable_values": {"expected_type": ["arabicParenBoth", "alphaLcParenBoth", "alphaUcParenBoth", "romanLcParenBoth", "romanUcParenBoth", "circleNumDbPlain", "circleNumWdBlackPlain", "circleNumWdWhitePlain", "arabicDbPeriod", "arabicDbPlain", "ea1ChsPeriod", "ea1ChsPlain", "ea1ChtPeriod", "ea1ChtPlain", "ea1JpnChsDbPeriod", "ea1JpnKorPlain", "ea1JpnKorPeriod", "arabic1Minus", "arabic2Minus", "hebrew2Minus", "thaiAlphaPeriod", "thaiAlphaParenR", "thaiAlphaParenBoth", "thaiNumPeriod", "thaiNumParenR", "thaiNumParenBoth", "hindiAlphaPeriod", "hindiNumPeriod", "hindiNumParenR", "hindiAlpha1Period"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the paragraphs showing this text, compared with whitespace removed and letter case folded: at each place the text is shown, the consecutive paragraphs of one text box it runs through, taken together, since LibreOffice saves a line feed typed inside a run as a paragraph break. Omit to ask about every paragraph showing text on the slide, all of them together."
+          },
+          "expected_type": {
+            "type": "string",
+            "description": "The automatic numbering scheme the paragraph must use, as a:buAutoNum@type spells it, for example arabicPeriod."
+          }
+        },
+        "required": [
+          "expected_type"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the paragraphs holding the text and reads the nearest a:buAutoNum they state or inherit.",
+        "assertion": "Every paragraph of one place the text is shown (without text, every paragraph showing text on one addressed slide) is numbered in the scheme expected_type.",
+        "edge_cases": [
+          "A paragraph that switches its own bullet off with a:buNone is not numbered by the style it inherits.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_paragraph_spacing",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "text": {"type": "string", "description": "Select the paragraphs showing this text, compared with whitespace removed and letter case folded: at each place the text is shown, the consecutive paragraphs of one text box it runs through, taken together, since LibreOffice saves a line feed typed inside a run as a paragraph break. Omit to ask about every paragraph showing text on the slide, all of them together."},
+          "side": {"type": "string", "enum": ["before", "after"], "description": "Whether the space above or the space below the paragraph is asked about."},
+          "expected_points": {"type": "number", "description": "How much space the paragraph leaves on that side, in points; 0 and fractions are allowed (a:spcPts is in hundredths of a point, from 0 to 1584)."}
+        },
+        "required": ["side", "expected_points"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the paragraphs holding the text and reads the nearest spacing their properties state on the named side: the paragraph's own, then its shape's list style, the placeholders it fills on the layout and the master, and the deck's text styles.",
+        "assertion": "Every paragraph of one place the text is shown (without text, every paragraph showing text on one addressed slide) has to leave the stated space, to within a twentieth of a point.",
+        "edge_cases": [
+          "PowerPoint's paragraph dialog states this in points and writes a:spcPts.",
+          "A paragraph that nothing gives a spacing on that side leaves none: 0 points, the schema's default. LibreOffice never writes a zero spacing, so a paragraph it saved with none states nothing.",
+          "A deck stating the space as a percentage of the line instead cannot be converted without the font size, so it matches nothing rather than being guessed at.",
+          "The nearest source stating the spacing decides it; a paragraph that states its own is not overridden by the layout behind it, and one that states none takes the layout's.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers.",
+          "A spacing stated as spcPct 0 leaves no space whatever the font size, so it answers 0 points."
+        ]
+      }
+    },
+    {
+      "name": "ppt_paragraph_bullet_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "text": {"type": "string", "description": "Select the paragraphs showing this text, compared with whitespace removed and letter case folded: at each place the text is shown, the consecutive paragraphs of one text box it runs through, taken together, since LibreOffice saves a line feed typed inside a run as a paragraph break. Omit to ask about every paragraph showing text on the slide, all of them together."},
+          "expected_color": {"type": "string", "description": "The colour the bullet is drawn in."}
+        },
+        "required": ["expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the paragraphs holding the text that draw a character or number bullet, and reads the nearest bullet colour their properties state: a:buClr names it, and a:buClrTx, like a chain stating neither, takes the colour of the paragraph's first run.",
+        "assertion": "Every paragraph of one place the text is shown (without text, every paragraph showing text on one addressed slide) has to draw its bullet in the stated colour.",
+        "edge_cases": [
+          "A paragraph stating no bullet colour, or following its text with a:buClrTx, draws the bullet in the colour its first run renders in: a run whose colour nothing states renders in the theme's text colour tx1, through the slide's colour map, and one whose nearest fill is not a:solidFill matches nothing.",
+          "A paragraph that draws no bullet (its nearest bullet source is a:buNone, or it inherits none, as a text box does) or draws a picture bullet shows no bullet colour and matches nothing.",
+          "The nearest source stating a colour decides it; a paragraph stating its own, or its own a:buClrTx, is not overridden by the layout behind it.",
+          "A theme slot named in expected_color by any of its names (accent1 or \"Accent 1\", tx1, \"Text 1\" or 文字1, bg1, \"Background 1\" or 背景1, dk1, lt1, dk2, lt2, hlink, folHlink) matches the unmodified slot and the colour that slot renders through the slide's colour map and theme, which is how LibreOffice saves it; a darker or lighter swatch of it renders another colour and has to be stated as the hex colour it renders as.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_paragraph_bullet_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "text": {"type": "string", "description": "Select the paragraphs showing this text, compared with whitespace removed and letter case folded: at each place the text is shown, the consecutive paragraphs of one text box it runs through, taken together, since LibreOffice saves a line feed typed inside a run as a paragraph break. Omit to ask about every paragraph showing text on the slide, all of them together."},
+          "expected_percent": {"type": "number", "description": "How large the bullet is drawn, as a percentage of the text it precedes."}
+        },
+        "required": ["expected_percent"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the paragraphs holding the text and reads the nearest bullet size their properties state: a:buSzPct, a:buSzTx or a:buSzPts.",
+        "assertion": "Every paragraph of one place the text is shown (without text, every paragraph showing text on one addressed slide) has to draw its bullet at the stated share of its text, to within half a percent.",
+        "edge_cases": [
+          "a:buSzPct is stored in thousandths of a percent, so a bullet at 75% of the text carries 75000.",
+          "A paragraph stating no bullet size, or a:buSzTx, draws the bullet at the size of its text, 100%; LibreOffice drops a:buSzPct 100000 on saving.",
+          "a:buSzPts sizes the bullet in points; it is read against the size the paragraph's first run renders at (18 points when nothing sizes it).",
+          "A paragraph that draws no bullet (its nearest bullet source is a:buNone, or it inherits none, as a text box does) shows no bullet size and matches nothing.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_paragraph_bullet_start",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {"type": "integer", "description": "One-based slide position in presentation order. Omit to ask about every slide."},
+          "text": {"type": "string", "description": "Select the paragraphs showing this text, compared with whitespace removed and letter case folded: at each place the text is shown, the consecutive paragraphs of one text box it runs through, taken together, since LibreOffice saves a line feed typed inside a run as a paragraph break. Omit to ask about every paragraph showing text on the slide, all of them together."},
+          "expected_start": {"type": "integer", "description": "The number the list starts at."}
+        },
+        "required": ["expected_start"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the paragraphs holding the text and reads the nearest automatic numbering their properties state.",
+        "assertion": "Every paragraph of one place the text is shown (without text, every paragraph showing text on one addressed slide) has to be numbered from that number.",
+        "edge_cases": [
+          "A list stating no start begins at one, which is what PowerPoint numbers a new list from, so asking for 1 is answered by silence.",
+          "A paragraph that is bulleted rather than numbered carries no buAutoNum and matches nothing.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers.",
+          "A numbered paragraph continues the count of the paragraphs just before it in its text box numbered in the same list -- the same scheme and start at the same level -- as PowerPoint and LibreOffice draw it, deeper levels in between neither counting nor breaking the run: a paragraph drawn \"2.\" because the line before it is numbered too starts at 2, not 1. The first paragraph of the place has to draw expected_start, and every paragraph of it be numbered in that one list."
+        ]
+      }
+    },
+    {
+      "name": "ppt_paragraph_position",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the paragraph holding this text, compared with whitespace removed and letter case folded."
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "after",
+              "before",
+              "first",
+              "last"
+            ],
+            "description": "Where the paragraph sits among the paragraphs of its text box."
+          },
+          "anchor_text": {
+            "type": "string",
+            "description": "For after and before, the text of the paragraph it must immediately follow or precede. Leave it out for first and last."
+          }
+        },
+        "required": [
+          "text",
+          "position"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the non-empty a:p paragraphs of each p:sp on the addressed slides, in order, and selects, at each place text is shown, the consecutive paragraphs it runs through.",
+        "assertion": "At one place text is shown, its first paragraph is the first of its text box (first), its last paragraph is the last (last), anchor_text ends in the paragraph immediately before its first (after), or anchor_text starts in the paragraph immediately after its last (before).",
+        "edge_cases": [
+          "Empty paragraphs are skipped, so a blank line between two bullets does not separate them.",
+          "A text, or an anchor_text, may run through consecutive paragraphs: LibreOffice saves a line feed typed inside a run as a paragraph break, so a phrase one paragraph shows before the save spans two after it.",
+          "anchor_text is required for after and before and rejected for first and last.",
+          "Table cells are not text boxes; their paragraphs are not read.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more places on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which place the task means cannot be told, so the rule and its negation both fail. A place the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two. Places are counted as the rule reads them; without the seed every place answers."
+        ]
+      },
+      "variants": [
+        { "name": "after", "params": {"position": "after"} },
+        { "name": "before", "params": {"position": "before"} },
+        { "name": "first", "params": {"position": "first"} },
+        { "name": "last", "params": {"position": "last"} }
+      ]
+    }
+  ]
+}

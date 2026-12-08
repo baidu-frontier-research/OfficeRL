@@ -1,0 +1,263 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_sheet_sort_condition",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the sort, offering alternative spellings separated by \"|\"."},
+          "expected_refs": {"type": "string", "description": "Acceptable sort references separated by a vertical bar. Must include the key column's own single-column reference over the data rows, header excluded (such as \"C2:C40\"): it names the column the rows are sorted by and the rows the sort orders. A statement without one is unreadable and fails in either direction, since only a sort record would name the key and a LibreOffice sort writes none. A whole-range reference (such as \"A1:H40\") may be added to name the block the sort moves."},
+          "expected_descending": {"type": "boolean", "description": "Expected sort direction."},
+          "key_position": {"type": "integer", "description": "Which key of the sort the column has to be: 1 the first (Sort by), 2 the second (Then by), and so on. Omit to accept any key."}
+        },
+        "required": ["sheet", "expected_refs", "expected_descending"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the cells of the stated key column's rows and of the block the sort moves on sheet, the same cells of the task's starting file, and any sortState of the sheet or its tables as the submission was saved. A task that also renames the worksheet offers its old and new names in sheet: the submission's worksheet is the first of them the submission has, the starting file's the first of them the starting file has.",
+        "assertion": "The rows of the single-column reference have to be in the key's order, blanks last, text in an order Excel or LibreOffice sorts it in. As the second or third key, the column has to order the rows that some other columns of the block, each in either direction, leave tied, and tell some of them apart. With the starting file, those rows over the block the sort moves (a stated whole range holding the key, else the run of filled columns around it) have to be the starting file's rows rearranged, each row whole. A sortState is a second way to pass: one of its conditions in the stated direction names the key column, and its rows are in the order its conditions state.",
+        "edge_cases": ["LibreOffice and Python libraries sort a range without writing a sortState, so the rows decide and a record alone never passes; expected_refs naming no single-column key reference fails both directions.", "A key column reordered on its own, leaving the other cells of each row behind, is not a sort.", "Text sorts as Excel and LibreOffice collate it: case, accents and width do not count, so \"Émile\" sorts among the E names, and spaces, punctuation and symbols sort before digits, digits before letters. Chinese sorts by pinyin, before Latin letters as LibreOffice's Chinese locale puts it or after them as Excel's does, or by radical and stroke count, as LibreOffice's other locales do; the places come from character lists generated from LibreOffice's collators.", "Colour, icon and custom-list sort records cannot be checked and do not pass by the record; a key cell holding a formula with no cached value leaves the rows unreadable.", "Cell values are read from a copy LibreOffice has recalculated, the starting file as it was given; a column of the starting file holding a formula, with a cached value or not, is left out of matching the rows, since a formula reading its own position (=ROW()-1) shows another value once its row moves, and with no other column the rows are not matched and the rule fails.", "The sortState is read from the submission as it was saved, since LibreOffice's recalculated copy rewrites a condition keyed on a later column of the range as keyed on its first.", "A sort state whose rows are not in its stated order records a sort that was never applied, and fails.", "A worksheet sortState over a table's cells does not count; a table's sort is read from its table part.", "A multi-level sort orders by its keys in turn, so with key_position the column has to be that key: sorting by amount and then department is not sorting by department and then amount; without a record, a key after the third is not confirmed."]
+      }
+    },
+    {
+      "name": "excel_auto_filter_column",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the auto-filter, offering alternative spellings separated by \"|\"."},
+          "column": {"type": "string", "description": "Worksheet column letters for the filter column."},
+          "expected_values": {"type": "array", "items": {"type": "string"}, "description": "The values the column's filter keeps, in any order, as the cells show them."}
+        },
+        "required": ["sheet", "column", "expected_values"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Converts column to the zero-based filterColumn colId relative to the auto-filter covering it, the worksheet's or, for a column inside an Excel table, the table's, and reads only that child.",
+        "assertion": "Its filter values, equality customFilter values and dateGroupItem dates must be the values of expected_values as a set, in any order, and the filter must have been applied: every row whose value in the column is not one of them is hidden, and, when this is the only filtered column, every row whose value is one of them is visible.",
+        "edge_cases": ["No secondary fallback value set is consulted.", "A missing colId or val fails instead of shifting to another column; a column outside the filter range answers nothing.", "A filter recorded but never applied, with every row still showing, fails.", "Values are compared whole or numerically, so 80 and 80.0 are one value and 800 is another; a filter stores a number as the cell displays it, so 1,500 and 12.5% match 1500 and 0.125, and a cell matches a value it displays under its number format.", "A date is stated year first, as 2024-01-15, 2024/1/15 or 2024年1月15日, or as a year or a month (2024-01) to keep all of it. Excel stores a ticked date as a dateGroupItem to the year, month, day, hour, minute or second its dateTimeGrouping names, and a group matches a stated date when one lies within the other, so a month kept whole and each of its days ticked are one filter; a cell showing a date under a date format, counted in the workbook's date system, is kept by a stated date it falls within.", "A column entry stating no criterion filters nothing and is not another filtered column."]
+      }
+    },
+    {
+      "name": "excel_auto_filter_special",
+      "libreoffice_unstorable_values": {"filter_kind": ["dynamic", "icon"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the auto-filter, offering alternative spellings separated by \"|\"."},
+          "column": {"type": "string", "description": "Worksheet column letters for the filter column."},
+          "filter_kind": {"type": "string", "enum": ["top10", "dynamic", "color", "icon"], "description": "Which kind of non-value filter is asked about."},
+          "expected_count": {"type": "integer", "description": "For filter_kind top10: how many items the Top 10 filter keeps, a whole number of at least 1, as \"top 5\" asks for 5. State it, or expected_percent, whenever the task names how many rows to keep; not both."},
+          "expected_percent": {"type": "number", "description": "For filter_kind top10: the percentage of the items the Top 10 filter keeps, above 0 and at most 100, as \"top 20 percent\" asks for 20."},
+          "expected_top": {"type": "boolean", "description": "For filter_kind top10: true when the filter keeps the largest values, false when it keeps the smallest. Omit to accept either."}
+        },
+        "required": ["sheet", "filter_kind"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the filterColumn entries of the auto-filters on sheet, the worksheet's and its tables', keeping the one at column when it is given.",
+        "assertion": "One of them has to carry a filter of that kind, applied: a top or bottom filter and an above- or below-average one have to drop at least one row by the column's numbers and hide exactly the rows their criterion drops, and a date, colour or icon filter has to have hidden at least one row under its header. When expected_count or expected_percent and expected_top are stated, the rows are judged by the top or bottom filter they state, and the recorded criterion has to keep the same rows.",
+        "edge_cases": ["excel_auto_filter_column reads the values a column filters on; these four keep rows by something other than their value, so they are stored as their own element rather than as a list.", "column names the worksheet column by letter and is resolved against the filter range, because colId counts from the range own first column.", "A top or bottom filter keeps the val largest or smallest numbers, ties with the last one kept included, or val percent of them; a number between the cut-offs of rounding a percentage down and up, a number equal to the mean, and a cell holding no number may show or be hidden.", "A top or bottom filter keeping every row, such as a top 100 over ten rows, filters nothing and fails.", "A stated count or percentage is met by any top or bottom filter keeping the same rows: a top 50 percent keeping five of ten rows meets expected_count 5, while a top 6 with a sixth row hidden by hand does not. Stating expected_count and expected_percent together, or either with another filter_kind, asserts nothing and fails; each one left unstated is taken from the recorded criterion.", "Which rows a date, colour or icon filter keeps depends on the day or on the application, so the effect read is that the filter hid a row: a criterion recorded over rows all still showing was never applied and fails.", "A filter on an Excel table is kept in the table's part and is read there."]
+      }
+    },
+    {
+      "name": "excel_subtotal_function",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The summary cells, as A1 addresses or ranges separated by \"|\". Every one of them has to compute the stated aggregate. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_function": {"type": "string", "enum": ["average", "count", "count_all", "max", "min", "product", "stdev", "stdevp", "sum", "var", "varp"], "description": "The aggregate the Subtotal dialog's drop-down was set to."}
+        },
+        "required": ["addresses", "expected_function"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the formula of every cell in addresses, on each worksheet sheet names.",
+        "assertion": "Every named cell has to call SUBTOTAL with a first argument naming the stated aggregate.",
+        "edge_cases": [
+          "The aggregate is a number rather than a name: 9 is sum, 1 average, 2 count, 3 count_all, 4 max, 5 min.",
+          "Adding 100 to the number makes SUBTOTAL skip rows hidden by hand; both forms name the same aggregate and satisfy the same rule.",
+          "A plain SUM is not a SUBTOTAL and answers nothing, which is how a typed total is told from one the Subtotal command made.",
+          "A formula wrapping SUBTOTAL in arithmetic still answers, because the aggregate belongs to the call.",
+          "Which rows the summary covers is the call's second argument, asked with excel_cell_formula_argument."
+        ]
+      }
+    },
+    {
+      "name": "excel_subtotal_summary_position",
+      "libreoffice_unstorable_values": {"direction": ["right"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "direction": {"type": "string", "enum": ["below", "right"], "description": "Which of the two outline settings is asked about."},
+          "expected_after": {"type": "boolean", "description": "Whether the summary sits after the detail -- below it, or to its right. Defaults to true."}
+        },
+        "required": ["direction"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the outline properties of each worksheet sheet names. With sheet omitted, one worksheet satisfying the rule is enough, but expected_after set, the setting a worksheet nobody touched already has, is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "The stated setting has to hold; an absent element reads as the summary sitting after the detail.",
+        "edge_cases": [
+          "\"below\" is the \"summary below data\" checkbox the Subtotal dialog shows; \"right\" is its column counterpart.",
+          "Both settings default to on and Excel writes the element out only to turn one off, so a worksheet stating no outline properties satisfies expected_after=true.",
+          "A direction the rule cannot read fails the rule and its negation rather than falling through to false."
+        ]
+      }
+    },
+    {
+      "name": "excel_outline_group",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "rows": {"type": "string", "description": "The grouped rows, as numbers or \"3:8\" spans separated by \"|\"."},
+          "expected_level": {"type": "number", "description": "The outline level those rows sit at, counting from one."},
+          "exactly": {"type": "boolean", "description": "Whether no other row may sit at that level. Defaults to true."}
+        },
+        "required": ["rows", "expected_level"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every row element of each worksheet sheet names, by row number.",
+        "assertion": "Every named row has to carry the stated level, and unless exactly is turned off no other row may.",
+        "edge_cases": [
+          "excel_outline_level answers that some row reached a level; this answers which rows did.",
+          "Turning exactly off accepts a group that reaches past the named rows, which is what a task grouping part of a larger outline asks for.",
+          "A row nothing was written to has no element and carries no level.",
+          "Whether the group is folded up is asked with excel_outline_collapsed."
+        ]
+      }
+    },
+    {
+      "name": "excel_outline_collapsed",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "expected_level": {"type": "number", "description": "The deepest outline level still shown, counted from 0; rows at a deeper level are collapsed. This is one less than the on-screen outline button number -- pressing button 2 leaves level 1 showing, so expected_level is 1."}
+        },
+        "required": ["expected_level"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every row element of each worksheet sheet names.",
+        "assertion": "Every row outlined deeper than the stated level has to be hidden, and no row at that level or shallower may be.",
+        "edge_cases": [
+          "Showing level 2 means the rows at level 3 and deeper are folded away.",
+          "A worksheet whose rows all sit at the stated level or above has nothing to collapse and fails, because a collapsed outline could not then be told from an absent one.",
+          "A shallower row hidden as well is not a collapsed outline -- it is a hidden row, asked with excel_rows_hidden.",
+          "Which rows are grouped in the first place is asked with excel_outline_group."
+        ]
+      }
+    },
+    {
+      "name": "excel_auto_filter_range",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "expected_ref": {"type": "string", "description": "The range the filter covers, as an A1 reference; several alternatives may be separated by \"|\"."},
+          "expected_present": {"type": "boolean", "description": "Whether the worksheet is filtered at all. Defaults to true."}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the autoFilter element of each worksheet sheet names. With sheet omitted, one worksheet satisfying the rule is enough, but expected_present cleared is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "The filter has to be there or not there as stated, and to cover the stated range when one is named.",
+        "edge_cases": [
+          "A task turning the filter on names expected_ref; a task asking for it to be off states expected_present=false and no range.",
+          "Naming a range while asking for no filter asserts two contradictory things and fails.",
+          "The range a table filters is the table's own and is asked with excel_table_autofilter.",
+          "Which values a column keeps is asked with excel_auto_filter_column, and a comparison with excel_auto_filter_custom."
+        ]
+      }
+    },
+    {
+      "name": "excel_auto_filter_custom",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "column": {"type": "string", "description": "The worksheet column, by letter."},
+          "expected_operator": {"type": "string", "enum": ["equal", "notEqual", "greaterThan", "greaterThanOrEqual", "lessThan", "lessThanOrEqual"], "description": "The comparison the Custom Filter dialog was set to."},
+          "expected_value": {"type": "string", "description": "The value compared against."},
+          "expected_both": {"type": "boolean", "description": "Whether the column's two criteria are joined by And rather than by Or."}
+        },
+        "required": ["column"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the customFilters block of the filter column on each worksheet sheet names, resolved from column against the auto-filter covering it: the worksheet's or, for a column inside an Excel table, the table's.",
+        "assertion": "One criterion of that column has to state the requested comparison and value, and the filter must have been applied: every row whose value fails the column's criteria is hidden, and, when this is the only filtered column, every row passing them is visible. Without expected_both the stated criterion is the column's whole filter: the column's criteria, joined as recorded, have to keep exactly the rows it keeps. The value is compared whole, or numerically when both sides are numbers, so 80 matches 80.0 but not 800.",
+        "edge_cases": ["This is the Custom Filter dialog -- \"greater than 1000\" -- as opposed to ticking values in the list, which excel_auto_filter_column reads.", "colId counts from the filter range's own first column, so the column letter is resolved against the range; a column outside it answers nothing.", "A criterion stating no comparison is an equality, which is the attribute's own default.", "A column with one criterion stores neither And nor Or, so stating expected_both there answers nothing.", "A second criterion beside the stated one has to change no row: Or'd in to keep every row (greater than 1000 or greater than -999999) it filters nothing, And'ed in (greater than 1000 and less than 1600) it hides rows the task keeps, and both fail; the stated criterion written twice is the same filter. With expected_both the other criterion is not stated, and rows are judged by the two as recorded.", "A rule stating neither a comparison nor a value asserts nothing and fails.", "The wildcards *, ? and ~ apply to equal and notEqual criteria, as in the Custom Filter dialog.", "A filter recorded but never applied, with every row still showing, fails.", "A filter on an Excel table is kept in the table's part and is read there."]
+      }
+    },
+    {
+      "name": "excel_filter_visible_rows",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "over": {"type": "string", "description": "The span the filter covers, header included, as \"1:20\"."},
+          "rows": {"type": "string", "description": "The rows left showing, as numbers or spans separated by \"|\"."}
+        },
+        "required": ["over", "rows"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every row element of each worksheet sheet names, across the span over names.",
+        "assertion": "Every named row has to be visible and every other row in the span hidden.",
+        "edge_cases": [
+          "This reads the result rather than the criterion, so it is what says the filter actually ran with the conditions the task asked for.",
+          "A row nothing was ever written to has no element and reads as visible, so over should name the span that actually holds the list.",
+          "Naming a row outside the span asserts something the span cannot answer and fails.",
+          "Whether particular rows are hidden, without the span being exhaustive, is asked with excel_rows_hidden."
+        ]
+      }
+    },
+    {
+      "name": "excel_rows_unique",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "Worksheet holding the data, offering alternative spellings separated by \"|\"."
+          },
+          "data_range": {
+            "type": "string",
+            "description": "The block of data in the task's starting file as an A1 range, header row first, such as the block Remove Duplicates is run on. Omit to take the block around header_row."
+          },
+          "header_row": {
+            "type": "integer",
+            "description": "The row the block's headers are in, when data_range is omitted.",
+            "default": 1
+          },
+          "key_columns": {
+            "type": "string",
+            "description": "The columns compared, by header text or column letter, separated by \"|\": the columns ticked in the Remove Duplicates dialog. Omit to compare every column of the block."
+          }
+        },
+        "required": ["sheet"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the first spelling of sheet naming a worksheet, in the submission and in the file the submission started from (the seed). The block is found on the seed: data_range, or else starts at header_row with the unbroken run of non-empty cells that row starts with and goes down to the first row empty across those columns. Its first row is the header. key_columns are resolved against the seed's header texts, then as column letters, and have to lie inside the block.",
+        "assertion": "From the seed's data rows, every row under the header not empty across the whole block, the expected rows are the first row of each group equal on the key columns, in their order, and there has to be at least one. In the submission, over every column of the block, the header row has to hold the seed's header, the rows straight below it have to be exactly the expected rows, and the rows from there down to the foot of the seed's block have to be empty or be the seed's rows that stood below the removed ones.",
+        "edge_cases": [
+          "Rows are grouped as Remove Duplicates compares them: numbers as numbers, so 80 and 80.0 are equal, and text without regard to case; spaces are kept, so \"Li \" and \"Li\" differ.",
+          "The submission's rows have to equal the expected ones cell for cell: two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, so deleting rows that were not repeats, overwriting a repeat's key so that it differs, or writing other rows in their place fails.",
+          "Empty rows are what Remove Duplicates leaves at the foot of the block; deleting the repeated worksheet rows moves up the rows below instead, and both pass. An empty row put inside the block to cut it short leaves the expected rows out of place and fails.",
+          "Without the seed the rule fails, since nothing tells which rows were the repeats.",
+          "A key column that names no header and no column of the block fails the rule rather than being ignored.",
+          "The value a formula shows is its cached result, so the rule is judged on a copy LibreOffice has recalculated.",
+          "A seed column holding a formula is computed rather than part of the record, and one reading its own position (=ROW()-1) renumbers the rows left, so it is left out of the comparison and, with key_columns omitted, of the keys. A stated key column holding formulas is grouped by the values the seed shows; one with a formula saved without its value, or a block with no other column, fails the rule."
+        ]
+      }
+    }
+  ]
+}

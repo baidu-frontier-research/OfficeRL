@@ -1,0 +1,27 @@
+# OfficeRL / Qwen3.5-9B -- roll one checkpoint out on an external office benchmark
+# (SpreadsheetBench, PPT-Eval, WordEval, OmegaUse-OfficeVal). Not a training run or score.
+#
+# Everything about how the pass runs is inherited from officerl_9b_eval: same engines,
+# same sampling distribution, same agent and sandbox. What differs is the task -- `external_bench`,
+# which keeps the files each episode produced instead of scoring them -- and the pool.
+#
+# The score comes afterwards, from the benchmark's own code in its own checkout, run over
+# `.runtime/external_bench/<benchmark>/<run id>/`. The trainer's `val-core/.../reward` for this pass
+# is 0 by construction: the task returns no reward, so do not read it.
+#
+#   examples/external_bench/eval_bench.sh spreadsheetbench <checkpoint>
+#   then the benchmark's scorer, see examples/external_bench/README.md
+
+defaults:
+  - officerl_9b_eval
+  - _self_
+
+trainer:
+  experiment_name: officerl_9b_external_bench_eval
+  nnodes: 1
+  n_gpus_per_node: 8
+
+# `eval_bench.sh` passes the benchmark's pool; this default is only what a bare submit reads.
+data:
+  val_files: ${oc.env:REPO_ROOT}/data/external_bench_spreadsheetbench_verified.parquet
+  train_files: ${oc.env:REPO_ROOT}/data/external_bench_spreadsheetbench_verified.parquet

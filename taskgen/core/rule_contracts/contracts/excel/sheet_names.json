@@ -1,0 +1,108 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_sheet_name",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_name": {"type": "string", "description": "Worksheet name or name fragment."},
+          "name_comparison": {"type": "string", "enum": ["equals", "not_equals", "contains", "not_contains"], "description": "Text comparison applied to workbook sheet names.", "default": "equals"}
+        },
+        "required": ["expected_name"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Examines every sheet name in workbook order.",
+        "assertion": "A positive comparison must match at least one name; a negative comparison must hold for every name.",
+        "edge_cases": ["The empty string asserts nothing and fails."]
+      }
+    },
+    {
+      "name": "excel_sheet_position",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet's name, offering alternative spellings separated by \"|\"."},
+          "expected_position": {"type": "string", "enum": ["first", "last"], "description": "Expected workbook endpoint."}
+        },
+        "required": ["sheet", "expected_position"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves sheet by case-insensitive exact name in workbook order.",
+        "assertion": "Its index must equal the selected endpoint.",
+        "edge_cases": ["Relationship IDs are not treated as worksheet positions."]
+      }
+    },
+    {
+      "name": "excel_sheet_index",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet's name, offering alternative spellings separated by \"|\"."},
+          "expected_index": {"type": "integer", "description": "Expected one-based workbook index."}
+        },
+        "required": ["sheet", "expected_index"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves sheet by case-insensitive exact name.",
+        "assertion": "Its one-based index must equal expected_index.",
+        "edge_cases": ["Indexes below one fail."]
+      }
+    },
+    {
+      "name": "excel_sheet_relative_position",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "first_sheet": {"type": "string", "description": "Worksheet whose position is asserted."},
+          "second_sheet": {"type": "string", "description": "Worksheet used as the reference."},
+          "expected_relation": {"type": "string", "enum": ["left", "right"], "description": "Expected side of first_sheet relative to second_sheet."}
+        },
+        "required": ["first_sheet", "second_sheet", "expected_relation"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves both sheet names exactly, ignoring case.",
+        "assertion": "first_sheet must occur on expected_relation's side of second_sheet.",
+        "edge_cases": ["Substring relation values such as l or r are rejected."]
+      }
+    },
+    {
+      "name": "excel_sheet_state",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet's name, offering alternative spellings separated by \"|\"."},
+          "expected_state": {"type": "string", "enum": ["visible", "hidden"], "description": "Expected workbook sheet state."}
+        },
+        "required": ["sheet", "expected_state"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the workbook sheet record with the exact name.",
+        "assertion": "Its state, defaulting to visible when omitted, must equal expected_state.",
+        "edge_cases": ["veryHidden, which only the VBA editor sets and the Unhide dialog does not list, is not the hidden state asked here."]
+      }
+    },
+    {
+      "name": "excel_defined_name",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_name": {"type": "string", "description": "Exact workbook defined-name identifier."},
+          "expected_formula": {"type": "string", "description": "Optional reference the defined name refers to, as the workbook stores it: no leading \"=\", such as \"Sheet1!$E$6:$E$17\"."}
+        },
+        "required": ["expected_name"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects definedName by case-insensitive exact name.",
+        "assertion": "The name must exist and, when expected_formula is supplied, its formula must be the same reference: compared whole as a reference key, so anchoring, sheet quoting and a leading \"=\" do not matter but the range does.",
+        "edge_cases": ["Text in unrelated defined names cannot satisfy the formula condition.", "A name over E6:E170 does not name E6:E17: the formula is compared by equality, not containment."]
+      }
+    }
+  ]
+}

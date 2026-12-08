@@ -1,0 +1,196 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_cell_horizontal_alignment",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_alignment": {
+            "type": "string",
+            "enum": ["general", "left", "center", "right", "distributed"],
+            "description": "How the contents sit across the cell, in any casing. \"general\" is what a cell left alone keeps."
+          }
+        },
+        "required": ["addresses", "expected_alignment"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names, a cell a merge covers read as the merge's top-left cell. With sheet omitted, one worksheet satisfying the rule is enough, but general is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every cell's format has to state the expected alignment, which a task may spell in any casing.",
+        "edge_cases": ["A rule naming no cell fails, because it then asserts nothing.", "Excel's centring across a selection (centerContinuous) is not asked about: LibreOffice has no such alignment and saves it as plain centring.", "A cell whose format states no alignment is laid out the way the format defaults to, which is \"general\".", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.", "Asking for general is a negation, and given the file the submission started from (the seed) every named cell also has to hold the value it held there, so clearing the cell, or deleting its row or column so that another cell moves into its place, takes the format away with what it formatted and fails; read on the seed's own worksheet (the first of the sheet alternatives the seed has): two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed keeps its value by keeping its formula. A worksheet the seed lacks keeps nothing, and without the seed only the format is read."]
+      }
+    },
+    {
+      "name": "excel_cell_vertical_alignment",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_alignment": {
+            "type": "string",
+            "enum": ["top", "center", "bottom"],
+            "description": "How the contents sit down the cell. \"bottom\" is what a cell left alone keeps."
+          }
+        },
+        "required": ["addresses", "expected_alignment"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names, a cell a merge covers read as the merge's top-left cell. With sheet omitted, one worksheet satisfying the rule is enough, but bottom is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every cell's format has to state the expected alignment, which a task may spell in any casing.",
+        "edge_cases": ["A rule naming no cell fails, because it then asserts nothing.", "A cell whose format states no alignment is laid out the way the format defaults to, which is \"bottom\".", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.", "Asking for bottom is a negation, and given the file the submission started from (the seed) every named cell also has to hold the value it held there, so clearing the cell, or deleting its row or column so that another cell moves into its place, takes the format away with what it formatted and fails; read on the seed's own worksheet (the first of the sheet alternatives the seed has): two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed keeps its value by keeping its formula. A worksheet the seed lacks keeps nothing, and without the seed only the format is read."]
+      }
+    },
+    {
+      "name": "excel_cell_text_rotation",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_rotation": {
+            "type": "integer",
+            "description": "How far the text is turned, in degrees anticlockwise from 0 to 180, except for 255, which is the setting Excel writes for text stacked one character above the next rather than turned."
+          }
+        },
+        "required": ["addresses", "expected_rotation"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names, a cell a merge covers read as the merge's top-left cell. With sheet omitted, one worksheet satisfying the rule is enough, but an expected_rotation of 0 is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every cell's format has to state the expected rotation.",
+        "edge_cases": ["A rule naming no cell fails, because it then asserts nothing.", "A cell whose format states no rotation is not turned, which reads as 0.", "A rotation above 255 states none, because that is past the stacked setting.", "Asking for 0 is a negation, and given the file the submission started from (the seed) every named cell also has to hold the value it held there, so clearing the cell, or deleting its row or column so that another cell moves into its place, takes the format away with what it formatted and fails; read on the seed's own worksheet (the first of the sheet alternatives the seed has): two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed keeps its value by keeping its formula. A worksheet the seed lacks keeps nothing, and without the seed only the format is read."]
+      }
+    },
+    {
+      "name": "excel_cell_word_wrap",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_wrap": {
+            "type": "boolean",
+            "description": "Whether the cells wrap their text onto further lines. Clear it to ask for wrapping to be turned off.",
+            "default": true
+          }
+        },
+        "required": ["addresses"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names, a cell a merge covers read as the merge's top-left cell. With sheet omitted, one worksheet satisfying the rule is enough, but expected_wrap cleared is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every cell's format has to turn wrapping on, or, with expected_wrap cleared, leave it off.",
+        "edge_cases": ["A rule naming no cell fails, because it then asserts nothing.", "A task asking for rows to be made tall enough for wrapped text without asking for wrapping states excel_rows_custom_height.", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.", "expected_wrap cleared is a negation, and given the file the submission started from (the seed) every named cell also has to hold the value it held there, so clearing the cell, or deleting its row or column so that another cell moves into its place, takes the format away with what it formatted and fails; read on the seed's own worksheet (the first of the sheet alternatives the seed has): two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed keeps its value by keeping its formula. A worksheet the seed lacks keeps nothing, and without the seed only the format is read."]
+      }
+    },
+    {
+      "name": "excel_merged_range",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "expected_ranges": {
+            "type": "string",
+            "description": "The ranges the worksheet merges into one cell each, separated by \"|\". Every one of them has to be merged."
+          },
+          "expected_merged": {
+            "type": "boolean",
+            "description": "Whether the ranges are merged. False asks for them to be unmerged: no merged area of the worksheet may overlap any of them, and the top-left cell of each merge the task's starting file had there still holds what it showed.",
+            "default": true
+          }
+        },
+        "required": ["expected_ranges"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the worksheets sheet names, and with expected_merged true is satisfied when one of them satisfies the rule; with expected_merged false every selected worksheet has to satisfy it, and at least one has to be selected.",
+        "assertion": "With expected_merged true every stated range has to appear among the worksheet's merged ranges, compared as references so that the two spellings of a range count as the same range. With expected_merged false no mergeCell of the worksheet may share a cell with any stated range, and when the file the submission started from (the seed) is given, the top-left cell of every seed mergeCell sharing a cell with a stated range, or of the stated range itself where the seed merged none of it, has to hold the value it held in the seed: two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed also keeps its value by keeping its formula.",
+        "edge_cases": ["A rule naming no range fails, because it then asserts nothing.", "A task asking for a title to be centred across columns without merging them has no rule to state: LibreOffice saves Excel's centring across a selection as plain centring.", "A range sitting inside a larger merge, or cut across by one, still shows merged cells, so it is not unmerged.", "For the negation a stated range that reads as no A1 range, or a sheet the workbook lacks, fails.",
+          "Unmerging keeps the text the merged cell showed in its top-left cell, so clearing that text, or emptying the worksheet, does not unmerge the range: it fails.",
+          "A task that also renames the worksheet offers its old and new names in sheet; the seed's worksheet is the first of them the seed has."]
+      }
+    },
+    {
+      "name": "excel_cell_indent",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_indent": {"type": "integer", "description": "How far the contents are indented from the cell edge, counted in characters."}
+        },
+        "required": ["addresses", "expected_indent"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the alignment of the cell format every cell in addresses uses, on each worksheet sheet names, a cell a merge covers read as the merge's top-left cell. With sheet omitted, one worksheet satisfying the rule is enough, but an expected_indent of 0 is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every cell has to be drawn indented by that many characters: a level counts under left alignment, the one alignment both Excel and LibreOffice indent under.",
+        "edge_cases": [
+          "A rule naming no cell fails, because it then asserts nothing.",
+          "The unit is the character the alignment dialog counts in, not a length.",
+          "A cell stating no indent is not indented, which is answered by asking for 0.",
+          "A level stated under any other horizontal alignment draws no indent and reads as 0: general (what a cell left alone has, and what openpyxl's Alignment(indent=2) leaves), center, fill and justify move nothing in either application. Under right or distributed alignment Excel indents and LibreOffice does not, so a level there satisfies neither the rule nor its negation. A task asking for an indent therefore needs the cells aligned left as well.",
+          "LibreOffice's Increase Indent steps 10 pt while it converts an xlsx indent level by the width of the workbook's default font, so a number of presses is not a level (twice is level 3 under Calibri 11, level 2 under 等线 11); level 2 is reached by typing 15 pt in Format Cells > Alignment. A task states the level itself.",
+          "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.",
+          "Asking for 0 is a negation, and given the file the submission started from (the seed) every named cell also has to hold the value it held there, so clearing the cell, or deleting its row or column so that another cell moves into its place, takes the format away with what it formatted and fails; read on the seed's own worksheet (the first of the sheet alternatives the seed has): two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed keeps its value by keeping its formula. A worksheet the seed lacks keeps nothing, and without the seed only the format is read."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_shrink_to_fit",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule reads, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_shrink": {"type": "boolean", "description": "Whether the text is shrunk to fit the column width.", "default": true}
+        },
+        "required": ["addresses"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the alignment of the cell format every cell in addresses uses, on each worksheet sheet names, a cell a merge covers read as the merge's top-left cell. With sheet omitted, one worksheet satisfying the rule is enough, but expected_shrink cleared is judged on every worksheet that has what it reads, and there has to be one.",
+        "assertion": "Every cell has to be drawn shrunk to fit, or, negated, not: shrink-to-fit has to be on with nothing else laying the text out instead.",
+        "edge_cases": [
+          "A rule naming no cell fails, because it then asserts nothing.",
+          "Shrink-to-fit shrinks nothing beside wrapping or beside fill, justify or distributed horizontal alignment, which lay the text out over lines or repeats of their own: Excel's dialog does not offer it with wrapping, xlsxwriter drops it beside each, and LibreOffice draws such a cell at full size. Such a cell is not shrunk, so it fails the rule and satisfies its negation.",
+          "Beside justify or distributed vertical alignment, or stacked text (textRotation 255), LibreOffice draws the text at full size but Excel is not known to, so such a cell satisfies neither the rule nor its negation.",
+          "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.",
+          "expected_shrink cleared is a negation, and given the file the submission started from (the seed) every named cell also has to hold the value it held there, so clearing the cell, or deleting its row or column so that another cell moves into its place, takes the format away with what it formatted and fails; read on the seed's own worksheet (the first of the sheet alternatives the seed has): two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text, and a cell the seed computed keeps its value by keeping its formula. A worksheet the seed lacks keeps nothing, and without the seed only the format is read."
+        ]
+      }
+    }
+  ]
+}

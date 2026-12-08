@@ -1,0 +1,590 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_picture_width",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "picture_index": {
+            "type": "integer",
+            "description": "One-based position among the pictures the slide draws, groups' members included, in document order. Omit to read every picture on the slide."
+          },
+          "source_file": {
+            "type": "string",
+            "description": "Select the picture that is this image file, named as the file the task ships or its seed holds. Omit to read every picture on the slide."
+          },
+          "expected_cm": {
+            "type": "number",
+            "description": "Expected displayed width in centimetres."
+          },
+          "comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "less_or_equal",
+              "greater_than",
+              "less_than"
+            ],
+            "description": "How the measured centimetre value must relate to expected_cm.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "slide",
+          "expected_cm"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "picture_index selects one picture by position and source_file the one that is a given image file; with neither, every picture the slide draws, groups included, is a candidate and the rule holds when one of them satisfies it. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "The picture's a:ext@cx, converted from EMUs to centimetres, relates to expected_cm as comparison states, with a 0.05 cm tolerance allowed on either side of the value or the bound.",
+        "edge_cases": [
+          "An SVG picture is the SVG its asvg:svgBlip names as well as the PNG its a:blip falls back to. A picture inserted with Link to File is the file only when the file its External relationship names can be read and has the same bytes; the name the link spells does not make it the file.", "A picture placed in a placeholder that states no a:xfrm of its own - python-pptx's insert_picture writes an empty p:spPr - is measured where its layout, else its master, places that placeholder.",
+          "A picture inside a group is one of the slide's pictures, measured and turned where the group draws it; the poster frame of a sound or a movie is not a picture, and neither is the preview image of an OLE object.",
+          "An out-of-range picture_index fails instead of falling back to another picture.",
+          "The tolerance is needed on bounds too: a picture the author sized to 12 cm is stored as 4319640 EMUs, which reads back as 11.999 cm.",
+          "This is the displayed width, so cropping and scaling are already in it.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture."
+        ]
+      }
+    },
+    {
+      "name": "ppt_picture_height",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "picture_index": {
+            "type": "integer",
+            "description": "One-based position among the pictures the slide draws, groups' members included, in document order. Omit to read every picture on the slide."
+          },
+          "source_file": {
+            "type": "string",
+            "description": "Select the picture that is this image file, named as the file the task ships or its seed holds. Omit to read every picture on the slide."
+          },
+          "expected_cm": {
+            "type": "number",
+            "description": "Expected displayed height in centimetres."
+          },
+          "comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "less_or_equal",
+              "greater_than",
+              "less_than"
+            ],
+            "description": "How the measured centimetre value must relate to expected_cm.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "slide",
+          "expected_cm"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "picture_index selects one picture by position and source_file the one that is a given image file; with neither, every picture the slide draws, groups included, is a candidate and the rule holds when one of them satisfies it. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "The picture's a:ext@cy, converted from EMUs to centimetres, relates to expected_cm as comparison states, with a 0.05 cm tolerance allowed on either side of the value or the bound.",
+        "edge_cases": [
+          "An SVG picture is the SVG its asvg:svgBlip names as well as the PNG its a:blip falls back to. A picture inserted with Link to File is the file only when the file its External relationship names can be read and has the same bytes; the name the link spells does not make it the file.", "A picture placed in a placeholder that states no a:xfrm of its own - python-pptx's insert_picture writes an empty p:spPr - is measured where its layout, else its master, places that placeholder.",
+          "A picture inside a group is one of the slide's pictures, measured and turned where the group draws it; the poster frame of a sound or a movie is not a picture, and neither is the preview image of an OLE object.",
+          "An out-of-range picture_index fails instead of falling back to another picture.",
+          "This is the displayed height, so cropping and scaling are already in it.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture."
+        ]
+      }
+    },
+    {
+      "name": "ppt_picture_offset",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "picture_index": {
+            "type": "integer",
+            "description": "One-based position among the pictures the slide draws, groups' members included, in document order. Omit to read every picture on the slide."
+          },
+          "source_file": {
+            "type": "string",
+            "description": "Select the picture that is this image file, named as the file the task ships or its seed holds. Omit to read every picture on the slide."
+          },
+          "edge": {
+            "type": "string",
+            "enum": [
+              "left",
+              "top",
+              "right",
+              "bottom"
+            ],
+            "description": "The slide edge the distance is measured from.",
+            "default": "top"
+          },
+          "expected_cm": {
+            "type": "number",
+            "description": "Expected distance from that slide edge, in centimetres."
+          },
+          "comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "less_or_equal",
+              "greater_than",
+              "less_than"
+            ],
+            "description": "How the measured centimetre value must relate to expected_cm.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "slide",
+          "expected_cm"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "picture_index selects one picture by position and source_file the one that is a given image file; with neither, every picture the slide draws, groups included, is a candidate and the rule holds when one of them satisfies it. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "For left and top the distance is the picture's a:off offset; for right and bottom it is the slide size less the picture's far edge. It relates to expected_cm as comparison states, with a 0.05 cm tolerance.",
+        "edge_cases": [
+          "An SVG picture is the SVG its asvg:svgBlip names as well as the PNG its a:blip falls back to. A picture inserted with Link to File is the file only when the file its External relationship names can be read and has the same bytes; the name the link spells does not make it the file.", "A picture placed in a placeholder that states no a:xfrm of its own - python-pptx's insert_picture writes an empty p:spPr - is measured where its layout, else its master, places that placeholder.",
+          "A picture inside a group is one of the slide's pictures, measured and turned where the group draws it; the poster frame of a sound or a movie is not a picture, and neither is the preview image of an OLE object.",
+          "An out-of-range picture_index fails instead of falling back to another picture.",
+          "A slide whose size the presentation does not state cannot answer a right or bottom distance.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture."
+        ]
+      }
+    },
+    {
+      "name": "ppt_picture_geometry",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "picture_index": {
+            "type": "integer",
+            "description": "One-based position among the pictures the slide draws, groups' members included, in document order. Omit to read every picture on the slide."
+          },
+          "source_file": {
+            "type": "string",
+            "description": "Select the picture that is this image file, named as the file the task ships or its seed holds. Omit to read every picture on the slide."
+          },
+          "expected_geometry": {
+            "type": "string",
+            "description": "The a:prstGeom@prst token the picture must be cropped to, such as rect, roundRect, ellipse, or snip2DiagRect. Omit to require only that the picture has a preset shape."
+          }
+        },
+        "required": [
+          "slide"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "picture_index selects one picture by position and source_file the one that is a given image file; with neither, every picture the slide draws, groups included, is a candidate and the rule holds when one of them satisfies it. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "The picture states an a:prstGeom, and when expected_geometry is given its @prst equals that token exactly.",
+        "edge_cases": [
+          "An SVG picture is the SVG its asvg:svgBlip names as well as the PNG its a:blip falls back to. A picture inserted with Link to File is the file only when the file its External relationship names can be read and has the same bytes; the name the link spells does not make it the file.", "A picture inside a group is one of the slide's pictures, measured and turned where the group draws it; the poster frame of a sound or a movie is not a picture, and neither is the preview image of an OLE object.",
+          "An out-of-range picture_index fails instead of falling back to another picture.",
+          "The token is the plain ST_ShapeType value the file stores, so every preset the format defines can be named.",
+          "A picture with no preset shape fails even when no token is given.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture."
+        ]
+      }
+    },
+    {
+      "name": "ppt_picture_rotation",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "picture_index": {
+            "type": "integer",
+            "description": "One-based position among the pictures the slide draws, groups' members included, in document order. Omit to read every picture on the slide."
+          },
+          "source_file": {
+            "type": "string",
+            "description": "Select the picture that is this image file, named as the file the task ships or its seed holds. Omit to read every picture on the slide."
+          },
+          "expected_degrees": {
+            "type": "number",
+            "description": "Expected clockwise rotation in degrees."
+          }
+        },
+        "required": [
+          "slide",
+          "expected_degrees"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "picture_index selects one picture by position and source_file the one that is a given image file; with neither, every picture the slide draws, groups included, is a candidate and the rule holds when one of them satisfies it, except that 0 degrees, the turn an unturned picture has, has to hold for every picture selected. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "The turn the picture is drawn with - its a:xfrm@rot, divided by the 60000 sixtieths of a degree the attribute counts in, plus each enclosing group's turn, a group mirrored one way reversing the turns inside it, a placeholder stating no a:xfrm turned as its layout's is, and the two mirrorings folded in so a net flip of both @flipH and @flipV adds a half turn - equals expected_degrees within 0.1 degrees, compared around the circle, so -30 degrees is 330; a picture stating no rot is at 0 degrees.",
+        "edge_cases": ["An SVG picture is the SVG its asvg:svgBlip names as well as the PNG its a:blip falls back to. A picture inserted with Link to File is the file only when the file its External relationship names can be read and has the same bytes; the name the link spells does not make it the file.",
+          "A picture inside a group is one of the slide's pictures, measured and turned where the group draws it; the poster frame of a sound or a movie is not a picture, and neither is the preview image of an OLE object.",
+          "An out-of-range picture_index fails instead of falling back to another picture.",
+          "Rotation is clockwise, and a negative value turns the picture anticlockwise.",
+          "A picture flipped both horizontally and vertically is drawn as one turned a half turn, so a 180 degree rotation and a both-way flip - visually the same - agree; a single flip is a reflection no rotation reproduces, so a picture left a mirror image of itself matches no asked rotation.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture.",
+          "Asking for 0 degrees, the turn an unturned picture has, needs the seed the task started from: the slides read are the submission's at that position and the seed's slide at that position wherever it now sits, and each has to meet the rule (the seed's slide deleted or another put in its place fails), and every picture the rule selects on the seed's slide now there has to be one it selects on the submission's: the picture it became, known by the image it draws (the same bytes, the same linked file or that file's bytes embedded, as LibreOffice embeds a picture inserted with Link to File when it saves, or the same pixels saved in another encoding, as LibreOffice saves a BMP picture as a PNG), wherever it was moved, cropped or turned, and among copies of one image by where it is drawn: the seed's copies are paired with the submission's so that they moved least, so sending one copy behind another, which changes only their order, leaves each the copy it was. Deleting the picture, which makes picture_index select the next one, fails, and so does deleting the slide; a copy of the image put behind or beside the picture, or one of two copies deleted, leaves which picture is the seed's unsettled and fails; a seed slide on which the rule selects no picture fails; on a slide the task added, which holds no picture of the seed, the pictures are read as they are. Without the seed it fails.",
+          "Asking for 0 degrees is not met while any selected picture is still turned: an upright picture added beside the turned one, or one of two turned pictures straightened, fails.",
+          "LibreOffice saves a new image for a picture carrying an a:lum (brightness or contrast), an a:duotone (any tinted Recolor preset) or an a:clrChange (Set Transparent Color) when it opens it: it applies the adjustment to the image and drops the element. Saved in LibreOffice, such a picture of the seed no longer draws the seed's image and is not known as the seed's picture, so a reading that needs the seed's pictures still there fails on it; ask this only of a picture that carries none of them."]
+      }
+    },
+    {
+      "name": "ppt_picture_effect",
+      "libreoffice_unstorable_values": {"effect_kind": ["reflection", "blur", "bevel", "rotation_3d"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "picture_index": {
+            "type": "integer",
+            "description": "One-based position among the pictures the slide draws, groups' members included, in document order. Omit to read every picture on the slide."
+          },
+          "source_file": {
+            "type": "string",
+            "description": "Select the picture that is this image file, named as the file the task ships or its seed holds. Omit to read every picture on the slide."
+          },
+          "effect_kind": {
+            "type": "string",
+            "enum": ["shadow", "reflection", "glow", "soft_edge", "blur", "bevel", "rotation_3d"],
+            "description": "The kind of effect the picture must carry. Omit to require only that it carries some effect."
+          }
+        },
+        "required": [
+          "slide"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "picture_index selects one picture by position and source_file the one that is a given image file; with neither, every picture the slide draws, groups included, is a candidate and the rule holds when one of them satisfies it. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "shadow (a:outerShdw, a:innerShdw, a:prstShdw), reflection, glow, soft_edge and blur are children of the picture's a:effectLst; bevel is an a:bevelT, or with a turned camera an a:bevelB, in its a:sp3d; rotation_3d is an a:scene3d camera that turns the picture: a camera preset whose name does not end in Front, or an a:rot with a non-zero lat, lon or rev. Each effect has to draw something, at its schema defaults when unstated: a shadow needs a blur, a distance, a scale or a skew and a colour that is not fully transparent, a glow, soft edge or blur a radius above 0, a reflection a start or end opacity above 0, and a bevel a width and height above 0. Without effect_kind the picture only has to carry one of these.",
+        "edge_cases": [
+          "An SVG picture is the SVG its asvg:svgBlip names as well as the PNG its a:blip falls back to. A picture inserted with Link to File is the file only when the file its External relationship names can be read and has the same bytes; the name the link spells does not make it the file.", "A picture inside a group is one of the slide's pictures, measured and turned where the group draws it; the poster frame of a sound or a movie is not a picture, and neither is the preview image of an OLE object.",
+          "An out-of-range picture_index fails instead of falling back to another picture.",
+          "An empty a:effectLst carries no effect.", "The front-facing camera (orthographicFront) PowerPoint and LibreOffice write beside every bevel, and LibreOffice keeps after the bevel is removed, is no 3-D rotation.",
+          "A picture style names several effects at once, so a task about one of them should state that one.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture.",
+          "LibreOffice gives a picture only a shadow, a glow and a soft edge; it has no reflection, blur, bevel or 3-D rotation to make, and its own 3-D extrusion is not saved to .pptx, so generation asks only for shadow, glow or soft_edge.", "Markup that draws nothing is no effect: a glow of radius 0, a shadow with no blur and no distance or in a fully transparent colour, a reflection that starts and ends transparent, and any effect whose size is under half a point (6350 EMUs) - a glow, soft edge or blur radius, a shadow's blur or distance, a bevel's width or height - which leaves the picture as it was and which LibreOffice drops to nothing on saving."
+        ]
+      }
+    },
+    {
+      "name": "ppt_picture_outline_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "picture_index": {
+            "type": "integer",
+            "description": "One-based position among the pictures the slide draws, groups' members included, in document order. Omit to read every picture on the slide."
+          },
+          "source_file": {
+            "type": "string",
+            "description": "Select the picture that is this image file, named as the file the task ships or its seed holds. Omit to read every picture on the slide."
+          },
+          "expected_color": {
+            "type": "string",
+            "description": "Expected outline colour, as a hex value such as 333333 or a colour name."
+          }
+        },
+        "required": [
+          "slide",
+          "expected_color"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "picture_index selects one picture by position and source_file the one that is a given image file; with neither, every picture the slide draws, groups included, is a candidate and the rule holds when one of them satisfies it. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "The colour the solid fill of the picture's a:ln renders as, through the slide's colour map (its p:clrMapOvr, else the master's p:clrMap) and the theme, equals expected_color, compared through the shared colour aliases so a name and its hex value both match.",
+        "edge_cases": [
+          "An SVG picture is the SVG its asvg:svgBlip names as well as the PNG its a:blip falls back to. A picture inserted with Link to File is the file only when the file its External relationship names can be read and has the same bytes; the name the link spells does not make it the file.", "A picture inside a group is one of the slide's pictures, measured and turned where the group draws it; the poster frame of a sound or a movie is not a picture, and neither is the preview image of an OLE object.",
+          "An out-of-range picture_index fails instead of falling back to another picture.",
+          "A theme slot named in expected_color by any of its names (accent1 or \"Accent 1\", tx1, \"Text 1\" or 文字1, bg1, \"Background 1\" or 背景1, dk1, lt1, dk2, lt2, hlink, folHlink) matches the unmodified slot and the colour that slot renders through the slide's colour map and theme, which is how LibreOffice saves it; a darker or lighter swatch of it renders another colour and has to be stated as the hex colour it renders as.",
+          "A theme colour name in expected_color (accent1, \"Text 1\") also matches the colour that slot renders as, since LibreOffice writes a theme swatch back as its hex.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture."
+        ]
+      }
+    },
+    {
+      "name": "ppt_picture_crop",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "picture_index": {
+            "type": "integer",
+            "description": "One-based position among the pictures the slide draws, groups' members included, in document order. Omit to read every picture on the slide."
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "left",
+              "top",
+              "right",
+              "bottom"
+            ],
+            "description": "Which side of the picture the crop trims."
+          },
+          "expected_percent": {
+            "type": "number",
+            "description": "How much of the image that side trims away, in percent of the image."
+          },
+          "comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "less_or_equal",
+              "greater_than",
+              "less_than"
+            ],
+            "default": "equals",
+            "description": "How the cropped percentage must relate to expected_percent."
+          }
+        },
+        "required": [
+          "slide",
+          "side",
+          "expected_percent"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "picture_index selects one picture by position; without it every picture the slide draws, groups included, is a candidate and the rule holds when one of them satisfies it, except that a crop an uncropped picture meets (0 percent, or a comparison 0 satisfies) has to hold for every one of them. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "The picture's p:blipFill/a:srcRect attribute for side, in thousandths of a percent, relates to expected_percent as comparison states, within half a percent.",
+        "edge_cases": ["A side the crop does not state trims nothing.",
+          "A side is a DrawingML percentage: thousandths of a percent in a Transitional file, a value such as \"15%\" in a Strict one; both read the same.",
+          "A negative value extends the picture past its image rather than trimming it.",
+          "A picture inside a group is one of the slide's pictures, measured where the group draws it.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture.",
+          "LibreOffice cannot store a crop on a picture cropped to a shape other than a rectangle: it keeps such a picture as a shape filled with the image, bakes the crop into a new image and saves an empty a:srcRect, so the picture shows no crop here. Ask for a crop only of a rectangular picture.",
+          "Asking for a crop an uncropped picture meets, such as 0 percent, needs the seed the task started from: the slides read are the submission's at that position and the seed's slide at that position wherever it now sits, and each has to meet the rule (the seed's slide deleted or another put in its place fails), and every picture the rule selects on the seed's slide now there has to be one it selects on the submission's: the picture it became, known by the image it draws (the same bytes, the same linked file or that file's bytes embedded, as LibreOffice embeds a picture inserted with Link to File when it saves, or the same pixels saved in another encoding, as LibreOffice saves a BMP picture as a PNG), wherever it was moved, cropped or turned, and among copies of one image by where it is drawn: the seed's copies are paired with the submission's so that they moved least, so sending one copy behind another, which changes only their order, leaves each the copy it was. Deleting the picture, which makes picture_index select the next one, fails, and so does deleting the slide; a copy of the image put behind or beside the picture, or one of two copies deleted, leaves which picture is the seed's unsettled and fails; a seed slide on which the rule selects no picture fails; on a slide the task added, which holds no picture of the seed, the pictures are read as they are. Without the seed it fails.",
+          "Without picture_index, asking for no crop is not met while any picture of the slide is still cropped: an uncropped picture added beside the cropped one, or one of two cropped pictures uncropped, fails.",
+          "LibreOffice saves a new image for a picture carrying an a:lum (brightness or contrast), an a:duotone (any tinted Recolor preset) or an a:clrChange (Set Transparent Color) when it opens it: it applies the adjustment to the image and drops the element. Saved in LibreOffice, such a picture of the seed no longer draws the seed's image and is not known as the seed's picture, so a reading that needs the seed's pictures still there fails on it; ask this only of a picture that carries none of them."]
+      },
+      "variants": [
+        { "name": "crop_left", "params": {"side": "left", "expected_percent": [10, 15, 20, 25, 30]} },
+        { "name": "crop_top", "params": {"side": "top", "expected_percent": [10, 15, 20, 25, 30]} },
+        { "name": "crop_right", "params": {"side": "right", "expected_percent": [10, 15, 20, 25, 30]} },
+        { "name": "crop_bottom", "params": {"side": "bottom", "expected_percent": [10, 15, 20, 25, 30]} }
+      ]
+    },
+    {
+      "name": "ppt_picture_aspect_preserved",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "picture_index": {
+            "type": "integer",
+            "description": "One-based position among the pictures the slide draws, groups' members included, in document order. Omit to read every picture on the slide."
+          },
+          "source_file": {
+            "type": "string",
+            "description": "Select the picture that is this image file, named as the file the task ships or its seed holds. Omit to read every picture on the slide."
+          }
+        },
+        "required": [
+          "slide"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "picture_index selects one picture by position and source_file the one that is a given image file; with neither, every picture the slide draws, groups included, is a candidate and the rule holds when one of them satisfies it. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "The picture's a:ext width over height equals, within one percent, the width over height of the part of its image left after a:srcRect crops it, with the image's size read in pixels from its PNG, JPEG, GIF or BMP header.",
+        "edge_cases": [
+          "An SVG picture is the SVG its asvg:svgBlip names as well as the PNG its a:blip falls back to. A picture inserted with Link to File is the file only when the file its External relationship names can be read and has the same bytes; the name the link spells does not make it the file.", "A picture placed in a placeholder that states no a:xfrm of its own - python-pptx's insert_picture writes an empty p:spPr - is measured where its layout, else its master, places that placeholder.",
+          "A vector image states no pixel size, so a picture of one fails.",
+          "Cropping changes the proportions to keep, so a picture cropped and then resized with its ratio locked still passes.",
+          "A picture inside a group is one of the slide's pictures, measured where the group draws it.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture."
+        ]
+      }
+    },
+    {
+      "name": "ppt_picture_scaled",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "picture_index": {
+            "type": "integer",
+            "description": "One-based position among the pictures the slide draws, groups' members included, in document order, in both the seed and the submission."
+          },
+          "expected_factor": {
+            "type": "number",
+            "description": "The picture's size as a multiple of its size in the seed, such as 0.8 for 20% smaller."
+          },
+          "dimension": {
+            "type": "string",
+            "enum": [
+              "width",
+              "height",
+              "both"
+            ],
+            "description": "Which of its dimensions must have changed by the factor.",
+            "default": "both"
+          },
+          "comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "less_or_equal",
+              "greater_than",
+              "less_than"
+            ],
+            "default": "equals",
+            "description": "How the measured factor must relate to expected_factor."
+          }
+        },
+        "required": [
+          "slide",
+          "picture_index",
+          "expected_factor"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the picture at picture_index on the slide in both the seed and the submission and reads each one's a:ext. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "The submission's width over the seed's, its height over the seed's, or both as dimension says, relate to expected_factor as comparison states, within one hundredth.",
+        "edge_cases": [
+          "A picture placed in a placeholder that states no a:xfrm of its own - python-pptx's insert_picture writes an empty p:spPr - is measured where its layout, else its master, places that placeholder.",
+          "The seed is the file the task started from, which the scorer is given with the submission; without it the rule fails, since what changed cannot be read from the result alone.",
+          "Scaling with the ratio locked changes both dimensions by the same factor, which dimension both asks for.",
+          "A picture moved to another position among the slide's pictures is compared with whatever picture now stands at picture_index.",
+          "A text-free p:sp whose own fill stretches an image is a picture: LibreOffice writes a picture cropped to a preset shape that way. A tiled texture or a text box is not a picture."
+        ]
+      },
+      "variants": [
+        { "name": "shrink", "params": {"dimension": "both", "expected_factor": [0.5, 0.6, 0.75]} },
+        { "name": "enlarge", "params": {"dimension": "both", "expected_factor": [1.2, 1.25, 1.5]} },
+        { "name": "width_only", "params": {"dimension": "width", "expected_factor": [0.8, 1.2]} }
+      ]
+    },
+    {
+      "name": "ppt_picture_transparency",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "picture_index": {
+            "type": "integer",
+            "description": "One-based position among the pictures the slide draws, groups' members included, in document order. Omit to read every picture on the slide."
+          },
+          "expected_percent": {
+            "type": "number",
+            "description": "How transparent the picture must be drawn, from 0 (opaque) to 100 percent."
+          }
+        },
+        "required": [
+          "slide",
+          "expected_percent"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "picture_index selects one picture by position; without it every picture the slide draws, groups included, is selected. A picture is a p:pic, or a text-free p:sp whose p:spPr/a:blipFill stretches an image.",
+        "assertion": "100 less the picture's a:blip/a:alphaModFix@amt, in thousandths of a percent, is expected_percent within half a percent: for the picture picture_index selects, or, without picture_index, for every picture on the slide, at least one.",
+        "edge_cases": ["A picture stating no a:alphaModFix, or an a:alphaModFix leaving amt to its schema default of full opacity, is opaque, 0 percent.",
+          "Without picture_index, adding an opaque picture beside a transparent one does not meet 0 percent.",
+          "A picture inside a group is one of the slide's pictures, measured where the group draws it.",
+          "Asking for 0 percent, the transparency of an untouched picture, needs the seed the task started from: the slides read are the submission's at that position and the seed's slide at that position wherever it now sits, and each has to meet the rule (the seed's slide deleted or another put in its place fails), and every picture the rule selects on the seed's slide now there has to be one it selects on the submission's: the picture it became, known by the image it draws (the same bytes, the same linked file or that file's bytes embedded, as LibreOffice embeds a picture inserted with Link to File when it saves, or the same pixels saved in another encoding, as LibreOffice saves a BMP picture as a PNG), wherever it was moved, cropped or turned, and among copies of one image by where it is drawn: the seed's copies are paired with the submission's so that they moved least, so sending one copy behind another, which changes only their order, leaves each the copy it was. Deleting the picture, which makes picture_index select the next one, fails, and so does deleting the slide; a copy of the image put behind or beside the picture, or one of two copies deleted, leaves which picture is the seed's unsettled and fails; a seed slide on which the rule selects no picture fails; on a slide the task added, which holds no picture of the seed, the pictures are read as they are. Without the seed it fails.",
+          "LibreOffice saves a new image for a picture carrying an a:lum (brightness or contrast), an a:duotone (any tinted Recolor preset) or an a:clrChange (Set Transparent Color) when it opens it: it applies the adjustment to the image and drops the element. Saved in LibreOffice, such a picture of the seed no longer draws the seed's image and is not known as the seed's picture, so a reading that needs the seed's pictures still there fails on it; ask this only of a picture that carries none of them."]
+      }
+    },
+    {
+      "name": "ppt_picture_adjustment",
+      "libreoffice_unstorable_values": {"adjustment": ["background_removal"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "picture_index": {
+            "type": "integer",
+            "description": "One-based position among the pictures the slide draws, groups' members included, in document order. Omit to read every picture on the slide."
+          },
+          "adjustment": {
+            "type": "string",
+            "enum": [
+              "grayscale",
+              "recolor",
+              "brightness",
+              "contrast",
+              "background_removal"
+            ],
+            "description": "Which adjustment of the Picture Format tab's Color, Corrections or Remove Background to check."
+          },
+          "expected_percent": {
+            "type": "number",
+            "description": "For brightness or contrast, how far the correction moves the picture, in percent from -100 to 100. Omit to ask only whether it moves it."
+          },
+          "expected_present": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether the picture must carry the adjustment; false asks that it does not."
+          }
+        },
+        "required": [
+          "slide",
+          "adjustment"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "picture_index selects one picture by position; without it every picture the slide draws, groups included, is a candidate. The adjustments are read from the picture's a:blip and from the a14:imgProps extension (uri {BEBA8EAE-BF5A-486C-A8C5-ECC9F3942E4B}) PowerPoint 2010 and later write in its a:extLst.",
+        "assertion": "grayscale is a:grayscl or an a14:saturation of sat 0; recolor an a:duotone of two colours, an a:clrRepl, or the a:biLevel the Recolor gallery's Black and White presets write; background_removal an a14:backgroundRemoval. brightness and contrast are a14:brightnessContrast@bright or @contrast, else a:lum's, in thousandths of a percent, 0 when unstated, compared with expected_percent within half a percent, or, without it, nonzero. With expected_present true one selected picture has the adjustment; with false, or with expected_percent 0, every selected picture has to meet it.",
+        "edge_cases": ["LibreOffice writes greyscale as a:grayscl and its brightness and contrast as a:lum, which read the same as PowerPoint's.",
+          "An adjustment elsewhere in the slide, or an a14 effect outside the image-properties extension, is not read.",
+          "expected_percent with any other adjustment, or with expected_present false, fails.",
+          "LibreOffice applies an a:lum the file already carries when it opens it to the image and drops it, saving a new image with no a:lum. A brightness or contrast correction the seed's picture carries therefore cannot be kept as stated, changed or removed in LibreOffice: saving alone removes the a:lum while the picture still shows it, and a new correction adds to the one already in the image. Ask for brightness or contrast only of a picture that carries none; a correction made in LibreOffice is saved as a:lum and read here.",
+          "LibreOffice keeps a picture cropped to a shape other than a rectangle as a shape filled with the image, which has no colour mode of its own: a greyscale on such a picture is baked into a new image with no a:grayscl. Ask for an adjustment only of a rectangular picture.",
+          "expected_present false, or a correction of 0 percent, needs the seed the task started from: the slides read are the submission's at that position and the seed's slide at that position wherever it now sits, and each has to meet the rule (the seed's slide deleted or another put in its place fails), and every picture the rule selects on the seed's slide now there has to be one it selects on the submission's: the picture it became, known by the image it draws (the same bytes, the same linked file or that file's bytes embedded, as LibreOffice embeds a picture inserted with Link to File when it saves, or the same pixels saved in another encoding, as LibreOffice saves a BMP picture as a PNG), wherever it was moved, cropped or turned, and among copies of one image by where it is drawn: the seed's copies are paired with the submission's so that they moved least, so sending one copy behind another, which changes only their order, leaves each the copy it was. Deleting the picture, which makes picture_index select the next one, fails, and so does deleting the slide; a copy of the image put behind or beside the picture, or one of two copies deleted, leaves which picture is the seed's unsettled and fails; a seed slide on which the rule selects no picture fails; on a slide the task added, which holds no picture of the seed, the pictures are read as they are. Without the seed it fails.",
+          "LibreOffice saves a new image for a picture carrying an a:lum (brightness or contrast), an a:duotone (any tinted Recolor preset) or an a:clrChange (Set Transparent Color) when it opens it: it applies the adjustment to the image and drops the element. Saved in LibreOffice, such a picture of the seed no longer draws the seed's image and is not known as the seed's picture, so a reading that needs the seed's pictures still there fails on it; ask this only of a picture that carries none of them.",
+          "LibreOffice does not keep a recolour written as a:duotone or a:clrRepl: on saving it applies an a:duotone to a new image and drops an a:clrRepl, so a picture recoloured that way reads as not recoloured once LibreOffice saves it. Its Black and White colour mode writes a:biLevel, which it keeps and which is read as recolor. Ask whether a seed picture is recoloured only of one that carries no a:duotone or a:clrRepl."]
+      }
+    }
+  ]
+}

@@ -1,0 +1,445 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_field_code",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph. Optional: when neither text nor paragraph_index is given, every paragraph is searched."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "expected_field_code": {
+            "type": "string",
+            "description": "A field code, such as PAGE, TOC \\o \"1-3\" or PAGEREF _Toc123 \\h: its field name, then any arguments and switches the field must carry."
+          }
+        },
+        "required": ["expected_field_code"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded. When neither is given every body paragraph is a candidate.",
+        "assertion": "Some field (w:fldSimple or a w:fldChar begin ... end sequence, nested fields included) in a candidate paragraph has the field name of expected_field_code as its whole field name (PAGE is not NUMPAGES, PAGEREF or SECTIONPAGES), its stated arguments opening the instruction's arguments, and its stated switches carried with the same arguments.",
+        "edge_cases": [
+          "Visible text never satisfies the rule; only field instructions are read.",
+          "With a selector, a TOC, INDEX or BIBLIOGRAPHY field may also begin in the block right after the selected paragraph (for a content control, its first paragraph): its entries are paragraphs of their own, and LibreOffice saves a table of contents inserted in a heading as a docPartObj content control right below it.",
+          "Fields are read as Word and LibreOffice draw them: a complex field that never reaches its end w:fldChar, or whose w:fldChar and w:instrText stand outside a w:r, is no field; one whose instruction and cached result are hidden with w:vanish, directly or through a style, prints nothing; one only one of the two prints -- its instruction's run hidden while Word shows the cached result -- is not there either; and one that begins in a paragraph and ends in a later one, as a table of contents does, is the paragraph's where it begins."
+        ]
+      }
+    },
+    {
+      "name": "word_merge_field",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph. Optional: when neither text nor paragraph_index is given, every paragraph is searched."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "field_name": {
+            "type": "string",
+            "description": "Name of the merge field, for example 姓名."
+          }
+        },
+        "required": ["field_name"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded. When neither is given every body paragraph is a candidate.",
+        "assertion": "Some MERGEFIELD in a candidate paragraph has field_name as its first argument, a quoted name taken whole, compared ignoring case but not inner spaces.",
+        "edge_cases": [
+          "Typed text such as «姓名» without a field does not count.",
+          "\"Analyst Name\" is not \"AnalystName\": inner spaces are part of the field name.",
+          "Fields are read as Word and LibreOffice draw them: a complex field that never reaches its end w:fldChar, or whose w:fldChar and w:instrText stand outside a w:r, is no field; one whose instruction and cached result are hidden with w:vanish, directly or through a style, prints nothing; one only one of the two prints -- its instruction's run hidden while Word shows the cached result -- is not there either; and one that begins in a paragraph and ends in a later one, as a table of contents does, is the paragraph's where it begins."
+        ]
+      }
+    },
+    {
+      "name": "word_date_time_field_format",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph. Optional: when neither text nor paragraph_index is given, every paragraph is searched."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "expected_format": {
+            "type": "string",
+            "description": "Date-time picture of the field's \\@ switch, for example yyyy年M月d日 or dddd, MMMM dd, yyyy; compared as its sequence of codes and literal text, so single-quoted text and backslash-escaped characters are literal, and whitespace and double quotes are ignored; the letter case of codes matters where Word reads it (M month, m minute, h 12-hour, H 24-hour), while y/Y and d/D are the same code."
+          }
+        },
+        "required": ["expected_format"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded. When neither is given every body paragraph is a candidate.",
+        "assertion": "Some DATE, TIME, CREATEDATE, SAVEDATE or PRINTDATE field instruction in a candidate paragraph carries a \\@ switch whose picture has the same codes and literal text as expected_format (LibreOffice's `dddd', 'MMMM\\ dd` equals `dddd, MMMM dd`).",
+        "edge_cases": [
+          "A date typed as plain text is not a field.",
+          "Letter case is significant where Word reads it: M is month, m is minute, h is the 12-hour and H the 24-hour clock. Year and day codes read in either case, so YYYY-MM-DD equals yyyy-MM-dd.",
+          "A quoted letter such as 'd' is text, not the day code.",
+          "Fields are read as Word and LibreOffice draw them: a complex field that never reaches its end w:fldChar, or whose w:fldChar and w:instrText stand outside a w:r, is no field; one whose instruction and cached result are hidden with w:vanish, directly or through a style, prints nothing; one only one of the two prints -- its instruction's run hidden while Word shows the cached result -- is not there either; and one that begins in a paragraph and ends in a later one, as a table of contents does, is the paragraph's where it begins."
+        ]
+      }
+    },
+    {
+      "name": "word_cross_reference",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "expected_target_text": {
+            "type": "string",
+            "description": "Text of the paragraph the reference must point to (its bookmark starts there); whitespace and case are ignored."
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["text"]
+          },
+          {
+            "required": ["paragraph_index"]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded.",
+        "assertion": "The paragraph contains a REF, PAGEREF or NOTEREF field or a hyperlink with w:anchor. With expected_target_text, one referenced bookmark must start in a paragraph, other than the referencing one, whose text contains it.",
+        "edge_cases": [
+          "A hyperlink to an external address is not a cross-reference.",
+          "The bookmark of a heading starts inside the heading paragraph.",
+          "A bookmark starting in the referencing paragraph itself does not answer expected_target_text.",
+          "When too few paragraphs contain text, each field result is read as any text (the match must begin and end on the paragraph's own text), because updating a REF field replaces its cached result; that reading too selects none when it finds more paragraphs than it does in the file the task started from.",
+          "Fields are read as Word and LibreOffice draw them: a complex field that never reaches its end w:fldChar, or whose w:fldChar and w:instrText stand outside a w:r, is no field; one whose instruction and cached result are hidden with w:vanish, directly or through a style, prints nothing; one only one of the two prints -- its instruction's run hidden while Word shows the cached result -- is not there either; and one that begins in a paragraph and ends in a later one, as a table of contents does, is the paragraph's where it begins."
+        ]
+      }
+    },
+    {
+      "name": "word_email_link",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph. Optional: when neither text nor paragraph_index is given, every paragraph is searched."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "expected_uri": {
+            "type": "string",
+            "description": "The e-mail address the hyperlink must target, for example someone@example.com, without the mailto: scheme."
+          }
+        },
+        "required": ["expected_uri"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded. When neither is given every body paragraph is a candidate.",
+        "assertion": "Some w:hyperlink relationship target or HYPERLINK field in a candidate paragraph is a mailto: target whose address, before any \"?\", equals expected_uri, ignoring case.",
+        "edge_cases": ["Address text that is not a hyperlink does not count.", "A bare address without mailto:, or a target merely containing the address, does not count.", "Fields are read as Word and LibreOffice draw them: a complex field that never reaches its end w:fldChar, or whose w:fldChar and w:instrText stand outside a w:r, is no field; one whose instruction and cached result are hidden with w:vanish, directly or through a style, prints nothing; one only one of the two prints -- its instruction's run hidden while Word shows the cached result -- is not there either; and one that begins in a paragraph and ends in a later one, as a table of contents does, is the paragraph's where it begins."]
+      }
+    },
+    {
+      "name": "word_caption",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "label": {
+            "type": "string",
+            "description": "Caption label, for example 图 or 表."
+          },
+          "number": {
+            "type": ["integer", "string"],
+            "description": "Caption number that must follow the label, for example 1."
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["text"]
+          },
+          {
+            "required": ["paragraph_index"]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded.",
+        "assertion": "The paragraph contains a SEQ field. With label and number its text (whitespace removed) contains label followed by number and no further digit, such as 图1; with only label the text or the SEQ identifier carries the label; with only number the text contains that number as a whole.",
+        "edge_cases": ["A caption typed by hand has no SEQ field and fails.", "A longer number is another number: 图10 does not satisfy label 图 with number 1.", "Fields are read as Word and LibreOffice draw them: a complex field that never reaches its end w:fldChar, or whose w:fldChar and w:instrText stand outside a w:r, is no field; one whose instruction and cached result are hidden with w:vanish, directly or through a style, prints nothing; one only one of the two prints -- its instruction's run hidden while Word shows the cached result -- is not there either; and one that begins in a paragraph and ends in a later one, as a table of contents does, is the paragraph's where it begins."]
+      }
+    },
+    {
+      "name": "word_bibliography",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph. Optional: when neither text nor paragraph_index is given, every paragraph is searched."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "With text (and occurrence) the selected paragraph is a heading and the first paragraph with visible text after it is inspected; without a selector every body paragraph is a candidate.",
+        "assertion": "The inspected paragraph belongs to a bibliography: it holds a BIBLIOGRAPHY field, lies in a bibliography content control (w:sdt with w:bibliography or a Bibliographies gallery), or uses a paragraph style named Bibliography / 书目.",
+        "edge_cases": [
+          "A reference list typed by hand is not a generated bibliography.",
+          "Fields are read as Word and LibreOffice draw them: a complex field that never reaches its end w:fldChar, or whose w:fldChar and w:instrText stand outside a w:r, is no field; one whose instruction and cached result are hidden with w:vanish, directly or through a style, prints nothing; one only one of the two prints -- its instruction's run hidden while Word shows the cached result -- is not there either; and one that begins in a paragraph and ends in a later one, as a table of contents does, is the paragraph's where it begins.",
+          "The paragraph after the heading is the next one in the heading's story: a text box anchored in the heading holds a story of its own and does not follow it."
+        ]
+      }
+    },
+    {
+      "name": "word_following_paragraph_prefix",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text selecting the anchor paragraph, with whitespace and letter case ignored."
+          },
+          "occurrence": {
+            "type": "integer",
+            "default": 1,
+            "description": "One-based occurrence of the anchor paragraph. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails."
+          },
+          "expected_prefix": {
+            "type": "string",
+            "description": "Text that must begin the first nonblank paragraph after the anchor."
+          }
+        },
+        "required": ["text", "expected_prefix"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "text and occurrence select one body paragraph; the first later paragraph with visible text is inspected.",
+        "assertion": "That following paragraph starts with expected_prefix after whitespace removal and case folding.",
+        "edge_cases": ["A missing anchor or a missing following nonblank paragraph fails.", "The following paragraph is the next one in the anchor's story: a text box anchored in the anchor paragraph holds a story of its own and does not follow it, and a paragraph of a text box is followed only by that text box's paragraphs."]
+      }
+    },
+    {
+      "name": "word_paragraph_endnote_reference",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph. Optional: when neither text nor paragraph_index is given, every paragraph is searched."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "endnote_id": {
+            "type": "integer",
+            "description": "Which note the reference must be: its one-based position among the document body's endnote references in document order, custom marks included. The internal w:id is not compared."
+          },
+          "expected_content": {
+            "type": "string",
+            "description": "Text the referenced endnote must contain; whitespace and case are ignored."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded. When neither is given every body paragraph is a candidate.",
+        "assertion": "Some w:endnoteReference in a candidate paragraph has the expected position when endnote_id is given, and the endnote it points to in the endnotes part the document relates contains expected_content when that is given.",
+        "edge_cases": [
+          "Endnote text is compared with whitespace removed and case folded.",
+          "The endnotes part is the one word/document.xml relates by its endnotes relationship; a part only named word/endnotes.xml is not shown and is not read."
+        ]
+      }
+    },
+    {
+      "name": "word_paragraph_footnote_reference",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph. Optional: when neither text nor paragraph_index is given, every paragraph is searched."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "footnote_id": {
+            "type": "integer",
+            "description": "Which note the reference must be: its one-based position among the document body's footnote references in document order, custom marks included. The internal w:id is not compared."
+          },
+          "expected_content": {
+            "type": "string",
+            "description": "Text the referenced footnote must contain; whitespace and case are ignored."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded. When neither is given every body paragraph is a candidate.",
+        "assertion": "Some w:footnoteReference in a candidate paragraph has the expected position when footnote_id is given, and the footnote it points to in the footnotes part the document relates contains expected_content when that is given.",
+        "edge_cases": [
+          "Footnote text is compared with whitespace removed and case folded.",
+          "The footnotes part is the one word/document.xml relates by its footnotes relationship; a part only named word/footnotes.xml is not shown and is not read."
+        ]
+      }
+    },
+    {
+      "name": "word_note_text_contains",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "note_kind": {
+            "type": "string",
+            "enum": ["footnote", "endnote", "any"],
+            "description": "Which notes are searched; any (the default) accepts a footnote or an endnote.",
+            "default": "any"
+          },
+          "expected_text": {
+            "type": "string",
+            "description": "Text some note must contain; whitespace and case are ignored."
+          }
+        },
+        "required": ["expected_text"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Every footnote and/or endnote the document shows, as note_kind says: a real note (separator notes excluded) in the notes part word/document.xml relates, whose w:id a w:footnoteReference or w:endnoteReference in the main document names.",
+        "assertion": "The note text with whitespace removed contains expected_text with whitespace removed, case-insensitively.",
+        "edge_cases": [
+          "A note left in the notes part with no reference mark in the document is shown nowhere and is not read; LibreOffice drops it on save.",
+          "A notes part the document does not relate is not shown and is not read.",
+          "Which paragraph carries the reference is not asked; use word_paragraph_footnote_reference or word_paragraph_endnote_reference to tie the note to a paragraph."
+        ]
+      }
+    },
+    {
+      "name": "word_no_footnotes",
+      "params_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Every w:footnoteReference in the document body and the note its w:id names in the footnotes part word/document.xml relates (separator notes excluded).",
+        "assertion": "Every referenced note exists and has no visible text (field instructions, tracked deletions and hidden runs do not count).",
+        "edge_cases": [
+          "A footnote whose text was deleted but whose reference remains passes; its mark and number are not text.",
+          "A note left in the footnotes part with no reference in the body is not shown and is not read.",
+          "A reference to a note the related footnotes part does not hold fails, as does a reference in a document that relates no footnotes part."
+        ]
+      }
+    },
+    {
+      "name": "word_numbering_start_override",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "level": {"type": "integer", "description": "The one-based outline level whose start is overridden.", "default": 1},
+          "expected_start": {"type": "integer", "description": "The number that level restarts at."},
+          "text": {"type": "string", "description": "Text the list item that restarts contains, matched with whitespace and case ignored. Without it any list item restarting at that level counts."}
+        },
+        "required": ["expected_start"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the numbers the body's list paragraphs show at the stated level, counted as Word counts them, and the paragraphs where that level begins counting; the seed's paragraphs are matched by their text.",
+        "assertion": "A paragraph where the level begins counting, containing text when it is given, shows expected_start, and the seed's paragraph with that text was a list item at that level showing another number. Without a seed and without text, an override at that level on a w:num some body paragraph uses has to state the start; without a seed but with text, the item containing it has to begin counting at expected_start.",
+        "edge_cases": [
+          "Restarting a list is not a property of the list definition: Word copies the definition into a w:num and overrides the level's start there, which is why two lists sharing one definition can number differently.",
+          "The level is stated one-based and stored zero-based.",
+          "A document with no numbering part has no overrides and matches nothing.",
+          "A w:startOverride on the list instance and a list on a definition of its own whose level states w:start show the same and both count; an override no paragraph shows does not, and neither does a list that already began at that number in the seed.",
+          "A paragraph that was not a list item at that level in the seed starts a new list rather than restarting one, and does not count."
+        ]
+      }
+    }
+  ]
+}

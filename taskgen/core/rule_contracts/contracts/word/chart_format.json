@@ -1,0 +1,42 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_chart_marker_presence",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "chart_index": {"type": "integer", "description": "One-based body-chart position. A chart the submission adds before the one the file the task started from has at the index -- a copy of it drawn 1.5 mm square, or hidden behind the text -- or a copy of one of its charts among those up to the index (known by the text it shows and caches, or, showing none, its size) leaves the index unsettled: none is selected and the rule fails. An index past that file's charts names a chart the task adds."},
+          "expected_present": {"type": "boolean", "description": "Whether any non-none marker must be present."}
+        },
+        "required": ["chart_index", "expected_present"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads marker declarations in the relationship-bound body chart at chart_index. A chart counts as w:r/w:drawing/(wp:inline|wp:anchor)[/…/wpg:graphicFrame]/a:graphic/a:graphicData/c:chart, with the w:drawing as run content (mc:Choice/Fallback wrappers resolved).",
+        "assertion": "Presence of any marker whose symbol is not none equals expected_present.",
+        "edge_cases": ["A chart drawing no series has no marker to show or hide and fails both expectations; only the markers of the series it draws are read (see word_chart_type for a series drawn).", "expected_present false is a negation another chart may meet, and deleting an earlier chart moves the next one onto chart_index, so it is asked of the seed's chart: the chart at the index has to be drawn by a drawing (wp:docPr, or a group frame's wpg:cNvPr) carrying the name the seed's chart there carries, or, where that name is empty or another seed chart shares it, no seed chart may be missing. An index beyond the seed's charts names a chart the task adds. Without the seed the negation fails.", "Only series and data-point markers are read; the lineChart-level c:marker is a switch, not a marker. A series with no symbol, or \"auto\", draws automatic markers in a line plot (unless that switch is off), in a scatter plot of a marker style, and in a radar plot that is not filled.", "A drawing placed directly in w:p, or in an inline outside the wp namespace, draws no chart."]
+      }
+    },
+    {
+      "name": "word_chart_series_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "chart_index": {"type": "integer", "description": "One-based position of the chart among the charts the body draws, in document order. A chart the submission adds before the one the file the task started from has at the index -- a copy of it drawn 1.5 mm square, or hidden behind the text -- or a copy of one of its charts among those up to the index (known by the text it shows and caches, or, showing none, its size) leaves the index unsettled: none is selected and the rule fails. An index past that file's charts names a chart the task adds."},
+          "series_name": {"type": "string", "description": "The series' name as the legend shows it, compared whole ignoring whitespace and case."},
+          "point_index": {"type": "integer", "description": "One-based data point of the series, such as one bar or one pie slice; omit it for the whole series."},
+          "color_part": {"type": "string", "enum": ["fill", "line"], "default": "fill", "description": "fill for the area of a bar, column or slice; line for a bar's border. A series drawn as a line (line, stock, scatter, or unfilled radar plot) is always judged by its line; omit color_part or state line for it, since fill never matches there."},
+          "expected_color": {"type": "string", "description": "Expected colour as a hex value or a known colour name."}
+        },
+        "required": ["chart_index", "series_name", "expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "chart_index selects one drawn chart; series_name selects its series by the c:tx name, point_index one data point by position.",
+        "assertion": "The solid fill the point's c:dPt/c:spPr states, else (unless c:varyColors colours points automatically) the series' c:spPr -- its fill, or its a:ln fill for line -- equals expected_color, theme colours resolved through the document theme with luminance steps. On c:lineChart, c:line3DChart, c:stockChart, c:scatterChart, and c:radarChart unless its c:radarStyle is filled, the part read is always the a:ln line; when that line is noFill or absent but the series draws markers, the marker fill (c:marker/c:spPr) stands in for it, as a scatter or line-with-markers series shows its colour there. Without point_index every point the series plots (its value cache's ptCount) has to show the colour that way; a series whose value cache states no point count reads its own c:spPr. Every series the chart draws under series_name has to show the colour, and one has to: a second series under the name, drawn beside or over the first, leaves the legend showing both; a series drawing nothing (see word_chart_type) is not read.",
+        "edge_cases": ["An automatic colour the chart style picks, a gradient and no fill never match.", "A point_index past the series' points fails.", "color_part fill stated for a series drawn as a line never matches: a line series shows no fill.", "A line series with a noFill or absent line shows its colour in its marker fill (c:marker/c:spPr); a line that states its own solid colour wins over the marker.", "The whole-series colour fails when one c:dPt paints a point otherwise, or when c:varyColors colours points the c:dPt elements leave unstated, whatever the series' own c:spPr says.", "c:varyColors left out is off, as Word and LibreOffice both read it. Written without val it is on by the schema, which LibreOffice follows except in a document whose docProps/app.xml claims Office 2007 (Application beginning \"Microsoft\" and AppVersion beginning \"12.\"; Word 2010 and later write 14 or more), where it reads it off; there the points it may colour cannot be told and match no colour."]
+      }
+    }
+  ]
+}

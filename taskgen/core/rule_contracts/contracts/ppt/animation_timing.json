@@ -1,0 +1,279 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_slide_timing_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          }
+        },
+        "required": [
+          "slide"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the slide's p:timing: the one it states directly, or the one in the mc:AlternateContent branch PowerPoint takes (the mc:Choice whose namespaces it understands, else mc:Fallback), where PowerPoint writes a timing that uses its 2010 extensions.",
+        "assertion": "The slide's timing plays something: a behaviour animating a shape on the slide, a media node playing one of its sounds or movies, or a mediacall effect whose p:cmd of the play family (play, playFrom(t)) starts one of them.",
+        "edge_cases": [
+          "Timing inherited from a layout is the layout's, so it does not satisfy the rule.", "This is animation or media playback, not rehearsed timings or automatic advance (p:transition@advTm): the goal has to ask for an animation or a playback on the slide, never for slide or presentation timing.",
+          "An empty p:timing, an empty main sequence, or time nodes with no behaviour fail.",
+          "LibreOffice saves its Media: Start effect as the play command alone, with no p:audio or p:video node, and that plays the sound or movie. A mediacall effect that only pauses or stops one, or a play command aimed at an object that is no sound or movie of the slide, plays nothing.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_animation_delay",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "expected_milliseconds": {
+            "type": "integer",
+            "description": "Expected time in milliseconds."
+          }
+        },
+        "required": [
+          "slide",
+          "expected_milliseconds"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the start conditions of the effect nodes that hold a behaviour targeting a shape on the slide, below the sequence's click groups.",
+        "assertion": "One condition states @delay equal to expected_milliseconds.",
+        "edge_cases": [
+          "A mediacall effect (presetClass=\"mediacall\"), which plays, pauses or stops a sound or a movie, is media playback rather than an animation of the object it targets, and is not read: so is a play command (a p:cmd that runs no OLE verb) whose node states no presetClass, which both applications play all the same and LibreOffice saves without one.",
+          "A delay of \"indefinite\" is a click trigger, not a number, so it never matches.",
+          "A task about one shape's delay should use ppt_shape_animation_delay, which binds the delay to that shape.",
+          "A delay on a node that animates nothing, or on a main-sequence click group (which starts on the advance), is not a wait.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_animation_duration",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "expected_milliseconds": {
+            "type": "integer",
+            "description": "Expected time in milliseconds."
+          }
+        },
+        "required": [
+          "slide",
+          "expected_milliseconds"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every effect in the slide's timing that animates a shape the slide holds, whichever animation it belongs to, and the targeted behaviours under it; presetID is not required.",
+        "assertion": "One effect's running time equals expected_milliseconds.",
+        "edge_cases": [
+          "A mediacall effect (presetClass=\"mediacall\"), which plays, pauses or stops a sound or a movie, is media playback rather than an animation of the object it targets, and is not read: so is a play command (a p:cmd that runs no OLE verb) whose node states no presetClass, which both applications play all the same and LibreOffice saves without one.",
+          "A task about one shape's duration should use ppt_shape_animation_duration.",
+          "The duration is how long an effect's targeted behaviours run: from the effect's start to the end of its last behaviour, as the behaviours' own p:cTn@dur (plus their start delays) states. A behaviour runs its dur once per play its own repeatCount states, and twice with autoRev, which plays it forward and back (the Pulse emphasis is a 250 ms scale reversed, an effect of half a second).",
+          "A dur written on a grouping, root or empty time node, or on a node with no targeted behaviour, does not count.",
+          "A behaviour lasting \"indefinite\", or repeating without end, has no running time and never matches.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_animation_text_iterate",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "iterate_by": {
+            "type": "string",
+            "enum": [
+              "word",
+              "letter"
+            ],
+            "description": "The unit the animation delivers text in, from p:iterate@type. Omit to accept either."
+          },
+          "expected_percent": {
+            "type": "number",
+            "description": "Share of the effect's running time each piece starts after the one before, as a percentage greater than zero: p:tmPct@val, or p:tmAbs@val over the effect's duration. Omit to require only that the animation iterates."
+          }
+        },
+        "required": [
+          "slide"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the p:iterate elements in the slide's timing.",
+        "assertion": "One of them states the unit given, by word or by letter, with a nonzero interval between the pieces (p:tmPct or p:tmAbs) and, with expected_percent, an interval that is that share of the effect's running time: p:tmPct to the thousandth of a percent, p:tmAbs to the nearest millisecond of that share of the effect's duration.",
+        "edge_cases": [
+          "p:iterate@type el, and an omitted type, is PowerPoint's All at once: every piece animates together and the interval is ignored, so it fails. Paragraph-by-paragraph delivery is a text build, not an iteration.",
+          "An animation without a p:iterate delivers its text at once and fails, and so does an iteration whose interval is zero.",
+          "The p:iterate has to be on an effect node holding a behaviour on a shape with text.",
+          "The effect's running time runs from its start to the end of its last behaviour. LibreOffice writes every interval as p:tmAbs and plays it as that delay whatever the effect's duration, and it reads a p:tmPct as that fraction of a second (10% becomes 100 ms when it saves), so a share is met only when the delay is that share of the effect's duration.",
+          "An expected_percent that is not a number greater than zero fails.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_paragraph_build_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "expected_count": {
+            "type": "integer",
+            "description": "Number of text shapes that must animate paragraph by paragraph."
+          },
+          "count_comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "greater_than"
+            ],
+            "description": "How the counted number must relate to expected_count.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "slide",
+          "expected_count"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Counts the shapes whose paragraphs enter one after another: two or more separate effects in the slide's timing tree target different paragraph ranges of the shape (p:spTgt/p:txEl/p:pRg) and begin at different moments, in different click groups or at different delays from the start of their click group (a group's p:cond delay plus the effect's own).",
+        "assertion": "The counted number relates to expected_count as count_comparison states.",
+        "edge_cases": ["Effects on a shape identifier nothing on the slide carries build nothing and are not counted.",
+          "A shape counts once however many of its paragraphs are animated, so the count is of shapes and not of paragraphs; p:bldP entries are not read.",
+          "One effect over a range of several paragraphs (p:pRg st=\"0\" end=\"2\") brings them in at once, one over a single paragraph brings that paragraph alone, and one effect holding a behaviour for each paragraph plays them together: none of these builds by paragraph.",
+          "Effects on each paragraph that all begin together, such as PowerPoint's By Paragraph with every paragraph set to With Previous (one group, every effect at delay 0), bring the paragraphs in at once and do not build by paragraph; With Previous effects at delays of their own, After Previous groups and On Click groups do. An effect outside a click group of a sequence, or one waiting for a click of its own, is taken to begin at a moment of its own.",
+          "A slide with no paragraph-targeting effect counts zero, but a slide index past the end of the deck fails rather than counting zero, so it fails the rule and its negation alike.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once.",
+          "A count a slide with nothing to count meets (equals 0, or greater_or_equal 0) also needs the seed the task started from. It reads the submission's slide at position slide, as the assertion does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is. A slide in the place of the seed's is that slide edited only when it keeps a text frame saying what the seed's said or an object drawn where the seed's drew one, other than an object of a kind another slide of the seed draws in the same place (the title box or background every slide repeats); a seed slide drawing at most one object is taken as edited by any slide in its place but a copy of another of the seed's slides. So a slide whose text frames the task all rewrites, every object left where its layout puts it, fails as a slide put in its place would. Without the seed it fails.",
+          "A count a slide with nothing to count meets is not met by deleting what it counts: every text shape the seed's slide now read builds by paragraph has to be on the submission's slide still, however it is animated, which then draws at least as many objects of its kind saying the same words as the seed's slide did. Deleting the text box fails; a slide the task added holds no shape of the seed and is read as it is."]
+      }
+    },
+    {
+      "name": "ppt_slide_graphic_build",
+      "libreoffice_unstorable_values": {"build_type": ["series", "category", "seriesEl", "categoryEl", "gridLegend", "one", "lvlOne", "lvlAtOnce"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "build_type": {
+            "type": "string",
+            "enum": ["allAtOnce", "one", "lvlOne", "lvlAtOnce", "series", "category", "seriesEl", "categoryEl", "gridLegend"],
+            "description": "How the object is built, as the file states it: one, lvlOne, lvlAtOnce, or allAtOnce for SmartArt, and series, category, seriesEl, categoryEl, gridLegend, or allAtOnce for a chart."
+          },
+          "expected_present": {
+            "type": "boolean",
+            "description": "true requires that build, false requires that the slide does not use it.",
+            "default": true
+          }
+        },
+        "required": [
+          "slide",
+          "build_type"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the graphic frames holding a chart or a SmartArt diagram that an effect animates, and how their pieces are animated; the p:bldLst entry is read only for a diagram built piece by piece.",
+        "assertion": "The slide animates at least one chart or diagram, and build_type is among their builds, or is absent from them when expected_present is false. gridLegend is among them when an effect animates a chart's background as a step of its own (a:chart@bldStep=\"gridLegend\"), which PowerPoint's \"Start animation by drawing the chart background\" writes.",
+        "edge_cases": ["A slide animating no chart or diagram fails both ways: removing the animation does not leave out a build.",
+          "A build_type outside the enumeration (oneByOne, byLevel, whole, a different case) names no build and fails both ways: it is not a build every slide leaves out.",
+          "A graphic animated as one object builds allAtOnce, a diagram's p:bldDgm whole build (its default) included, and so does a diagram whose pieces are animated together with its a:bldDgm build stating allAtOnce or no bld.",
+          "The SmartArt and chart vocabularies do not overlap, so the token alone says which kind of object the task means.",
+          "expected_present false is how a task rules one build step out, such as asking that the chart background not animate.",
+          "A build-list entry counts only when an effect in the timing tree animates that graphic, and a piece-by-piece build only when effects target its pieces (graphicEl or oleChrtEl). An omitted bld reads as allAtOnce (for p:bldDgm, whole).",
+          "A chart or diagram animated as one object counts and builds allAtOnce without any build list; a group of shapes is not a diagram.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once.",
+          "expected_present false also needs the seed the task started from. It reads the submission's slide at position slide, as the assertion does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is. A slide in the place of the seed's is that slide edited only when it keeps a text frame saying what the seed's said or an object drawn where the seed's drew one, other than an object of a kind another slide of the seed draws in the same place (the title box or background every slide repeats); a seed slide drawing at most one object is taken as edited by any slide in its place but a copy of another of the seed's slides. So a slide whose text frames the task all rewrites, every object left where its layout puts it, fails as a slide put in its place would. Without the seed it fails."]
+      }
+    },
+    {
+      "name": "ppt_slide_graphic_build_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "expected_count": {
+            "type": "integer",
+            "description": "Number of diagrams and charts the slide must animate."
+          },
+          "count_comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_or_equal",
+              "greater_than"
+            ],
+            "description": "How the counted number must relate to expected_count.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "slide",
+          "expected_count"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the graphic frames holding a chart or a SmartArt diagram that an effect animates, and how their pieces are animated; the p:bldLst entry is read only for a diagram built piece by piece.",
+        "assertion": "The counted number relates to expected_count as count_comparison states.",
+        "edge_cases": ["Text builds are p:bldP entries and are not counted here.",
+          "A chart or diagram animated as one object counts and builds allAtOnce without any build list; a group of shapes is not a diagram.",
+          "A build-list entry counts only when an effect in the timing tree animates that graphic, and a piece-by-piece build only when effects target its pieces (graphicEl or oleChrtEl). An omitted bld reads as allAtOnce (for p:bldDgm, whole).",
+          "A slide index past the end of the deck fails rather than counting zero, so it fails the rule and its negation alike.",
+          "A slide whose timing tree puts a node where the schema has no place for it (a behaviour outside a time node list, a p:par without its p:cTn, p:tgtEl directly in p:cTn, p:attrName outside p:attrNameLst, children out of schema order, a presetClass or nodeType outside its enumeration) has no timing: PowerPoint refuses it and LibreOffice drops it. An mc:AlternateContent in the timing tree, PowerPoint's form for an effect carrying a p14 attribute such as the Bounce entrance, plays only the branch PowerPoint takes (the first mc:Choice whose Requires it understands, else the mc:Fallback): that branch's members stand in the time node list in its place and are checked like any other, and the branch passed over plays nothing, so an effect written in both counts once.",
+          "A count a slide with nothing to count meets (equals 0, or greater_or_equal 0) also needs the seed the task started from. It reads the submission's slide at position slide, as the assertion does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is. A slide in the place of the seed's is that slide edited only when it keeps a text frame saying what the seed's said or an object drawn where the seed's drew one, other than an object of a kind another slide of the seed draws in the same place (the title box or background every slide repeats); a seed slide drawing at most one object is taken as edited by any slide in its place but a copy of another of the seed's slides. So a slide whose text frames the task all rewrites, every object left where its layout puts it, fails as a slide put in its place would. Without the seed it fails.",
+          "A count a slide with nothing to count meets is not met by deleting what it counts: every chart or diagram the seed's slide now read animates has to be on the submission's slide still, animated or not, which then holds at least as many frames of that kind of graphic as the seed's slide did. Deleting the chart fails; a slide the task added holds no graphic of the seed and is read as it is."]
+      }
+    },
+    {
+      "name": "ppt_show_use_timings",
+      "params_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads p:showPr in ppt/presentation.xml.",
+        "assertion": "@useTimings is not 0 or false. The attribute defaults to on, so a presentation stating no show settings, or show settings without it, uses its timings.",
+        "edge_cases": [
+          "This is the show setting, not the per-slide advance time a transition carries.",
+          "A presentation with no p:showPr at all passes, because the show then runs on its timings."
+        ]
+      }
+    }
+  ]
+}

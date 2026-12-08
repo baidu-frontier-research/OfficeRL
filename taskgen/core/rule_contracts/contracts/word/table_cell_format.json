@@ -1,0 +1,342 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_table_cell_horizontal_alignment",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_alignment": {"type": "string", "enum": ["left", "center", "right", "both", "distribute"], "description": "Expected effective paragraph alignment."}
+        },
+        "required": ["table_index", "row_index", "column_index", "expected_alignment"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects every nonblank paragraph in one physical cell and resolves direct and style alignment.",
+        "assertion": "Every selected paragraph equals expected_alignment.",
+        "edge_cases": ["A cell without visible paragraph text fails; absent alignment resolves to left.", "The paragraph and run properties a table style's conditional formats give a cell are read as Word and as LibreOffice apply the formats -- Word ranks the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse, and LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format -- and the rule holds only where it holds under both readings, so a property the two show differently, such as at the corner of a header row and a first column, fails the assertion and its negation."]
+      }
+    },
+    {
+      "name": "word_table_cell_vertical_alignment",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_alignment": {"type": "string", "enum": ["top", "center", "bottom"], "description": "Expected vertical cell alignment."}
+        },
+        "required": ["table_index", "row_index", "column_index", "expected_alignment"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the selected cell's effective vAlign: its own tcPr, then the table style's conditional tblStylePr tcPr that apply under tblLook, most specific first, then the style's tcPr.",
+        "assertion": "The alignment equals expected_alignment.",
+        "edge_cases": ["A vertical alignment no source states is treated as top.", "A table style that aligns its cells, or the cells of one of its conditional regions, counts as the cell's alignment.", "Word ranks a table style's conditional formats with the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse, and LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format; a cell the two applications align differently cannot be told and fails every alignment."]
+      }
+    },
+    {
+      "name": "word_table_cell_width",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_width_cm": {"type": "number", "description": "Expected laid-out cell width in centimeters."}
+        },
+        "required": ["table_index", "row_index", "column_index", "expected_width_cm"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads tcPr/tcW on one physical cell and the tblGrid columns it covers.",
+        "assertion": "The cell's width equals expected_width_cm within 0.05 cm.",
+        "edge_cases": ["A cell's width is its tcW in dxa, which Word lays out, and the gridCol widths it covers, which LibreOffice lays out and saves as its tcW; either stands in where the other is missing (a tcW in pct or auto counts as missing), and where they differ by more than two twips the cell's width cannot be told and matches no width.", "Without a tcW in dxa or a grid the cell has no width and fails."]
+      }
+    },
+    {
+      "name": "word_table_cell_margin",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "side": {"type": "string", "enum": ["top", "bottom", "left", "right"], "description": "Cell margin side."},
+          "expected_cm": {"type": "number", "description": "Expected margin in centimeters."}
+        },
+        "required": ["table_index", "row_index", "column_index", "side", "expected_cm"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the side on its own: the cell's w:tcMar, then the table's w:tblCellMar, then the w:tblCellMar of its table style (or the default table style) and the styles that one is based on. w:start and w:end state the left and right sides.",
+        "assertion": "The twip margin equals expected_cm within 0.05 cm.",
+        "edge_cases": ["A side nothing states is Word's and LibreOffice's default: 108 twips (0.19 cm) left and right, 0 top and bottom.", "A margin of w:type nil is 0; one of any type other than dxa is not a length and fails."]
+      }
+    },
+    {
+      "name": "word_table_cell_fill",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_color": {"type": "string", "description": "Expected direct fill or theme-fill color."}
+        },
+        "required": ["table_index", "row_index", "column_index", "expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the fill one physical cell is painted with.",
+        "assertion": "The painted colour matches expected_color.",
+        "edge_cases": ["The painted colour counts: val=\"clear\" shows w:fill, \"solid\" paints w:color, other patterns show both, and nil paints nothing; an auto or unstated w:color is black under every pattern but clear (Word's \"Pattern 20%, Automatic\" paints grey), while an auto w:fill paints nothing; a w:fill or w:color that is not the cache of the themeFill or themeColor (with its tint or shade) stated beside it cannot be told -- Word paints the theme colour, LibreOffice the plain one -- and fails every colour. A cell's fill resolves from its tcPr, then the table style's conditional and plain tcPr, Where the cell's own shading paints nothing, shading stated for the table (tblPrEx, tblPr, the style's tblPr) cannot be told -- Word paints it behind the cells, LibreOffice draws no fill from it and drops it on save -- and the cell fails whatever is asked of its fill. So does a cell Word and LibreOffice paint differently from the table style's conditional formats: Word ranks them with the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse, and LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format. A w:shd with no w:val is drawn clear, showing its w:fill; an empty or non-ST_Shd w:val paints nothing.", "Paragraph-mark shading does not satisfy this cell rule."]
+      }
+    },
+    {
+      "name": "word_table_cell_fill_presence",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_present": {"type": "boolean", "default": true, "description": "Whether a non-auto direct fill must be present."}
+        },
+        "required": ["table_index", "row_index", "column_index"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the fill one physical cell is painted with.",
+        "assertion": "A painted, non-auto fill is present exactly when expected_present is true.",
+        "edge_cases": ["Paragraph-mark shading does not satisfy this cell rule; a missing cell fails even when absence is expected.", "The painted colour counts: val=\"clear\" shows w:fill, \"solid\" paints w:color, other patterns show both, and nil paints nothing; an auto or unstated w:color is black under every pattern but clear, so Word's \"Pattern 20%, Automatic\" (pct20 with w:color and w:fill auto) is a fill that is present; an auto w:fill paints nothing; a w:fill or w:color that is not the cache of the themeFill or themeColor (with its tint or shade) stated beside it cannot be told -- Word paints the theme colour, LibreOffice the plain one -- and fails every colour. A cell's fill resolves from its tcPr, then the table style's conditional and plain tcPr, Where the cell's own shading paints nothing, shading stated for the table (tblPrEx, tblPr, the style's tblPr) cannot be told -- Word paints it behind the cells, LibreOffice draws no fill from it and drops it on save -- and the cell fails whatever is asked of its fill. So does a cell Word and LibreOffice paint differently from the table style's conditional formats: Word ranks them with the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse, and LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format."]
+      }
+    },
+    {
+      "name": "word_table_cell_border_style",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "side": {"type": "string", "enum": ["top", "bottom", "left", "right"], "description": "Direct cell-border side."},
+          "expected_style": {"type": "string", "enum": ["none", "single", "double", "dashed", "dotted", "dotDash", "dashSmallGap"], "description": "Expected direct border style."}
+        },
+        "required": ["table_index", "row_index", "column_index", "side", "expected_style"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves one side of one physical cell and the facing edge of each cell beside it there, one line segment per neighbouring cell, every segment having to match. A vertically merged cell (w:vMerge) is the one cell it shows as: its top is the restart cell's top edge and its bottom the last continuation cell's bottom edge, which lies on the table's bottom edge when that row is the last, and the edges between the merged rows are inside it and not drawn. The top or bottom of a cell spanning several grid columns (w:gridSpan) meets every cell above or below those columns.",
+        "assertion": "The side has expected_style.",
+        "edge_cases": ["\"none\" needs both the side and the facing edge undrawn.", "The side is resolved like a table border (cell tcBorders, row tblPrEx, the table style's applicable conditional tcBorders, table tblBorders, the rest of the table style) and paired with the adjacent cell's facing edge; a row's first and last cells lie on the table's left and right edges even beside gridBefore or gridAfter. A cell's nil or none clears the side in Word; LibreOffice drops a cell's own nil or none together with the side an applicable conditional format states under the side's own name (a line or nil alike) and draws, on a side inside the table, the first conditional insideH (top or bottom) or insideV (left or right) the applicable formats state, a nil there drawing nothing -- unless the first format stating the side is a header or total row's (for insideH) or a first or last column's (for insideV) -- else the table's borders. Each application draws the segment from its own reading of both edges, so a side one of them clears still gives way there to a line the neighbouring cell draws.", "When the side and the facing edge are both drawn one line shows: Word draws the heavier line -- width times the style's weight (single 1, thick 2, double 3, ...; ECMA-376 §17.4.66), and of two of one weight and one style the darker colour (R + B + 2G) -- while LibreOffice ranks the styles -- dashed and dotted lowest, then single and wave, thick, dotDash, dotDotDash, then double, triple, doubleWave and dashDotStroked alike, then dashSmallGap -- and draws the edge of the higher rank when it is at least as wide in w:sz (a double, triple, dotDash or dotDotDash edge even against a single line up to 4.5 times as wide), a dashed or dotted edge giving way to any other style however wide, edges of one style or one rank going by w:sz (dashSmallGap edges up to w:sz 8 all drawn one width) and of one width to the lower or right-hand cell's edge; its pick between other widths, between thick-thin compound styles of different kinds, or with a 3-D, inset, outset or art border is not known. Each picks from its own reading of the two edges; the line both pick, or two edges that look the same, decides, and where they pick lines that look different, or either pick is not known (Word's for one weight in different styles), the segment shows no one line and fails every style, width and colour, none included.", "Word and LibreOffice read a table style's conditional formats differently: Word ranks the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse; LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format; and Word draws a region's insideH/insideV on the lines inside the region and its top/bottom/left/right on its outline (ECMA-376 §17.7.6), while LibreOffice gives each cell of a region the side the applicable formats state and, for a side inside the table none of them states, their insideH/insideV. An edge the two draw differently cannot be told and fails every style, none included, every width and every colour."]
+      }
+    },
+    {
+      "name": "word_table_cell_border_width",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "side": {"type": "string", "enum": ["top", "bottom", "left", "right"], "description": "Direct cell-border side."},
+          "expected_points": {"type": "number", "description": "Expected border width in points, as Word shows it (one line of a compound border) or as LibreOffice shows it (the whole border)."}
+        },
+        "required": ["table_index", "row_index", "column_index", "side", "expected_points"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves one side of one physical cell and the facing edge of each cell beside it there, one line segment per neighbouring cell, every segment having to match. A vertically merged cell (w:vMerge) is the one cell it shows as: its top is the restart cell's top edge and its bottom the last continuation cell's bottom edge, which lies on the table's bottom edge when that row is the last, and the edges between the merged rows are inside it and not drawn. The top or bottom of a cell spanning several grid columns (w:gridSpan) meets every cell above or below those columns.",
+        "assertion": "A visible border matches expected_points within 0.05 point.",
+        "edge_cases": ["A border's width reads two ways and either equal to expected_points passes: w:sz/8 is the width of one of its lines, which Word's Width field shows, and LibreOffice's Width field shows the whole border -- 3 x w:sz/8 for double, triple, doubleWave and dashDotStroked (LibreOffice's 1.5 pt Double saves w:sz 4); 2 x w:sz/8 for thick, the medium-gap thin-thick styles, threeDEmboss and threeDEngrave; w:sz/8 + 1.5 for the small-gap and w:sz/8 + 2.25 for the large-gap thin-thick styles; 2 x w:sz/8 + 0.75 for inset and outset; w:sz/8 for every single-line style.", "A missing or disabled border fails.", "The side is resolved like a table border (cell tcBorders, row tblPrEx, the table style's applicable conditional tcBorders, table tblBorders, the rest of the table style) and paired with the adjacent cell's facing edge; a row's first and last cells lie on the table's left and right edges even beside gridBefore or gridAfter. A cell's nil or none clears the side in Word; LibreOffice drops a cell's own nil or none together with the side an applicable conditional format states under the side's own name (a line or nil alike) and draws, on a side inside the table, the first conditional insideH (top or bottom) or insideV (left or right) the applicable formats state, a nil there drawing nothing -- unless the first format stating the side is a header or total row's (for insideH) or a first or last column's (for insideV) -- else the table's borders. Each application draws the segment from its own reading of both edges, so a side one of them clears still gives way there to a line the neighbouring cell draws.", "When the side and the facing edge are both drawn one line shows: Word draws the heavier line -- width times the style's weight (single 1, thick 2, double 3, ...; ECMA-376 §17.4.66), and of two of one weight and one style the darker colour (R + B + 2G) -- while LibreOffice ranks the styles -- dashed and dotted lowest, then single and wave, thick, dotDash, dotDotDash, then double, triple, doubleWave and dashDotStroked alike, then dashSmallGap -- and draws the edge of the higher rank when it is at least as wide in w:sz (a double, triple, dotDash or dotDotDash edge even against a single line up to 4.5 times as wide), a dashed or dotted edge giving way to any other style however wide, edges of one style or one rank going by w:sz (dashSmallGap edges up to w:sz 8 all drawn one width) and of one width to the lower or right-hand cell's edge; its pick between other widths, between thick-thin compound styles of different kinds, or with a 3-D, inset, outset or art border is not known. Each picks from its own reading of the two edges; the line both pick, or two edges that look the same, decides, and where they pick lines that look different, or either pick is not known (Word's for one weight in different styles), the segment shows no one line and fails every style, width and colour, none included.", "Word and LibreOffice read a table style's conditional formats differently: Word ranks the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse; LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format; and Word draws a region's insideH/insideV on the lines inside the region and its top/bottom/left/right on its outline (ECMA-376 §17.7.6), while LibreOffice gives each cell of a region the side the applicable formats state and, for a side inside the table none of them states, their insideH/insideV. An edge the two draw differently cannot be told and fails every style, none included, every width and every colour."]
+      }
+    },
+    {
+      "name": "word_table_cell_border_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "side": {"type": "string", "enum": ["top", "bottom", "left", "right"], "description": "Direct cell-border side."},
+          "expected_color": {"type": "string", "description": "Expected direct border color or theme color."}
+        },
+        "required": ["table_index", "row_index", "column_index", "side", "expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves one side of one physical cell and the facing edge of each cell beside it there, one line segment per neighbouring cell, every segment having to match. A vertically merged cell (w:vMerge) is the one cell it shows as: its top is the restart cell's top edge and its bottom the last continuation cell's bottom edge, which lies on the table's bottom edge when that row is the last, and the edges between the merged rows are inside it and not drawn. The top or bottom of a cell spanning several grid columns (w:gridSpan) meets every cell above or below those columns.",
+        "assertion": "A visible border matches expected_color.",
+        "edge_cases": ["A missing or disabled border fails.", "The side is resolved like a table border (cell tcBorders, row tblPrEx, the table style's applicable conditional tcBorders, table tblBorders, the rest of the table style) and paired with the adjacent cell's facing edge; a row's first and last cells lie on the table's left and right edges even beside gridBefore or gridAfter. A cell's nil or none clears the side in Word; LibreOffice drops a cell's own nil or none together with the side an applicable conditional format states under the side's own name (a line or nil alike) and draws, on a side inside the table, the first conditional insideH (top or bottom) or insideV (left or right) the applicable formats state, a nil there drawing nothing -- unless the first format stating the side is a header or total row's (for insideH) or a first or last column's (for insideV) -- else the table's borders. Each application draws the segment from its own reading of both edges, so a side one of them clears still gives way there to a line the neighbouring cell draws.", "When the side and the facing edge are both drawn one line shows: Word draws the heavier line -- width times the style's weight (single 1, thick 2, double 3, ...; ECMA-376 §17.4.66), and of two of one weight and one style the darker colour (R + B + 2G) -- while LibreOffice ranks the styles -- dashed and dotted lowest, then single and wave, thick, dotDash, dotDotDash, then double, triple, doubleWave and dashDotStroked alike, then dashSmallGap -- and draws the edge of the higher rank when it is at least as wide in w:sz (a double, triple, dotDash or dotDotDash edge even against a single line up to 4.5 times as wide), a dashed or dotted edge giving way to any other style however wide, edges of one style or one rank going by w:sz (dashSmallGap edges up to w:sz 8 all drawn one width) and of one width to the lower or right-hand cell's edge; its pick between other widths, between thick-thin compound styles of different kinds, or with a 3-D, inset, outset or art border is not known. Each picks from its own reading of the two edges; the line both pick, or two edges that look the same, decides, and where they pick lines that look different, or either pick is not known (Word's for one weight in different styles), the segment shows no one line and fails every style, width and colour, none included.", "Word and LibreOffice read a table style's conditional formats differently: Word ranks the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse; LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format; and Word draws a region's insideH/insideV on the lines inside the region and its top/bottom/left/right on its outline (ECMA-376 §17.7.6), while LibreOffice gives each cell of a region the side the applicable formats state and, for a side inside the table none of them states, their insideH/insideV. An edge the two draw differently cannot be told and fails every style, none included, every width and every colour.", "A border whose w:color is not the cache of the w:themeColor (with its w:themeTint or w:themeShade) stated beside it shows no one colour and fails every colour: Word paints the theme colour, LibreOffice the w:color."]
+      }
+    },
+    {
+      "name": "word_table_cell_font",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_font": {"type": "string", "description": "Expected effective font family."},
+          "font_slot": {"type": "string", "enum": ["east_asia", "ascii", "hansi", "cs"], "description": "The OOXML font slot to ask about; a run is asked only when some character it shows is drawn from that slot. Omit to ask for the East Asian font of text showing East Asian characters, and for the face other text is shown in."}
+        },
+        "required": ["table_index", "row_index", "column_index", "expected_font"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Examines every visible run and resolves direct, style, and default fonts.",
+        "assertion": "Every visible run matches expected_font in font_slot, or with font_slot omitted in the slot the cell's text picks (see the edge cases).",
+        "edge_cases": ["A cell without visible runs fails; a requested slot one source leaves unstated does not borrow another script slot.", "A stated slot is asked only of runs showing a character drawn from it; with no slot stated, text showing East Asian characters is asked for its East Asian font (中文字体) and other text for every slot it is drawn from (Basic Latin is ascii, CJK ideographs, kana, Hangul, CJK punctuation and full-width forms are eastAsia, Hebrew/Arabic/Thai are cs, other letters hAnsi, and a punctuation mark or symbol shared between scripts (a curly quote, a dash) hAnsi, or eastAsia under w:hint eastAsia; such a shared character counts only in text with nothing else, so COACH’S NOTE is asked for its letters' font); a font in a slot none of the characters use shows nothing, and a selection with no such run fails.", "A slot no run property, style or w:docDefaults names shows the application default: Times New Roman for ascii, hAnsi and cs, 宋体 (SimSun) for eastAsia; a theme font applies only where a w:rFonts theme attribute refers to it.", "The paragraph and run properties a table style's conditional formats give a cell are read as Word and as LibreOffice apply the formats -- Word ranks the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse, and LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format -- and the rule holds only where it holds under both readings, so a property the two show differently, such as at the corner of a header row and a first column, fails the assertion and its negation."]
+      }
+    },
+    {
+      "name": "word_table_cell_text_font",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "text": {"type": "string", "description": "Visible text occurrence to inspect."},
+          "expected_font": {"type": "string", "description": "Expected effective font family."}
+        },
+        "required": ["table_index", "row_index", "column_index", "text", "expected_font"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Finds every visible occurrence of text in the cell's own paragraphs, a phrase split across adjacent runs being one.",
+        "assertion": "Every occurrence has expected_font on every contributing run, in the slot its text picks (see the edge cases), so a copy of the text added to the cell in that font does not answer for the one the cell showed.",
+        "edge_cases": [ "A stated slot is asked only of runs showing a character drawn from it; with no slot stated, text showing East Asian characters is asked for its East Asian font (中文字体) and other text for every slot it is drawn from (Basic Latin is ascii, CJK ideographs, kana, Hangul, CJK punctuation and full-width forms are eastAsia, Hebrew/Arabic/Thai are cs, other letters hAnsi, and a punctuation mark or symbol shared between scripts (a curly quote, a dash) hAnsi, or eastAsia under w:hint eastAsia; such a shared character counts only in text with nothing else, so COACH’S NOTE is asked for its letters' font); a font in a slot none of the characters use shows nothing, and a selection with no such run fails.", "A slot no run property, style or w:docDefaults names shows the application default: Times New Roman for ascii, hAnsi and cs, 宋体 (SimSun) for eastAsia; a theme font applies only where a w:rFonts theme attribute refers to it.", "The paragraph and run properties a table style's conditional formats give a cell are read as Word and as LibreOffice apply the formats -- Word ranks the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse, and LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format -- and the rule holds only where it holds under both readings, so a property the two show differently, such as at the corner of a header row and a first column, fails the assertion and its negation.", "Where the body's table cells show text in more places than in the file the task started from -- a cell of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- which occurrence is meant is not settled, and the rule fails the assertion and its negation."]
+      }
+    },
+    {
+      "name": "word_table_cell_font_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_points": {"type": "number", "description": "Expected effective font size in points."}
+        },
+        "required": ["table_index", "row_index", "column_index", "expected_points"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Examines every visible run and resolves direct, style, and default size.",
+        "assertion": "Every visible run equals expected_points within 0.05 point.",
+        "edge_cases": ["A cell without visible runs fails.", "The paragraph and run properties a table style's conditional formats give a cell are read as Word and as LibreOffice apply the formats -- Word ranks the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse, and LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format -- and the rule holds only where it holds under both readings, so a property the two show differently, such as at the corner of a header row and a first column, fails the assertion and its negation."]
+      }
+    },
+    {
+      "name": "word_table_cell_text_font_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "text": {"type": "string", "description": "Visible text occurrence to inspect."},
+          "expected_points": {"type": "number", "description": "Expected effective font size in points."}
+        },
+        "required": ["table_index", "row_index", "column_index", "text", "expected_points"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Finds every visible occurrence of text in the cell's own paragraphs, a phrase split across adjacent runs being one.",
+        "assertion": "Every occurrence has expected_points on every contributing run, so a copy of the text added to the cell at that size does not answer for the one the cell showed.",
+        "edge_cases": ["A partial match on only one contributing run fails.", "The paragraph and run properties a table style's conditional formats give a cell are read as Word and as LibreOffice apply the formats -- Word ranks the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse, and LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format -- and the rule holds only where it holds under both readings, so a property the two show differently, such as at the corner of a header row and a first column, fails the assertion and its negation.", "Where the body's table cells show text in more places than in the file the task started from -- a cell of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- which occurrence is meant is not settled, and the rule fails the assertion and its negation."]
+      }
+    },
+    {
+      "name": "word_table_cell_bold",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_set": {"type": "boolean", "default": true, "description": "Expected effective bold state for every visible run."}
+        },
+        "required": ["table_index", "row_index", "column_index"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Examines every visible run and resolves toggle formatting through styles and defaults.",
+        "assertion": "Every visible run's bold state equals expected_set.",
+        "edge_cases": ["A table-style cnfStyle marker alone is not proof of bold text.", "Bold is a toggle: a run's own w:b decides; otherwise a paragraph style and a character style that both turn it on cancel out. A table style turning it on (a bold header row) bolds text that no paragraph or character style states w:b for; where the document default turns it on or a paragraph or character style states w:b, Word, which by ECMA-376 inverts it once more for the table style, and LibreOffice, which keeps those styles' value, can show it differently, and the run fails expected_set true and false alike.", "The paragraph and run properties a table style's conditional formats give a cell are read as Word and as LibreOffice apply the formats -- Word ranks the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse, and LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format -- and the rule holds only where it holds under both readings, so a property the two show differently, such as at the corner of a header row and a first column, fails the assertion and its negation."]
+      }
+    },
+    {
+      "name": "word_table_cell_indent",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "side": {"type": "string", "enum": ["left", "right", "first_line", "hanging"], "description": "Paragraph indent component."},
+          "expected_cm": {"type": "number", "description": "Expected effective indent in centimeters."}
+        },
+        "required": ["table_index", "row_index", "column_index", "side", "expected_cm"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves the selected indent component for every nonblank paragraph in one physical cell.",
+        "assertion": "Every paragraph equals expected_cm within 0.05 cm.",
+        "edge_cases": ["A nonzero *Chars attribute (leftChars/startChars, rightChars/endChars, firstLineChars, hangingChars) overrides the twips beside it and is converted at the paragraph's font size; a zero *Chars leaves the twips in force.", "The paragraph and run properties a table style's conditional formats give a cell are read as Word and as LibreOffice apply the formats -- Word ranks the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse, and LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format -- and the rule holds only where it holds under both readings, so a property the two show differently, such as at the corner of a header row and a first column, fails the assertion and its negation."]
+      }
+    },
+    {
+      "name": "word_table_cell_text_direction",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "row_index": {"type": "integer", "description": "One-based physical row index."},
+          "column_index": {"type": "integer", "description": "One-based physical cell index."},
+          "expected_direction": {"type": "string", "enum": ["horizontal", "vertical"], "description": "Whether the cell writes its text across or down."}
+        },
+        "required": ["table_index", "row_index", "column_index", "expected_direction"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "table_index, row_index and column_index name one physical cell, all one-based.",
+        "assertion": "The cell's w:textDirection has to resolve to the requested direction.",
+        "edge_cases": [
+          "A cell stating no direction writes across, which is what a table inserted from the ribbon does.",
+          "Every value the format spells for a rotated direction reads as vertical, because a task names the direction rather than the rotation.",
+          "The direction of a whole section is asked with word_text_direction.",
+          "tbLrV and lrV are written down the cell by Word and across it by LibreOffice, so a cell stating either fails vertical and horizontal alike."
+        ]
+      }
+    },
+    {
+      "name": "word_table_text_format",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "table_index": {"type": "integer", "description": "One-based index among the top-level body tables in document order, counting tables wrapped in block-level content controls (w:sdt) and two tables with nothing between them as one. Given the seed it names the seed's table at that index: where the table now there is not that table kept (edited or not) while that table is still in the document, or a second table drawing what it draws (a copy, before or after it; text no reader sees, 1 pt or white on white, is not read) was added, the rule fails both ways; an index past the seed's last table names a table the task adds."},
+          "font_size": {"type": "number", "description": "Font size in points every visible run in the table has to show."},
+          "alignment": {"type": "string", "enum": ["left", "center", "right", "both", "justify", "distribute"], "description": "Alignment every paragraph with text in the table has to have; both and justify both mean 两端对齐."},
+          "east_asia_font": {"type": "string", "description": "Font every visible run in the table has to show in its East Asian slot, such as 宋体; names are compared through their aliases."}
+        },
+        "required": ["table_index"],
+        "additionalProperties": false,
+        "anyOf": [{"required": ["font_size"]}, {"required": ["alignment"]}, {"required": ["east_asia_font"]}]
+      },
+      "semantics": {
+        "selector": "Selects one top-level body table and every paragraph with visible text in its cells; paragraphs of a nested table or of a text box in a cell are not the table's.",
+        "assertion": "Every such paragraph has the effective w:jc alignment, and every visible run of it the effective size font_size (within 0.05 pt) and East Asian font east_asia_font, resolved through direct formatting, the styles, the table style's conditional and whole-table formatting, and w:docDefaults.",
+        "edge_cases": ["Formatting the table style, the whole table or each cell all count; one cell left out fails.", "A run hidden with w:vanish, directly or through its styles, is not shown and is not asked about; a table whose text is all hidden fails.", "A run no source gives a size shows the 10 pt schema default.", "A table with no text fails.", "Only runs showing a character drawn from the requested font slot are asked (Basic Latin is ascii, CJK ideographs, kana, Hangul, CJK punctuation and full-width forms are eastAsia, Hebrew/Arabic/Thai are cs, other letters hAnsi, and a punctuation mark or symbol shared between scripts (a curly quote, a dash) hAnsi, or eastAsia under w:hint eastAsia; such a shared character counts only in text with nothing else, so COACH’S NOTE is asked for its letters' font); a font in a slot none of the characters use shows nothing, and a selection with no such run fails.", "A slot no run property, style or w:docDefaults names shows the application default: Times New Roman for ascii, hAnsi and cs, 宋体 (SimSun) for eastAsia; a theme font applies only where a w:rFonts theme attribute refers to it.", "The paragraph and run properties a table style's conditional formats give a cell are read as Word and as LibreOffice apply the formats -- Word ranks the first and last column over the header and total rows and row bands over column bands, LibreOffice the reverse, and LibreOffice counts every band one row or column wide whatever w:tblStyleRowBandSize and w:tblStyleColBandSize say, and ignores the wholeTable format -- and the rule holds only where it holds under both readings, so a property the two show differently, such as at the corner of a header row and a first column, fails the assertion and its negation."]
+      }
+    }
+  ]
+}

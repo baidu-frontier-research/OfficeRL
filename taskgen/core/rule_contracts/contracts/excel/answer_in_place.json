@@ -1,0 +1,160 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_answer_rows_removed",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the answer is written on, offering alternative spellings separated by \"|\". Omit to accept the answer on any worksheet."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The answer cells, as A1 addresses or ranges separated by \"|\". A range is read row by row, left to right, top to bottom. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_values": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "string",
+                "boolean",
+                "null"
+              ]
+            },
+            "description": "The answer each cell must hold, exactly one entry per cell in the order the cells are read: a number, a text, true or false, null for a cell that must stay empty, or a date written YYYY-MM-DD, as far as the rule takes that kind of value. Each value is the result the goal describes, taken from the gold document after it was recalculated."
+          },
+          "precision": {
+            "type": "integer",
+            "description": "How many decimal places a numeric answer is judged to: the stored number may differ from the stated one by at most half a unit in that place. Omit for two."
+          }
+        },
+        "required": [
+          "addresses",
+          "expected_values"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names, row by row within a range.",
+        "assertion": "The answer cells cover a table where it stands, from its first data row down to the last row it held in the baseline: the records the goal removes are gone, the records kept stand in their order with no row between them, and the rows the removal vacated at the foot of the block are empty. A number matches within half a unit of the last of precision decimal places, text reading as a number counting as that number; a YYYY-MM-DD date only a date cell holding that day, one whose number format draws it as a date both in the submission, as Excel shows it, and in LibreOffice's recalculated copy -- never text spelling the date, nor the day's serial in General or another format that shows it as a number; true or false only a logical cell (t=\"b\"), which in turn answers no number or text; other text exactly, the stored text as it stands against the stated text as written or without the whitespace around it, so a value keeping stray spaces the stated answer does not have does not match; null an empty cell. The stored value is what is read, so a formula and a typed value giving the same result both satisfy it.",
+        "edge_cases": [
+          "A block of at least five rows over the table's columns, starting at the table's first data row (its header stays above the block) and ending at the last row the table held in the baseline. The block's last row is stated empty, as is every other row the removal vacated, and some cell of the block is not.",
+          "What is removed takes many forms, none of them the default: records meeting a condition on one or several fields; blank or placeholder records; records of one list that also appear in another; repeats of a key, keeping the first or the latest; records outside a date window.",
+          "The removal happens where the table stands. Writing the kept records somewhere else, hiding or filtering the removed ones, or clearing them while leaving gaps between the kept records leaves the block wrong, and fails. Deleting the worksheet rows, and clearing the records and closing up the rest, give the same block, and both pass.",
+          "Nothing stands below the table in its columns in the baseline -- no totals row, note or second table -- so deleting or inserting worksheet rows moves nothing else into the block, and the block reads the same however the rows were moved.",
+          "In the baseline the records to remove stand among the records to keep, so the baseline fails the rule.",
+          "The answer is a result the baseline already fixes: it follows from cells the workbook holds and from the goal's wording, and nothing the solver needs is left unstated. The goal asks for it the way the workbook's owner would -- which data, which records, what the result is for -- and settles every convention the data leaves open, without prescribing the steps or the functions that compute it.",
+          "The table reads like a real user's working sheet rather than a tidy exercise -- a title or note above it, a few blanks or irregular entries a careful solver has to handle -- and holds enough records (at least 50) that the result can be neither read off at a glance nor produced by hand. Every answer stays unambiguous.",
+          "Before accepting the task, recompute every expected value independently from the source cells, with a method of your own rather than the gold document's formulas, and block it if a value differs or a reasonable reading of the goal gives a different answer.",
+          "Exactly one expected value per answer cell, in reading order. Any other count, fewer cells than the rule asks for, or an answer of a kind the rule does not take states nothing, and the rule fails."
+        ]
+      }
+    },
+    {
+      "name": "excel_answer_rows_inserted",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the answer is written on, offering alternative spellings separated by \"|\". Omit to accept the answer on any worksheet."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The answer cells, as A1 addresses or ranges separated by \"|\". A range is read row by row, left to right, top to bottom. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_values": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "string",
+                "boolean",
+                "null"
+              ]
+            },
+            "description": "The answer each cell must hold, exactly one entry per cell in the order the cells are read: a number, a text, true or false, null for a cell that must stay empty, or a date written YYYY-MM-DD, as far as the rule takes that kind of value. Each value is the result the goal describes, taken from the gold document after it was recalculated."
+          },
+          "precision": {
+            "type": "integer",
+            "description": "How many decimal places a numeric answer is judged to: the stored number may differ from the stated one by at most half a unit in that place. Omit for two."
+          }
+        },
+        "required": [
+          "addresses",
+          "expected_values"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names, row by row within a range.",
+        "assertion": "The answer cells cover a table where it stands after rows were inserted into it: the records keep their values and their order, the inserted rows stand where the goal puts them, and the records below each inserted row have moved down by it. A number matches within half a unit of the last of precision decimal places, text reading as a number counting as that number; a YYYY-MM-DD date only a date cell holding that day, one whose number format draws it as a date both in the submission, as Excel shows it, and in LibreOffice's recalculated copy -- never text spelling the date, nor the day's serial in General or another format that shows it as a number; true or false only a logical cell (t=\"b\"), which in turn answers no number or text; other text exactly, the stored text as it stands against the stated text as written or without the whitespace around it, so a value keeping stray spaces the stated answer does not have does not match; null an empty cell. The stored value is what is read, so a formula and a typed value giving the same result both satisfy it.",
+        "edge_cases": [
+          "A block of at least five rows over the table's columns, starting at the table's first data row and ending at the row the last record moved down to. An inserted blank row is stated as empty cells.",
+          "What is inserted takes many forms, none of them the default: a blank row between the groups of a sorted key; a subtotal row under each group; a heading row above each group; a new record placed at a stated position or in key order.",
+          "The insertion happens where the table stands. Writing over a record instead of moving it down, appending the new rows at the foot, or writing the result somewhere else leaves the block wrong, and fails. An inserted row that shows a computed value, such as a subtotal, is read by the value it shows, so a formula and a typed number giving it both pass.",
+          "Nothing stands below the table in its columns in the baseline -- no totals row, note or second table -- so deleting or inserting worksheet rows moves nothing else into the block, and the block reads the same however the rows were moved.",
+          "The baseline table holds no inserted row yet, so the baseline fails the rule.",
+          "The answer is a result the baseline already fixes: it follows from cells the workbook holds and from the goal's wording, and nothing the solver needs is left unstated. The goal asks for it the way the workbook's owner would -- which data, which records, what the result is for -- and settles every convention the data leaves open, without prescribing the steps or the functions that compute it.",
+          "The table reads like a real user's working sheet rather than a tidy exercise -- a title or note above it, a few blanks or irregular entries a careful solver has to handle -- and holds enough records (at least 50) that the result can be neither read off at a glance nor produced by hand. Every answer stays unambiguous.",
+          "Before accepting the task, recompute every expected value independently from the source cells, with a method of your own rather than the gold document's formulas, and block it if a value differs or a reasonable reading of the goal gives a different answer.",
+          "Exactly one expected value per answer cell, in reading order. Any other count, fewer cells than the rule asks for, or an answer of a kind the rule does not take states nothing, and the rule fails."
+        ]
+      }
+    },
+    {
+      "name": "excel_answer_fill_down",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the answer is written on, offering alternative spellings separated by \"|\". Omit to accept the answer on any worksheet."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The answer cells, as A1 addresses or ranges separated by \"|\". A range is read row by row, left to right, top to bottom. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_values": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "string",
+                "boolean",
+                "null"
+              ]
+            },
+            "description": "The answer each cell must hold, exactly one entry per cell in the order the cells are read: a number, a text, true or false, null for a cell that must stay empty, or a date written YYYY-MM-DD, as far as the rule takes that kind of value. Each value is the result the goal describes, taken from the gold document after it was recalculated."
+          },
+          "precision": {
+            "type": "integer",
+            "description": "How many decimal places a numeric answer is judged to: the stored number may differ from the stated one by at most half a unit in that place. Omit for two."
+          }
+        },
+        "required": [
+          "addresses",
+          "expected_values"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every cell addresses names, on each worksheet sheet names, row by row within a range.",
+        "assertion": "Each answer cell holds the value its column shows once its blanks are filled in place -- each blank from the nearest value above it in the same column, or by the rule the goal states -- the cells that already held a value keeping it. A number matches within half a unit of the last of precision decimal places, text reading as a number counting as that number; a YYYY-MM-DD date only a date cell holding that day, one whose number format draws it as a date both in the submission, as Excel shows it, and in LibreOffice's recalculated copy -- never text spelling the date, nor the day's serial in General or another format that shows it as a number; true or false only a logical cell (t=\"b\"), which in turn answers no number or text; other text exactly, the stored text as it stands against the stated text as written or without the whitespace around it, so a value keeping stray spaces the stated answer does not have does not match; null an empty cell. The stored value is what is read, so a formula and a typed value giving the same result both satisfy it.",
+        "edge_cases": [
+          "At least five answer cells: every cell of one column, or of several columns side by side, over the table's data rows, those that held a value and those that were blank, so that the block shows the filled column whole. No answer cell is stated empty.",
+          "What is filled takes many forms, none of them the default: a grouping column a report left blank below each group's first row; cells merged down a group, to be unmerged with every row given the group's value; placeholders such as \"-\" or \"same as above\" to be replaced by the value they stand for; blanks to be filled with a value the goal names.",
+          "Filling happens where the column stands. A cell still inside a merge, a value written beside the column instead of into it, or a cell only formatted to look filled leaves the cell without the value, and fails.",
+          "In the baseline the answer column holds blanks or placeholders among its values, so the baseline fails the rule, and every blank has the value it should take above it within the table.",
+          "The answer is a result the baseline already fixes: it follows from cells the workbook holds and from the goal's wording, and nothing the solver needs is left unstated. The goal asks for it the way the workbook's owner would -- which data, which records, what the result is for -- and settles every convention the data leaves open, without prescribing the steps or the functions that compute it.",
+          "The table reads like a real user's working sheet rather than a tidy exercise -- a title or note above it, a few blanks or irregular entries a careful solver has to handle -- and holds enough records (at least 50) that the result can be neither read off at a glance nor produced by hand. Every answer stays unambiguous.",
+          "Before accepting the task, recompute every expected value independently from the source cells, with a method of your own rather than the gold document's formulas, and block it if a value differs or a reasonable reading of the goal gives a different answer.",
+          "Exactly one expected value per answer cell, in reading order. Any other count, fewer cells than the rule asks for, or an answer of a kind the rule does not take states nothing, and the rule fails."
+        ]
+      }
+    }
+  ]
+}

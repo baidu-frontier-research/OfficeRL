@@ -1,0 +1,71 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_pivot_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {"sheet": {"type": "string", "description": "Worksheet expected to contain a pivot table."}},
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "With sheet, follows pivotTable relationships directly from that worksheet; without sheet, reads every pivot-table part in the workbook.",
+        "assertion": "At least one related pivot-table definition must exist.",
+        "edge_cases": ["When sheet is stated, pivot tables on other worksheets do not count.", "Without a sheet, only pivot tables and slicers a worksheet relates to are read; orphan pivot and slicer parts are ignored.", "A pivot table whose location@ref is not a range within A1:XFD1048576 shows nothing and is ignored."]
+      }
+    },
+    {
+      "name": "excel_pivot_field",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the pivot table."},
+          "container": {"type": "string", "enum": ["row", "column", "page", "data"], "description": "Semantic pivot-field container."},
+          "expected_name": {"type": "string", "description": "Exact cache-field name or data-field caption."}
+        },
+        "required": ["sheet", "container", "expected_name"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves field indexes through the selected pivot table's cache definition.",
+        "assertion": "The selected row, column, page, or data container must contain expected_name exactly. A row, column or page field's pivotField entry has to place it there by its axis; every dataFields/dataField is a value field, whether or not its pivotField states dataField=\"1\", since LibreOffice shows it all the same and writes the flag when it saves, and excel_pivot_data_fields reads it so too.",
+        "edge_cases": ["The same field in a different container does not count.", "The definition is what LibreOffice lays the table out from when it opens the file, while Excel shows the output cells the last refresh stored in the worksheet until the pivot is refreshed, so unless the cache states refreshOnLoad, when Excel lays the table out anew too, the stored output inside location@ref has to show the field where the definition puts it: a value field's caption (dataField@name; a field stating none shows a default naming its source field) has to be the text of an output cell; every item a row or column field lays out -- its unhidden items, those a cache record holds when the records say, each read by its caption or its cache value (its group for a grouped field), or the cache field's groups or shared items for a field listing no items, as openpyxl leaves one it places -- has to be the label of an output cell on the field's own axis, or one of them when a filter, a report filter or another field's hidden item narrows the data or the field is grouped (fieldGroup/groupItems: a month, quarter or number-range grouping lists groups no record falls in, and a refresh lays out only those holding data); the \"<start\" and \">end\" bound items of a grouped range (rangePr) are never looked for. A row field's labels are looked for in the columns of location@ref left of location@firstDataCol, and a column field's in the rows above location@firstDataRow over the value columns (both counted from the location's top-left cell); a location stating neither attribute answers neither, and one whose first cell shows a page field's name -- a location written to start at the report filter -- counts its rows from below the filter's rows and the blank row after them. So a field moved between the rows and the columns without a refresh, its labels still on the old axis of the stored cells, does not count. A page field's name or caption has to show in the filter area, the rows just above the location. A definition edited without a refresh therefore answers neither. The output is read whatever its size. Date and blank items are not looked for, an application writing date labels in a format of its own, so a row or column field with no other item is read off its definition.", "In the data container a value field is named by its caption or by its source field, as excel_pivot_data_fields reads one: when expected_name contains a cache field's name (\"Sum of 销售额\" contains 销售额) the value field has to summarise that field (dataField@fld), and a default caption naming a function (\"Sum of\", \"求和项:\", \"Average - \") asks for that function in dataField@subtotal, a sum when it states none; a count, or a sum of another column, relabelled with the caption asked for does not count.", "A pivot table whose location@ref is not a range within A1:XFD1048576 shows nothing and is ignored."]
+      }
+    },
+    {
+      "name": "excel_pivot_location",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the pivot table."},
+          "expected_range": {"type": "string", "description": "Exact A1 location range, optionally with the pivot's sheet in front."}
+        },
+        "required": ["sheet", "expected_range"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads location from pivot tables directly related to sheet.",
+        "assertion": "A location ref must equal expected_range after A1 normalization, and the pivot's written cells have to fill that range, with no empty row or column, and the range must be the size the pivot's definition lays out: header rows (1, plus one per column-axis level when a column field is placed; 1 or 2 when the values are the only column level) plus one row per rowItems entry, by row-label columns (1 in compact form, one per non-compact field otherwise, 0 or 1 with no row field) plus one column per colItems entry.",
+        "edge_cases": ["Overlapping ranges do not count.", "A location record the written cells do not fill, such as one left stale after the pivot changed, fails.", "A location larger or smaller than the laid-out table fails even if cells fill it.", "A pivot table whose location@ref is not a range within A1:XFD1048576 shows nothing and is ignored.", "A range stated with its sheet also has to be the pivot's worksheet.", "A blank line inserted after each item is a rowItems entry of its own, written <i t=\"blank\"> by Excel and as an entry with r and no x by LibreOffice; the range may hold as many empty rows as there are such entries, never as its first or last row.", "LibreOffice does not store a pivot table's grand totals switched off: it writes neither rowGrandTotals nor colGrandTotals and lays the table out with both totals when it reopens the file, so generation asks this only of a pivot table showing both grand totals."]
+      }
+    },
+    {
+      "name": "excel_pivot_source",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "Worksheet containing the pivot table."},
+          "expected_range": {"type": "string", "description": "The source range the pivot summarises, as an A1 range, optionally with its sheet in front (such as \"Source!A1:F31\")."}
+        },
+        "required": ["sheet", "expected_range"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Follows the selected pivot table's cache-definition relationship to worksheetSource.",
+        "assertion": "The source range must equal expected_range after A1 normalization, on the stated sheet when expected_range names one, and the cache has to match the source: its field names equal the source's header row and its recordCount the number of data rows, unless refreshOnLoad is set.",
+        "edge_cases": ["A matching range elsewhere in workbook XML does not count.", "A source recorded as a table name reads as that table's header and data rows, without its totals row.", "A source recorded as a defined name reads as the single range the name stands for.", "Ranges are compared as the areas they cover, so a source of whole columns, A:C (how LibreOffice writes A1:C1048576), is answered by A:C, $A:$C or A1:C1048576 and not by A1:C6. Its header row is row 1 and its data rows end at the last row holding a value in those columns, so recordCount has to count the rows from the header down to there; a whole-row source likewise ends at the last column holding a value.", "A cache left describing another range, without refreshOnLoad, is stale and fails.", "A pivot table whose location@ref is not a range within A1:XFD1048576 shows nothing and is ignored."]
+      }
+    }
+  ]
+}

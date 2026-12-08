@@ -1,0 +1,157 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_drawing_line_dash",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "geometry": {"type": "string", "description": "Optional drawing geometry such as rect, roundRect, ellipse, or line."},
+          "expected_dash_style": {"type": "string", "enum": ["solid", "dash", "dot", "dashDot"], "description": "Required outline dash style."}
+        },
+        "required": ["expected_dash_style"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Examines the shapes body drawings draw (each wps:wsp, pic:pic or VML shape of a drawing or group, outside text-box content) and optionally keeps those whose own geometry is geometry: the a:prstGeom of the shape's spPr, or the VML element it is.",
+        "assertion": "One matching shape's own drawn outline must draw the expected_dash_style pattern; in a group, another shape's outline does not answer for it.",
+        "edge_cases": ["Text outlines are not drawing outlines.", "Each a:prstDash preset draws one pattern regardless of dash length: dash is dash, sysDash or lgDash (LibreOffice's Dash saves as sysDash, its Long Dash as dash); dot is dot or sysDot; dashDot is dashDot, sysDashDot or lgDashDot. sysDashDotDot and lgDashDotDot draw dash-dot-dot, which is none of the expected styles.","Only a drawn outline answers: a DrawingML a:ln is drawn by the fill it states or, stating none, by the theme line its wps:style a:lnRef names; a:noFill, or neither, draws no outline. The dash is the outline's a:prstDash, else the theme line's, else solid; an a:custDash is none of the presets. A VML shape strokes unless stroked is off on it or its v:shapetype, or its v:stroke is turned off with on or is wholly transparent; its dash is its own v:stroke dashstyle, else its shapetype's, else solid.", "A VML v:stroke dashstyle is read from the lowercase VML vocabulary (solid, dash, dot, dashdot and the short* / long* forms, mapped to their DrawingML presets); another spelling such as dashDot draws no named dash and matches nothing.", "Given the seed document, where more body drawings have a shape of geometry (any shape, without it), or can be a seed drawing that had one, kept -- its image, its text, or, showing neither, its size -- than in the seed, which shape is meant is not settled and the rule fails both ways: a speck of a shape added beside the seed's does not answer for it. A seed with no such drawing names a shape the task adds."]
+      }
+    },
+    {
+      "name": "word_drawing_text_fill_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "geometry": {"type": "string", "description": "Optional drawing geometry."},
+          "text": {"type": "string", "description": "Optional visible text required in the drawing."},
+          "expected_color": {"type": "string", "description": "Expected text fill color: RGB, theme token, or known color name."}
+        },
+        "required": ["expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects body drawings holding the optional text; with geometry, selects instead the shapes of those drawings (wps:wsp, pic:pic or VML shape, outside text-box content) whose own geometry it is and that hold the text themselves.",
+        "assertion": "Every run showing one occurrence of text (all visible runs of the drawing when no text is given) in one selected drawing or shape paints expected_color: its w14:textFill solid colour when it has one, else the w:color of the nearest of the run, its styles and the document defaults, theme colours resolved; a DrawingML run reads the solid fill of its a:rPr.",
+        "edge_cases": ["Shape fill and outline colors do not satisfy this text-color rule.", "A theme colour name such as accent1 or Accent 1 is read as the hex the document's theme gives it, as the colour shown is.", "In a group, text held by a shape of another geometry does not answer for the shape in geometry.", "A phrase split across runs is one occurrence and every run carrying it counts.", "The paragraph mark shows no text, and its colour does not count.", "A w:color whose w:val is not the cache of the w:themeColor (with its tint or shade) stated beside it shows no one colour -- Word paints the theme colour, LibreOffice the w:val -- and matches no expected_color."]
+      }
+    },
+    {
+      "name": "word_section_shape_text_font",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "section_index": {"type": "integer", "description": "One-based body section index; negative values count from the end, and 0 or an index past either end selects no section."},
+          "geometry": {"type": "string", "description": "Optional drawing geometry."},
+          "text": {"type": "string", "description": "Optional visible text required in the drawing."},
+          "expected_font": {"type": "string", "description": "Expected text font family."}
+        },
+        "required": ["section_index", "expected_font"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects drawings from one body section holding the optional text; with geometry, selects instead the shapes of those drawings (wps:wsp, pic:pic or VML shape, outside text-box content) whose own geometry it is and that hold the text themselves.",
+        "assertion": "Every run carrying text in one selected drawing or shape (every visible run when no text is given) shows expected_font in the slot its characters are drawn in -- eastAsia for CJK, ascii/hAnsi for Latin, cs for right-to-left -- resolved through styles and theme fonts.",
+        "edge_cases": ["Header and footer drawings are outside body sections.", "A font stated in another slot, or on a whitespace-only run, does not count.", "With text, the slots are those of its own characters: Latin text inside a run that also shows Chinese is read in its Latin font only."]
+      }
+    },
+    {
+      "name": "word_section_shape_text_font_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "section_index": {"type": "integer", "description": "One-based body section index; negative values count from the end, and 0 or an index past either end selects no section."},
+          "geometry": {"type": "string", "description": "Optional drawing geometry."},
+          "text": {"type": "string", "description": "Optional visible text required in the drawing."},
+          "expected_size": {"type": "number", "description": "Expected text size in points."},
+          "size_comparison": {"type": "string", "enum": ["equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal", "not_equals"], "default": "equals", "description": "Numeric size comparison."}
+        },
+        "required": ["section_index", "expected_size"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects drawings from one body section holding the optional text; with geometry, selects instead the shapes of those drawings (wps:wsp, pic:pic or VML shape, outside text-box content) whose own geometry it is and that hold the text themselves.",
+        "assertion": "Every run showing one occurrence of text (all visible runs of the drawing when no text is given) in one selected drawing or shape has an effective size, resolved through its styles and the document defaults, that satisfies size_comparison against expected_size. Under not_equals every run of every occurrence in every selected drawing has to differ, and there has to be one.",
+        "edge_cases": ["Both WordprocessingML half-points and DrawingML hundredths of a point are converted.", "A phrase split across runs is one occurrence and every run carrying it counts.", "The paragraph mark shows no text, and its size does not count."]
+      }
+    },
+    {
+      "name": "word_textbox_text_font",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "textbox_name": {"type": "string", "description": "Optional text-box name, title, or accessibility description."},
+          "text": {"type": "string", "description": "Visible text selecting an occurrence inside text boxes."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based matching text occurrence. Entries of a table of contents, index or table of figures are not counted."},
+          "font_kind": {"type": "string", "enum": ["east_asia", "ascii", "hansi", "cs"], "description": "The OOXML font slot to ask about; a run is asked only when some character it shows is drawn from that slot. Omit to ask for the East Asian font of text showing East Asian characters, and for the face other text is shown in."},
+          "expected_font": {"type": "string", "description": "Expected effective font family."}
+        },
+        "required": ["text", "expected_font"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects text boxes by optional name, then one visible text occurrence. textbox_name is matched whole, whitespace and case ignored, so Text Box 1 is not Text Box 10, against a DrawingML box's wp:docPr / cNvPr name, title, descr or id, or a VML box's id (the name Word's Selection Pane shows), title or alt, whichever VML shape element draws it (v:shape, v:rect, v:roundrect, v:oval and the other predefined shapes); in a file LibreOffice saved, a descr of several lines (where LibreOffice keeps a title on the first line) also reads as its first line and as the rest. Given the seed document, each box the name matches in the seed is selected in the submission too: the box whose visible text equals the seed box's, else, when the submission has as many text boxes as the seed, the box in the same position among them; without the seed only names are matched.",
+        "assertion": "Every run carrying the occurrence must use expected_font.",
+        "edge_cases": ["LibreOffice does not keep every box name: it saves a VML box (named by its id) as a DrawingML shape named Frame1, Frame2, ..., which only the seed comparison finds again.", "A phrase split across runs remains one occurrence.", "A stated slot is asked only of runs showing a character drawn from it; with no slot stated, text showing East Asian characters is asked for its East Asian font (中文字体) and other text for every slot it is drawn from (Basic Latin is ascii, CJK ideographs, kana, Hangul, CJK punctuation and full-width forms are eastAsia, Hebrew/Arabic/Thai are cs, other letters hAnsi, and a punctuation mark or symbol shared between scripts (a curly quote, a dash) hAnsi, or eastAsia under w:hint eastAsia; such a shared character counts only in text with nothing else, so COACH’S NOTE is asked for its letters' font); a font in a slot none of the characters use shows nothing, and a selection with no such run fails.", "The characters are those of the selected phrase itself, as Word draws each character in its own slot: Latin text inside a run that also shows Chinese is asked for its Latin font, not for the East Asian font of the rest of the run.", "A slot no run property, style or w:docDefaults names shows the application default: Times New Roman for ascii, hAnsi and cs, 宋体 (SimSun) for eastAsia; a theme font applies only where a w:rFonts theme attribute refers to it.", "Given the seed document, where the body's text boxes show text in more places than the seed's did -- a box added holding it, however small, hidden behind a picture or in 1 pt type; the original made to stop saying it with a look-alike or a 1 pt or white letter still counting -- which occurrence is meant is not settled and the rule fails both ways."]
+      }
+    },
+    {
+      "name": "word_textbox_text_font_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "textbox_name": {"type": "string", "description": "Optional text-box name or shape label."},
+          "text": {"type": "string", "description": "Visible text selecting an occurrence inside text boxes."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based matching text occurrence. Entries of a table of contents, index or table of figures are not counted."},
+          "expected_size": {"type": "number", "description": "Expected effective size in points."},
+          "size_comparison": {"type": "string", "enum": ["equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal", "not_equals"], "default": "equals", "description": "Numeric size comparison."}
+        },
+        "required": ["text", "expected_size"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects text boxes by optional name, then one visible text occurrence. textbox_name is matched whole, whitespace and case ignored, so Text Box 1 is not Text Box 10, against a DrawingML box's wp:docPr / cNvPr name, title, descr or id, or a VML box's id (the name Word's Selection Pane shows), title or alt, whichever VML shape element draws it (v:shape, v:rect, v:roundrect, v:oval and the other predefined shapes); in a file LibreOffice saved, a descr of several lines (where LibreOffice keeps a title on the first line) also reads as its first line and as the rest. Given the seed document, each box the name matches in the seed is selected in the submission too: the box whose visible text equals the seed box's, else, when the submission has as many text boxes as the seed, the box in the same position among them; without the seed only names are matched.",
+        "assertion": "Every run carrying the occurrence must satisfy size_comparison.",
+        "edge_cases": ["LibreOffice does not keep every box name: it saves a VML box (named by its id) as a DrawingML shape named Frame1, Frame2, ..., which only the seed comparison finds again.", "A run with no resolvable size fails.", "Given the seed document, where the body's text boxes show text in more places than the seed's did -- a box added holding it, however small, hidden behind a picture or in 1 pt type; the original made to stop saying it with a look-alike or a 1 pt or white letter still counting -- which occurrence is meant is not settled and the rule fails both ways."]
+      }
+    },
+    {
+      "name": "word_textbox_text_format",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "textbox_name": {"type": "string", "description": "Optional text-box name or shape label."},
+          "text": {"type": "string", "description": "Visible text selecting an occurrence inside text boxes."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based matching text occurrence. Entries of a table of contents, index or table of figures are not counted."},
+          "format": {"type": "string", "enum": ["bold", "italic", "underline"], "description": "Text-format property."},
+          "expected_state": {"type": "boolean", "default": true, "description": "Required effective format state."}
+        },
+        "required": ["text", "format"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects text boxes by optional name, then one visible text occurrence. textbox_name is matched whole, whitespace and case ignored, so Text Box 1 is not Text Box 10, against a DrawingML box's wp:docPr / cNvPr name, title, descr or id, or a VML box's id (the name Word's Selection Pane shows), title or alt, whichever VML shape element draws it (v:shape, v:rect, v:roundrect, v:oval and the other predefined shapes); in a file LibreOffice saved, a descr of several lines (where LibreOffice keeps a title on the first line) also reads as its first line and as the rest. Given the seed document, each box the name matches in the seed is selected in the submission too: the box whose visible text equals the seed box's, else, when the submission has as many text boxes as the seed, the box in the same position among them; without the seed only names are matched.",
+        "assertion": "Every run carrying the occurrence must have expected_state for format.",
+        "edge_cases": ["LibreOffice does not keep every box name: it saves a VML box (named by its id) as a DrawingML shape named Frame1, Frame2, ..., which only the seed comparison finds again.", "Bold and italic honor OOXML toggle inheritance.", "A text box anchored in a table cell is not in the cell: the table style's formatting does not reach its text, while a table inside the box applies its own.", "Given the seed document, where the body's text boxes show text in more places than the seed's did -- a box added holding it, however small, hidden behind a picture or in 1 pt type; the original made to stop saying it with a look-alike or a 1 pt or white letter still counting -- which occurrence is meant is not settled and the rule fails both ways."]
+      }
+    },
+    {
+      "name": "word_picture_paragraph_style",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "caption_text": {"type": "string", "description": "Visible caption text."},
+          "occurrence": {"type": "integer", "default": 1, "description": "One-based caption occurrence. Entries of a table of contents, index or table of figures are not counted. If more paragraphs contain caption_text than in the file the task started from, a copy may stand in for the caption meant, so none is selected and the rule fails."},
+          "expected_style": {"type": "string", "description": "Expected style id, name, or alias on the picture paragraph the caption labels."}
+        },
+        "required": ["caption_text", "expected_style"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Finds the picture paragraph the selected caption labels among the body's paragraphs (table cells and content controls included, text-box paragraphs not counted); a caption in a text box is placed by the paragraph anchoring it. It is the caption's own paragraph when that shows a picture, else the paragraph showing a picture within two paragraphs of it, with no other caption between; with one on both sides, the one on the side the document puts its pictures, else the nearer, and none when both are as near.",
+        "assertion": "That one paragraph, showing a picture in its own runs (a pic:pic or v:imagedata outside text-box content), must use expected_style; a picture of a neighbouring figure does not answer.",
+        "edge_cases": ["The caption paragraph itself may also contain the picture.", "A caption is a paragraph in the Caption style or numbered by a SEQ field, and the selected one; a picture paragraph set in the Caption style is the picture, not a caption between. The side is voted by the document's captions that have a picture within two paragraphs on one side only, and by the paragraphs beginning as the selected caption does -- its label, a number and the mark after the number, so Figure 1. beside Figure 2. in plain bold lines above the figures; without a majority the nearer picture is the one, and with pictures as near on both sides the caption labels none and the rule fails.", "Where the pictures of that paragraph stand for more pictures than in the file the task started from -- a transparent picture put in the caption's paragraph, or in a paragraph of its own between the figure and the caption, set in expected_style -- which figure is meant is not settled and the rule fails: the pictures it shows count, and so does each body drawing standing for one it showed in that file (its image, its text at least 80% alike, or, showing neither, its size).", "A text box, shape or chart is no picture, and a picture inside a text box does not make the anchoring paragraph a picture paragraph."]
+      }
+    }
+  ]
+}

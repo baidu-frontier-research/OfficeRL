@@ -1,0 +1,366 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_paragraph_alignment",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "expected_alignment": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right",
+              "both",
+              "justify",
+              "distribute"
+            ],
+            "description": "Expected alignment; both and justify both mean 两端对齐."
+          }
+        },
+        "required": ["expected_alignment"],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["text"]
+          },
+          {
+            "required": ["paragraph_index"]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded.",
+        "assertion": "The effective w:jc (direct formatting, then the style chain, then document defaults, with the numbering level's w:pPr right after direct formatting when the paragraph's own w:numPr names the list and right after the style chain when the list comes from the style; unstated is left) equals expected_alignment, with start read as left and end as right; in a right-to-left paragraph (effective w:bidi) left and right swap, start, left and unstated reading as right.",
+        "edge_cases": [
+          "Direct paragraph formatting wins over the applied style, a style wins over the styles it is based on, and the document defaults come last.",
+          "A paragraph with no alignment anywhere is left-aligned, or right-aligned when it is right-to-left.", "A right-to-left paragraph leads from the right and its w:jc left and right name the leading and trailing edges, which is how LibreOffice shows them."
+        ]
+      }
+    },
+    {
+      "name": "word_paragraph_indent",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "style_name": {
+            "type": "string",
+            "description": "Id, name or alias of a paragraph style, for example Normal, 正文, heading 1 or 标题 1. Alternative selector: reads the style's own indentation instead of a paragraph's."
+          },
+          "side": {
+            "type": "string",
+            "enum": ["first_line", "hanging", "left", "right"],
+            "description": "Which indentation to read: 首行缩进, 悬挂缩进, 左缩进 or 右缩进."
+          },
+          "unit": {
+            "type": "string",
+            "enum": ["chars", "points", "centimeters"],
+            "description": "Unit of expected: 字符, 磅 or 厘米."
+          },
+          "expected": {
+            "type": "number",
+            "description": "Expected indentation in unit; 0 asserts no indentation."
+          },
+          "comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_than",
+              "greater_or_equal",
+              "less_than",
+              "less_or_equal",
+              "not_equals"
+            ],
+            "description": "Relation the measured value must have to expected.",
+            "default": "equals"
+          }
+        },
+        "required": ["side", "unit", "expected"],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["text"]
+          },
+          {
+            "required": ["paragraph_index"]
+          },
+          {
+            "required": ["style_name"]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded. With style_name the style's w:ind (inherited through the styles it is based on) is read instead.",
+        "assertion": "The effective w:ind is read in unit and compared with expected through comparison, within 0.01 chars, 0.05 pt or 0.05 cm. Hundredth attributes (w:firstLineChars, w:leftChars ...) give chars directly; twips give points (/20) and centimeters (/567). Chars derived from twips divide by the font size, trying the paragraph's first run, its paragraph mark, its style chain and the document default; any of those readings may match. first_line reads w:firstLine, or the negative of w:hanging; hanging reads w:hanging.",
+        "edge_cases": [
+          "Direct paragraph formatting wins over the applied style, a style wins over the styles it is based on, and the document defaults come last. The numbering level's indentation sits between direct formatting and the style when the paragraph's own w:numPr names the list, and below the style chain when the list comes from the style, so a list style's own w:ind wins over its level's, as in Word and LibreOffice. A nonzero w:leftChars / w:rightChars (or w:startChars / w:endChars) wins over twips wherever each is stated, as w:firstLineChars does; zero leaves the twips value in force, taken from the nearest source stating one, so a paragraph's own w:firstLineChars=\"0\" keeps its style's w:firstLine.",
+          "w:firstLine and w:hanging exclude each other, so a hanging paragraph has a negative first-line indent.",
+          "Word records 字符 values exactly; LibreOffice stores twips it derived from a font size, hence the font-size candidates.",
+          "LibreOffice does not keep w:aliases, so a style_name the submission matches to no style but that is a w:aliases name of a seed style names the submission's style with that seed style's id, else its name.",
+          "A w:ind stating both a nonzero w:firstLine and a nonzero w:hanging, where no characters value decides, is read apart by Word, which ignores the first-line value as ECMA-376 says, and LibreOffice, which ignores the hanging one: the first_line and hanging readings fail every comparison."
+        ]
+      }
+    },
+    {
+      "name": "word_paragraph_before_spacing",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "expected": {
+            "type": "number",
+            "description": "Expected space before the paragraph, in unit."
+          },
+          "unit": {
+            "type": "string",
+            "enum": ["lines", "points"],
+            "description": "行 or 磅."
+          },
+          "comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_than",
+              "greater_or_equal",
+              "less_than",
+              "less_or_equal",
+              "not_equals"
+            ],
+            "description": "Relation the measured value must have to expected.",
+            "default": "equals"
+          }
+        },
+        "required": ["expected", "unit"],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["text"]
+          },
+          {
+            "required": ["paragraph_index"]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded.",
+        "assertion": "The effective w:spacing before value in unit, compared with expected through comparison within 0.01 line or 0.05 pt. Lines are read from w:beforeLines / w:afterLines when the file states them nonzero (Word; a zero one beside a twips value is the twips value), otherwise a twips value is converted to lines at 12 pt per line (LibreOffice's 行) and, in a section on a line grid (w:docGrid type lines, linesAndChars or snapToChars), also at its w:linePitch (Word's 行, e.g. 0.5 行 = 156 twips in a 312-twip grid); a value matching under either passes, and not_equals must hold under both. Points are twips / 20. Unstated spacing is 0. A multiple exists only under lineRule auto (w:line / 240, unstated is 1.0); points exist only under exact or atLeast (w:line / 20).",
+        "edge_cases": [
+          "Direct paragraph formatting wins over the applied style, a style wins over the styles it is based on, and the document defaults come last.",
+          "The source that states w:before or w:beforeLines decides; a paragraph overriding its style's beforeLines with a plain before is read from its own value.",
+          "Under w:beforeAutospacing / w:afterAutospacing the side is 14 pt. A value stated over an inherited autospacing is shown differently by Word (auto) and LibreOffice (the value), so both readings must meet the expectation; beforeAutospacing=\"0\" (or afterAutospacing=\"0\") together with the value is the unambiguous form.",
+          "LibreOffice sets the space before of a paragraph that follows a page break (a paragraph ending in a page break, or page break before) to zero when it opens the document, so generation must not ask the space before of a paragraph a page break puts at the top of a page."
+        ]
+      }
+    },
+    {
+      "name": "word_paragraph_after_spacing",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "expected": {
+            "type": "number",
+            "description": "Expected space after the paragraph, in unit."
+          },
+          "unit": {
+            "type": "string",
+            "enum": ["lines", "points"],
+            "description": "行 or 磅."
+          },
+          "comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_than",
+              "greater_or_equal",
+              "less_than",
+              "less_or_equal",
+              "not_equals"
+            ],
+            "description": "Relation the measured value must have to expected.",
+            "default": "equals"
+          }
+        },
+        "required": ["expected", "unit"],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["text"]
+          },
+          {
+            "required": ["paragraph_index"]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded.",
+        "assertion": "The effective w:spacing after value in unit, compared with expected through comparison within 0.01 line or 0.05 pt. Lines are read from w:beforeLines / w:afterLines when the file states them nonzero (Word; a zero one beside a twips value is the twips value), otherwise a twips value is converted to lines at 12 pt per line (LibreOffice's 行) and, in a section on a line grid (w:docGrid type lines, linesAndChars or snapToChars), also at its w:linePitch (Word's 行, e.g. 0.5 行 = 156 twips in a 312-twip grid); a value matching under either passes, and not_equals must hold under both. Points are twips / 20. Unstated spacing is 0. A multiple exists only under lineRule auto (w:line / 240, unstated is 1.0); points exist only under exact or atLeast (w:line / 20).",
+        "edge_cases": [
+          "Direct paragraph formatting wins over the applied style, a style wins over the styles it is based on, and the document defaults come last.",
+          "The source that states w:after or w:afterLines decides.",
+          "Under w:beforeAutospacing / w:afterAutospacing the side is 14 pt. A value stated over an inherited autospacing is shown differently by Word (auto) and LibreOffice (the value), so both readings must meet the expectation; beforeAutospacing=\"0\" (or afterAutospacing=\"0\") together with the value is the unambiguous form."
+        ]
+      }
+    },
+    {
+      "name": "word_paragraph_line_spacing",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "expected": {
+            "type": "number",
+            "description": "Expected line spacing in unit: 1.5 for 1.5 倍行距, 20 for 固定值 20 磅."
+          },
+          "unit": {
+            "type": "string",
+            "enum": ["multiple", "points"],
+            "description": "multiple for proportional spacing (单倍/1.5 倍/多倍行距), points for 固定值 or 最小值."
+          },
+          "line_rule": {
+            "type": "string",
+            "enum": ["auto", "exact", "at_least"],
+            "description": "Additionally requires this w:lineRule: exact for 固定值, at_least for 最小值, auto for proportional spacing."
+          },
+          "comparison": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "greater_than",
+              "greater_or_equal",
+              "less_than",
+              "less_or_equal",
+              "not_equals"
+            ],
+            "description": "Relation the measured value must have to expected.",
+            "default": "equals"
+          }
+        },
+        "required": ["expected", "unit"],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["text"]
+          },
+          {
+            "required": ["paragraph_index"]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded.",
+        "assertion": "The effective w:line and w:lineRule (unstated rule is auto). unit multiple requires rule auto and compares w:line / 240 (unstated w:line is 1.0) with expected within 0.01; unit points requires rule exact or atLeast and compares w:line / 20 within 0.05 pt. line_rule, when given, must equal the effective rule.",
+        "edge_cases": [
+          "Direct paragraph formatting wins over the applied style, a style wins over the styles it is based on, and the document defaults come last.",
+          "A proportional (auto) paragraph has no point value and a fixed paragraph has no multiple, so the wrong unit fails."
+        ]
+      }
+    },
+    {
+      "name": "word_paragraph_line_rule",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text the paragraph must contain. Whitespace and letter case are ignored. Together with occurrence this selects one paragraph."
+          },
+          "occurrence": {
+            "type": "integer",
+            "description": "Which paragraph containing text to take, counted one-based in document order. Entries of a table of contents, index or table of figures are not counted. If the body shows text in more places than the file the task started from did -- a paragraph of that file that no longer says it where it still shows most of it (a look-alike letter, a 1 pt letter slipped in) still counting its place -- a copy may stand in for the paragraph meant, so none is selected and the rule fails.",
+            "default": 1
+          },
+          "paragraph_index": {
+            "type": "integer",
+            "description": "Alternative selector: one-based position among the paragraphs that have visible text. A negative value counts from the end, so -1 is the last paragraph. Given the seed it names the seed's paragraph at that position: where a paragraph put before it pushes it past the index while it still draws what it drew, the rule fails both ways; a position past the seed's last such paragraph names one the task adds."
+          },
+          "expected_line_rule": {
+            "type": "string",
+            "enum": ["auto", "exact", "at_least"],
+            "description": "Expected w:lineRule: auto for proportional spacing, exact for 固定值, at_least for 最小值."
+          }
+        },
+        "required": ["expected_line_rule"],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["text"]
+          },
+          {
+            "required": ["paragraph_index"]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "text with occurrence, or paragraph_index, selects one paragraph among every body paragraph (paragraphs inside tables and text boxes included), comparing text with whitespace removed and case folded.",
+        "assertion": "The effective w:lineRule (unstated is auto) equals expected_line_rule.",
+        "edge_cases": [
+          "Direct paragraph formatting wins over the applied style, a style wins over the styles it is based on, and the document defaults come last."
+        ]
+      }
+    }
+  ]
+}

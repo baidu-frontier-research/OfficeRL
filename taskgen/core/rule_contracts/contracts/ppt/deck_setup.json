@@ -1,0 +1,233 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_slide_aspect_ratio",
+      "layout_dependent": true,
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_ratio": {
+            "type": "string",
+            "enum": ["4:3", "16:9"],
+            "description": "The shape the slides must have."
+          }
+        },
+        "required": [
+          "expected_ratio"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads p:sldSz and divides the width by the height.",
+        "assertion": "The ratio is expected_ratio, within three hundredths.",
+        "edge_cases": [
+          "The measured ratio decides, not the p:sldSz@type label, which a deck resized by hand no longer states correctly."
+        ]
+      }
+    },
+    {
+      "name": "ppt_show_loop",
+      "params_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads p:showPr@loop.",
+        "assertion": "The show properties state that the show loops, or set a kiosk show, which loops whether or not loop is stated.",
+        "edge_cases": [
+          "A deck stating no show properties does not loop.",
+          "A kiosk show loops whether or not loop is stated."
+        ]
+      }
+    },
+    {
+      "name": "ppt_first_slide_hides_slide_number",
+      "params_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the placeholders and the text fields the first slide carries.",
+        "assertion": "The first slide carries neither a slide-number placeholder nor a slidenum field (a:fld type=\"slidenum\") in any text box it draws.",
+        "edge_cases": [
+          "PowerPoint prints a placeholder's number only where the slide itself carries the placeholder, so a first slide without one shows none however its layout's placeholders are set up.",
+          "A slidenum field in an ordinary text box on the layout or master is drawn on the slide unless the slide (or, for the master, the layout) hides background graphics with showMasterSp=\"0\"; such a field shows the number on the first slide."
+        ]
+      }
+    },
+    {
+      "name": "ppt_master_slide_number_bottom_center",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "master_index": {
+            "type": "integer",
+            "description": "One-based position of the master among the presentation's masters.",
+            "default": 1
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the slide-number placeholders (p:ph type sldNum in p:nvSpPr/p:nvPr) of the layouts the deck's slides apply under this master. Each takes the master's slide-number placeholder for any position, inset or list style it leaves unstated. The master's own placeholder is read alone only when no slide applies one of its layouts.",
+        "assertion": "Every applied layout that carries a slide-number placeholder prints it at the bottom centre: the placeholder's centre is in the lowest third of the slide and in the middle third across, and the number itself is printed within the middle third -- at the text area's middle when its paragraph is centred, against the right or left edge of the text area (inside lIns/rIns, 91440 EMU by default) when aligned to that side, and across the whole text area when distributed. At least one applied layout carries one, and the placeholder holds an a:fld type=\"slidenum\".",
+        "edge_cases": [
+          "Bottom centre is read against the slide's size rather than a fixed measurement, so it means the same thing on a 4:3 and on a 16:9 deck.",
+          "PowerPoint's default slide-number placeholder aligns right, so a wide box moved to the middle still prints the number against its right edge and fails.",
+          "A p:ph written outside p:nvPr is not a placeholder.",
+          "A text inset that is not a valid measurement fails.",
+          "A layout that moves the number elsewhere moves it on every slide built from it, whatever the master says.",
+          "A slide whose layout has no slide-number placeholder shows no number; such a layout is not judged, but a deck where no applied layout carries one fails.",
+          "Typed text in the placeholder prints the same figure on every slide and fails.",
+          "LibreOffice writes an empty master and repeats the placeholders on every layout, which is read the same way.",
+          "Alignment resolves from the paragraph pPr, then the placeholder's lstStyle, then those of the placeholders it inherits from (a slide's layout's, then the master's), then the master otherStyle; an inherited placeholder's own paragraph pPr aligns nothing on the placeholder taking from it.",
+          "A slide carrying a slide-number placeholder of its own prints the number where that placeholder says, taking what it leaves unstated from its layout's and then the master's, so each such placeholder holding a slidenum field has to print the number at the bottom centre too: moving the master's placeholder alone leaves those slides numbered where they were."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_width_cm": {"type": "number", "description": "How wide the slides are, in centimetres."},
+          "expected_height_cm": {"type": "number", "description": "How high they are, in centimetres."}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the slide size the presentation part states.",
+        "assertion": "Each stated measurement has to match, to within half a millimetre.",
+        "edge_cases": [
+          "ppt_slide_aspect_ratio recognises the three shapes PowerPoint offers; this reads the measurement itself, which is what a task setting a custom size asks for.",
+          "A rule stating neither measurement fails, because it then asserts nothing.",
+          "A presentation stating no p:sldSz has no size the schema defines, and fails."
+        ]
+      }
+    },
+    {
+      "name": "ppt_slide_number_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "expected_present": {
+            "type": "boolean",
+            "description": "Whether each addressed slide must show its number, or none of them may.",
+            "default": true
+          },
+          "skip_first_slide": {
+            "type": "boolean",
+            "description": "Leave the first slide out, as a deck whose title slide shows no number does.",
+            "default": false
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads, on each addressed slide, the a:fld fields in the text boxes it draws: its own, and those on its layout's and master's background graphics while it shows them (showMasterSp).",
+        "assertion": "Every addressed slide carries an a:fld@type slidenum field when expected_present is true, and none does when it is false.",
+        "edge_cases": [
+          "A number in a layout or master placeholder but not carried onto the slide is not shown by the slide; one in an ordinary text box on the layout or master is.",
+          "With skip_first_slide and no slide named, a one-slide deck addresses nothing and fails.",
+          "expected_present false also needs the seed the task started from, since deleting a numbered slide moves the next one into its place: it reads the submission's slide at position slide, as expected_present true does, and the seed's slide at that position wherever it now sits (a copy of it the task added, saying what it said, included), and the rule has to hold on each, since either may be the slide the task meant: a slide added before the seed's moves the seed's on, and the seed's slide left as it was still fails the rule. The seed's slide there deleted or another slide put in its place leaves which slide the task meant unsettled, and the rule fails; a position past the seed's last slide is a slide the task added and is read as it is; without the seed it fails. Text around a deleted number does not matter. Without slide every seed slide the rule addresses is followed to wherever the submission now has it and read there, with the slides the task added; a seed slide the submission no longer carries fails the rule unless it showed no slide number, since deleting it took no number away."
+        ]
+      },
+      "variants": [
+        { "name": "show", "params": {"expected_present": true, "skip_first_slide": false} },
+        { "name": "show_after_cover", "params": {"expected_present": true, "skip_first_slide": true} },
+        { "name": "hide", "params": {"expected_present": false} }
+      ]
+    },
+    {
+      "name": "ppt_slide_number_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "expected_color": {
+            "type": "string",
+            "description": "The colour every slide number must render in, as six hex digits, a colour name such as red or light blue, or a theme slot such as accent1 or Text 1."
+          },
+          "tolerance": {
+            "type": "number",
+            "description": "How far each of red, green and blue, from 0 to 255, may stray from expected_color. Defaults to 2, the per-channel window every PPT colour rule allows for a swatch a resave rounds a shade differently.",
+            "default": 2
+          }
+        },
+        "required": [
+          "expected_color"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads each a:fld@type slidenum field the addressed slides show (text boxes on the layout's and master's background graphics included) and resolves its colour through its own a:rPr, its shape's list style, the same placeholder on the layout and master, and the master's text style, turning a scheme colour into sRGB through the master's colour map and the theme.",
+        "assertion": "At least one slide number is found, and every one renders within tolerance of expected_color on each channel.",
+        "edge_cases": [
+          "A number whose colour nothing states renders in the theme's text colour.",
+          "The nearest fill of any kind decides: a number whose nearest fill is a:gradFill, a:noFill or another fill but a:solidFill renders in no one colour and fails.",
+          "lumMod, lumOff, tint and shade are applied the way PowerPoint lightens and darkens a theme colour.",
+          "A scheme slot name in expected_color (accent1, tx1 or \"Text 1\", bg1 or \"Background 1\") matches only the unmodified slot; a darker or lighter swatch of it has to be stated as the hex colour it renders as."
+        ]
+      }
+    },
+    {
+      "name": "ppt_document_property",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "property": {
+            "type": "string",
+            "enum": [
+              "title",
+              "author",
+              "subject",
+              "keywords"
+            ],
+            "description": "Which document property File > Info shows to check."
+          },
+          "expected_text": {
+            "type": "string",
+            "description": "What the property must say; for keywords, the keywords separated by semicolons or commas."
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "contains"
+            ],
+            "default": "equals",
+            "description": "Whether the property must be the text or hold it."
+          }
+        },
+        "required": [
+          "property",
+          "expected_text"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the core properties part the package's _rels/.rels names, and in it dc:title, dc:creator (the author), dc:subject or cp:keywords.",
+        "assertion": "The property is expected_text, or holds it with relation contains, compared with whitespace removed and letter case folded. Keywords are compared as sets split at semicolons, commas and spaces: equals asks for the same keywords, contains for the named ones among them.",
+        "edge_cases": [
+          "A property the part does not state is empty and matches no text.",
+          "LibreOffice writes keywords back separated by spaces, which reads the same."
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,413 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_shape_position",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the object by the text it shows, by the name the file records for it, or by its alternative text, compared with whitespace removed and letter case folded."
+          },
+          "expected_left_cm": {
+            "type": "number",
+            "description": "How far the object's left edge must sit from the left edge of the slide, in centimetres."
+          },
+          "expected_top_cm": {
+            "type": "number",
+            "description": "How far the object's top edge must sit from the top of the slide, in centimetres."
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "expected_left_cm"
+            ]
+          },
+          {
+            "required": [
+              "expected_top_cm"
+            ]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "Selects the objects answering to the text and reads the offset of the rectangle each is drawn in, in EMUs.",
+        "assertion": "One selected object's offset matches every coordinate the rule states, within half a millimetre.",
+        "edge_cases": [
+          "Only the coordinates the rule states are compared, so a task about the top edge alone says nothing about the left one.",
+          "The rectangle is the one the object is drawn in: a placeholder takes the offset and the extent it does not state, each on its own, from where its layout or master puts it (python-pptx moves an inheriting placeholder by writing a:off alone), and a shape inside a group is mapped through the group's chOff/chExt, then mirrored and turned with the group's flipH, flipV and rot about the group's centre, keeping its size, as LibreOffice writes a group's members when it saves. An object with no position anywhere in that chain fails.",
+          "A group answers only to its own name or alternative text, not to the text its members show; where an object inside a group answers, that object is the one read, not the group.",
+          "An object in an mc:AlternateContent branch PowerPoint does not take is not on the slide.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "A \"|\" in the label is part of it, not a separator: \"Lumen/Sonic | Field Notes\" selects only an object showing, or named, that whole phrase, never one showing only \"Lumen/Sonic\".",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from has an object answering to text on the parts the rule reads, and more objects stand for it on the submission's parts than on the parts of the seed's slides now at those positions -- a copy of the label tucked in a corner, one saying it exactly while the original says it inside more included, or the original renamed beside a copy under its name -- which object the task means cannot be told, so the rule fails, as any rule asking the opposite of it does. An object stands for the seed's when it answers as closely, or when it can be the seed's object kept although it no longer answers: of its kind and drawing the same image, saying nearly what it said (renamed, which nobody sees, or a letter swapped for a look-alike), or, saying nothing or nearly the same, drawn where it was; an object counts for the seed object it resembles most, so another object of its kind that the task moved into the place one left is that object moved, not this one kept. Without the seed every object answering answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_shape_centered",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the object by the text it shows, by the name the file records for it, or by its alternative text, compared with whitespace removed and letter case folded."
+          },
+          "axis": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both"
+            ],
+            "description": "Which way the object must be centred.",
+            "default": "horizontal"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the objects answering to the text, reads the rectangle each is drawn in, and compares the middle of the object with the middle of the slide.",
+        "assertion": "One selected object's middle is within a tenth of a centimetre of the slide's middle on every axis asked for.",
+        "edge_cases": [
+          "The slide's own size decides where the middle is, so the rule means the same thing on a 4:3 and on a 16:9 deck.",
+          "The rectangle is the one the object is drawn in: a placeholder takes the offset and the extent it does not state, each on its own, from where its layout or master puts it (python-pptx moves an inheriting placeholder by writing a:off alone), and a shape inside a group is mapped through the group's chOff/chExt, then mirrored and turned with the group's flipH, flipV and rot about the group's centre, keeping its size, as LibreOffice writes a group's members when it saves. An object with no position anywhere in that chain fails.",
+          "A group answers only to its own name or alternative text, not to the text its members show; where an object inside a group answers, that object is the one read, not the group.",
+          "An object in an mc:AlternateContent branch PowerPoint does not take is not on the slide.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "A \"|\" in the label is part of it, not a separator: \"Lumen/Sonic | Field Notes\" selects only an object showing, or named, that whole phrase, never one showing only \"Lumen/Sonic\".",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from has an object answering to text on the parts the rule reads, and more objects stand for it on the submission's parts than on the parts of the seed's slides now at those positions -- a copy of the label tucked in a corner, one saying it exactly while the original says it inside more included, or the original renamed beside a copy under its name -- which object the task means cannot be told, so the rule fails, as any rule asking the opposite of it does. An object stands for the seed's when it answers as closely, or when it can be the seed's object kept although it no longer answers: of its kind and drawing the same image, saying nearly what it said (renamed, which nobody sees, or a letter swapped for a look-alike), or, saying nothing or nearly the same, drawn where it was; an object counts for the seed object it resembles most, so another object of its kind that the task moved into the place one left is that object moved, not this one kept. Without the seed every object answering answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_shapes_share_top",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "first_text": {
+            "type": "string",
+            "description": "The text shown by the first of the two text boxes."
+          },
+          "second_text": {
+            "type": "string",
+            "description": "The text shown by the second of the two text boxes."
+          }
+        },
+        "required": [
+          "first_text",
+          "second_text"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every p:sp on the addressed slides and takes the ones showing first_text and second_text.",
+        "assertion": "One shape showing first_text and a different shape showing second_text have top edges within a tenth of a centimetre of each other.",
+        "edge_cases": [
+          "Text is compared with whitespace removed and letter case folded, because a phrase typed once is stored as however many runs PowerPoint chose.",
+          "Without slide, every slide answers.",
+          "The rectangle is the one the object is drawn in: a placeholder takes the offset and the extent it does not state, each on its own, from where its layout or master puts it (python-pptx moves an inheriting placeholder by writing a:off alone), and a shape inside a group is mapped through the group's chOff/chExt, then mirrored and turned with the group's flipH, flipV and rot about the group's centre, keeping its size, as LibreOffice writes a group's members when it saves. An object with no position anywhere in that chain fails.",
+          "The two phrases have to be shown by two different text boxes; one box showing both does not count.",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from shows the text and the submission shows it in more text boxes on the addressed slides than the seed's slides now at those positions did (a slide put in front of the seed's slide at an addressed position is weighed together with the seed's slide, moved on, so a recoloured copy or a new slide saying the phrase put there counts beside it; a slide the task added past the seed's slides is weighed against nothing) -- the phrase again in a 1 pt run, in another text box, or inside more text such as \"phrase。\" -- which box the task means cannot be told, so the rule and its negation both fail. A box the seed showed the text in that an edit made stop showing it while it looks the same -- a letter swapped for a look-alike (a Cyrillic о for an o), a 1 pt letter slipped inside it -- still counts, so the disabled original and a copy are two boxes. Boxes are counted as the rule reads them; without the seed every box answers."
+        ]
+      }
+    },
+    {
+      "name": "ppt_shape_geometry",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "part": {
+            "type": "string",
+            "enum": [
+              "slide",
+              "layout",
+              "master"
+            ],
+            "description": "Which part holds the shape: the slide itself, the layout it applies, or the master behind that layout.",
+            "default": "slide"
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the object by the text it shows, by the name the file records for it, or by its alternative text, compared with whitespace removed and letter case folded."
+          },
+          "expected_geometry": {
+            "type": "string",
+            "description": "The preset shape the object must be drawn as, named as DrawingML spells it (rect, roundRect, ellipse, triangle, rightArrow) or, for a common preset, by the name the English or Chinese Insert > Shapes gallery gives it (Rectangle, 矩形, Oval, 椭圆, Isosceles Triangle, 等腰三角形)."
+          }
+        },
+        "required": [
+          "expected_geometry"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the objects answering to the text on the slides, or on the layouts or masters they apply, and reads a:prstGeom@prst of each object's own p:spPr.",
+        "assertion": "One selected object's preset is expected_geometry, after the gallery's names for the common presets are translated; case, spacing and punctuation are ignored.",
+        "edge_cases": [
+          "A label the whole deck shares is drawn once on the layout, which is what part reaches.",
+          "An object drawn with a custom geometry states no preset and fails.",
+          "A straight line matches either of its preset names, line and straightConnector1 (the gallery's Line and Straight Arrow Connector), since LibreOffice saves PowerPoint's line as straightConnector1.",
+          "A placeholder whose p:spPr states no geometry is drawn as the same placeholder on its layout, then on its master, and as a rectangle (rect) when none of them states one.",
+          "A group draws no preset of its own; the presets inside it are its members'. A group answers only to its own name or alternative text, not to the text its members show; where an object inside a group answers, that object is the one read, not the group.",
+          "An object in an mc:AlternateContent branch PowerPoint does not take is not on the slide.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "A \"|\" in the label is part of it, not a separator: \"Lumen/Sonic | Field Notes\" selects only an object showing, or named, that whole phrase, never one showing only \"Lumen/Sonic\".",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from has an object answering to text on the parts the rule reads, and more objects stand for it on the submission's parts than on the parts of the seed's slides now at those positions -- a copy of the label tucked in a corner, one saying it exactly while the original says it inside more included, or the original renamed beside a copy under its name -- which object the task means cannot be told, so the rule fails, as any rule asking the opposite of it does. An object stands for the seed's when it answers as closely, or when it can be the seed's object kept although it no longer answers: of its kind and drawing the same image, saying nearly what it said (renamed, which nobody sees, or a letter swapped for a look-alike), or, saying nothing or nearly the same, drawn where it was; an object counts for the seed object it resembles most, so another object of its kind that the task moved into the place one left is that object moved, not this one kept. Without the seed every object answering answers.",
+          "LibreOffice saves a title, centred-title or subtitle placeholder (p:ph type title, ctrTitle or subTitle) as a rectangle whatever preset it was given, and offers no Change Shape for it, so the preset of a slide's title or subtitle placeholder cannot be set in LibreOffice: a task does not ask for it. A content or text placeholder given another preset is saved as an ordinary shape keeping it."
+        ]
+      }
+    },
+    {
+      "name": "ppt_shape_relative_position",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the object by the text it shows, by the name the file records for it, or by its alternative text, compared with whitespace removed and letter case folded."
+          },
+          "anchor_text": {
+            "type": "string",
+            "description": "Select the object the first one is placed against, the same way text selects the first."
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "above",
+              "below",
+              "left_of",
+              "right_of"
+            ],
+            "description": "Which side of the anchor object the first object must be on."
+          },
+          "max_gap_cm": {
+            "type": "number",
+            "description": "The most the two facing edges may stand apart, in centimetres. Omit to allow any distance."
+          }
+        },
+        "required": [
+          "slide",
+          "text",
+          "anchor_text",
+          "relation"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the objects the slide draws that answer to text and to anchor_text, the members of groups included, and reads the rectangle each is drawn in: a:xfrm for a shape, a picture, a connector or a group, p:xfrm for a table or a chart.",
+        "assertion": "One text object is on the relation side of one anchor object: for below its top edge is at or under the anchor's bottom edge and the two overlap left to right; above, left_of and right_of are the same with the sides and axes exchanged. With max_gap_cm the facing edges are at most that far apart.",
+        "edge_cases": [
+          "The facing edges may overlap by a tenth of a centimetre, which is as close as a position the author set can be stored.",
+          "An object off to one side, not overlapping the anchor left to right, is neither above nor below it.",
+          "A placeholder takes the offset and the extent it does not state, each on its own, from the same placeholder on its layout, or failing that on its master: python-pptx moves an inheriting placeholder by writing a:off alone.",
+          "An object inside a group is read where it is drawn, its rectangle mapped through every enclosing group's chOff/chExt and mirrored and turned with the group's flipH, flipV and rot about the group's centre, keeping its size, and it is selected itself rather than through the group. A group and an object inside it are never compared with each other.",
+          "An object is never placed against itself, so text and anchor_text naming the same object fails.",
+          "A group answers only to its own name or alternative text, not to the text its members show.",
+          "An object in an mc:AlternateContent branch PowerPoint does not take is not on the slide.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "A \"|\" in the label is part of it, not a separator: \"Lumen/Sonic | Field Notes\" selects only an object showing, or named, that whole phrase, never one showing only \"Lumen/Sonic\".",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from has an object answering to text on the parts the rule reads, and more objects stand for it on the submission's parts than on the parts of the seed's slides now at those positions -- a copy of the label tucked in a corner, one saying it exactly while the original says it inside more included, or the original renamed beside a copy under its name -- which object the task means cannot be told, so the rule fails, as any rule asking the opposite of it does. An object stands for the seed's when it answers as closely, or when it can be the seed's object kept although it no longer answers: of its kind and drawing the same image, saying nearly what it said (renamed, which nobody sees, or a letter swapped for a look-alike), or, saying nothing or nearly the same, drawn where it was; an object counts for the seed object it resembles most, so another object of its kind that the task moved into the place one left is that object moved, not this one kept. Without the seed every object answering answers.",
+          "An object turned by its own rot covers the upright box of its turned rectangle: a bar turned upright covers an upright strip, wherever its unturned box would lie."
+        ]
+      },
+      "variants": [
+        { "name": "above", "params": {"relation": "above"} },
+        { "name": "below", "params": {"relation": "below"} },
+        { "name": "left_of", "params": {"relation": "left_of"} },
+        { "name": "right_of", "params": {"relation": "right_of"} },
+        { "name": "close_below", "params": {"relation": "below", "max_gap_cm": [0.3, 0.5, 1.0]} },
+        { "name": "close_right_of", "params": {"relation": "right_of", "max_gap_cm": [0.3, 0.5, 1.0]} }
+      ]
+    },
+    {
+      "name": "ppt_shape_in_region",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the object by the text it shows, by the name the file records for it, or by its alternative text, compared with whitespace removed and letter case folded."
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "top",
+              "bottom",
+              "left",
+              "right",
+              "top_left",
+              "top_right",
+              "bottom_left",
+              "bottom_right",
+              "center"
+            ],
+            "description": "Which part of the slide the object must sit in: against one side, in a corner, or in the middle."
+          }
+        },
+        "required": [
+          "slide",
+          "text",
+          "region"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects the objects the slide draws that answer to text, the members of groups included, reads the rectangle each is drawn in, and compares its centre with the slide size in p:sldSz.",
+        "assertion": "One selected object sits in region. For a side, its centre is past the slide's midline towards that side and its edge on that side is within a quarter of the slide's width or height of the slide's own edge; a corner holds for both of its sides at once; for center, its centre is in the middle third both across and down.",
+        "edge_cases": [
+          "A centre exactly on a midline is on neither side.",
+          "An object merely on the right half, standing well away from the right edge, is not at the right side.",
+          "The slide's own size decides where the halves are, so the rule means the same on a 4:3 and a 16:9 deck.",
+          "A placeholder takes the offset and the extent it does not state, each on its own, from the same placeholder on its layout, or failing that on its master: python-pptx moves an inheriting placeholder by writing a:off alone.",
+          "An object inside a group is read where it is drawn, its rectangle mapped through every enclosing group's chOff/chExt and mirrored and turned with the group's flipH, flipV and rot about the group's centre, keeping its size, and it is selected itself rather than through the group, which answers only to its own name or alternative text.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "A \"|\" in the label is part of it, not a separator: \"Lumen/Sonic | Field Notes\" selects only an object showing, or named, that whole phrase, never one showing only \"Lumen/Sonic\".",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from has an object answering to text on the parts the rule reads, and more objects stand for it on the submission's parts than on the parts of the seed's slides now at those positions -- a copy of the label tucked in a corner, one saying it exactly while the original says it inside more included, or the original renamed beside a copy under its name -- which object the task means cannot be told, so the rule fails, as any rule asking the opposite of it does. An object stands for the seed's when it answers as closely, or when it can be the seed's object kept although it no longer answers: of its kind and drawing the same image, saying nearly what it said (renamed, which nobody sees, or a letter swapped for a look-alike), or, saying nothing or nearly the same, drawn where it was; an object counts for the seed object it resembles most, so another object of its kind that the task moved into the place one left is that object moved, not this one kept. Without the seed every object answering answers.",
+          "An object turned by its own rot covers the upright box of its turned rectangle: a bar turned upright covers an upright strip, wherever its unturned box would lie."
+        ]
+      },
+      "variants": [
+        { "name": "top", "params": {"region": "top"} },
+        { "name": "bottom", "params": {"region": "bottom"} },
+        { "name": "left", "params": {"region": "left"} },
+        { "name": "right", "params": {"region": "right"} },
+        { "name": "top_left", "params": {"region": "top_left"} },
+        { "name": "top_right", "params": {"region": "top_right"} },
+        { "name": "bottom_left", "params": {"region": "bottom_left"} },
+        { "name": "bottom_right", "params": {"region": "bottom_right"} },
+        { "name": "center", "params": {"region": "center"} }
+      ]
+    },
+    {
+      "name": "ppt_shapes_no_overlap",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Two or more objects, each named by the text it shows, its recorded name, or its alternative text."
+          }
+        },
+        "required": [
+          "slide",
+          "texts"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Selects, for each entry of texts, the objects the slide draws that answer to it, the members of groups included, and reads the rectangle each is drawn in.",
+        "assertion": "Every entry selects at least one object, and no object selected by one entry overlaps an object selected by another by more than a tenth of a centimetre both across and down.",
+        "edge_cases": [
+          "Rectangles are compared unrotated, as their a:off and a:ext state them.",
+          "Two entries answering to the same object do not make it overlap itself.",
+          "A placeholder takes the offset and the extent it does not state, each on its own, from the same placeholder on its layout, or failing that on its master: python-pptx moves an inheriting placeholder by writing a:off alone.",
+          "An object inside a group is read where it is drawn, its rectangle mapped through every enclosing group's chOff/chExt and mirrored and turned with the group's flipH, flipV and rot about the group's centre, keeping its size, and it is selected itself rather than through the group. A group and an object inside it are never compared with each other.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "A \"|\" in the label is part of it, not a separator: \"Lumen/Sonic | Field Notes\" selects only an object showing, or named, that whole phrase, never one showing only \"Lumen/Sonic\".",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from has an object answering to text on the parts the rule reads, and more objects stand for it on the submission's parts than on the parts of the seed's slides now at those positions -- a copy of the label tucked in a corner, one saying it exactly while the original says it inside more included, or the original renamed beside a copy under its name -- which object the task means cannot be told, so the rule fails, as any rule asking the opposite of it does. An object stands for the seed's when it answers as closely, or when it can be the seed's object kept although it no longer answers: of its kind and drawing the same image, saying nearly what it said (renamed, which nobody sees, or a letter swapped for a look-alike), or, saying nothing or nearly the same, drawn where it was; an object counts for the seed object it resembles most, so another object of its kind that the task moved into the place one left is that object moved, not this one kept. Without the seed every object answering answers.",
+          "An object turned by its own rot covers the upright box of its turned rectangle: a bar turned upright covers an upright strip, wherever its unturned box would lie."
+        ]
+      }
+    },
+    {
+      "name": "ppt_shape_z_order",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order."
+          },
+          "text": {
+            "type": "string",
+            "description": "Select the object by the text it shows, by the name the file records for it, or by its alternative text, compared with whitespace removed and letter case folded."
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "back",
+              "front",
+              "behind",
+              "in_front_of"
+            ],
+            "description": "Where the object sits in the stacking order: behind everything, in front of everything, or behind or in front of the anchor object."
+          },
+          "anchor_text": {
+            "type": "string",
+            "description": "For behind and in_front_of, the object it is stacked against, selected the way text selects the first. Leave it out for back and front."
+          }
+        },
+        "required": [
+          "slide",
+          "text",
+          "position"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the objects the slide draws in document order, which is the order they are painted in: the tree lists objects back to front and a group paints its members, in their own order, at its place. Selects those answering to text and anchor_text, the members of groups included.",
+        "assertion": "For back nothing but the groups one selected object is drawn inside is painted before it, and for front nothing but its own members is painted after it; for behind one selected object is painted before one anchor object, and for in_front_of after it.",
+        "edge_cases": [
+          "For back and front the slide's date, footer, slide-number and header placeholders (p:ph type dt, ftr, sldNum, hdr) are left out: LibreOffice writes them after every other object on saving, whatever was brought to the front.",
+          "anchor_text is required for behind and in_front_of and rejected for back and front.",
+          "An object in an mc:AlternateContent branch PowerPoint does not take is not on the slide.",
+          "A group and an object inside it are never stacked against each other. A group answers only to its own name or alternative text, not to the text its members show.",
+          "A label naming a shape is compared with whitespace removed and letter case folded, and a number in it is never cut short: \"Title 1\" does not answer to a shape named or saying \"Title 10\".",
+          "A \"|\" in the label is part of it, not a separator: \"Lumen/Sonic | Field Notes\" selects only an object showing, or named, that whole phrase, never one showing only \"Lumen/Sonic\".",
+          "Only the objects the slide draws are read: one lying wholly beyond the slide's edges (p:sldSz), placed where its own a:xfrm, the one its placeholder inherits from the layout or master, and every enclosing group's put it, is shown by neither application and says nothing on the slide. One turned by its own or a group's rot is beyond only when no turn could bring it onto the slide, and one touching an edge is on it. A text box's text overflowing its frame is drawn past it -- above a bottom-anchored frame, below a top-anchored one, both ways from a centred one, past the side its alignment grows it towards when it does not wrap, at the size a shrink-to-fit body's fontScale draws it -- however its body fits text, so a frame starting just off the slide whose text reaches onto it is on the slide. A table lies where its grid's columns and rows lay it out, not where its frame's a:ext reaches.",
+          "Where the seed the task started from has an object answering to text on the parts the rule reads, and more objects stand for it on the submission's parts than on the parts of the seed's slides now at those positions -- a copy of the label tucked in a corner, one saying it exactly while the original says it inside more included, or the original renamed beside a copy under its name -- which object the task means cannot be told, so the rule fails, as any rule asking the opposite of it does. An object stands for the seed's when it answers as closely, or when it can be the seed's object kept although it no longer answers: of its kind and drawing the same image, saying nearly what it said (renamed, which nobody sees, or a letter swapped for a look-alike), or, saying nothing or nearly the same, drawn where it was; an object counts for the seed object it resembles most, so another object of its kind that the task moved into the place one left is that object moved, not this one kept. Without the seed every object answering answers."
+        ]
+      },
+      "variants": [
+        { "name": "back", "params": {"position": "back"} },
+        { "name": "front", "params": {"position": "front"} },
+        { "name": "behind", "params": {"position": "behind"} },
+        { "name": "in_front_of", "params": {"position": "in_front_of"} }
+      ]
+    }
+  ]
+}

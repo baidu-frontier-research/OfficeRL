@@ -1,0 +1,306 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_slide_has_table",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:tbl the addressed slides draw, in document order, and within each the cells row and column address.",
+        "assertion": "The addressed slides draw at least one table.",
+        "edge_cases": [
+          "A table inside a group still answers, because every a:tbl on the slide is read.",
+          "Without slide, every slide's tables answer.",
+          "A table hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it."
+        ]
+      }
+    },
+    {
+      "name": "ppt_table_dimensions",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "expected_row_count": {
+            "type": "integer",
+            "description": "How many rows the table must be laid out in."
+          },
+          "expected_column_count": {
+            "type": "integer",
+            "description": "How many columns the table must be laid out in."
+          }
+        },
+        "required": [
+          "expected_row_count",
+          "expected_column_count"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:tbl the addressed slides draw, in document order, and within each the cells row and column address.",
+        "assertion": "One table has exactly expected_row_count rows, its a:tblGrid holds exactly expected_column_count a:gridCol, and every row holds exactly that many a:tc.",
+        "edge_cases": [
+          "A merged cell is still written to the file, so every row states the number of columns the grid has.",
+          "Without slide, every slide's tables answer.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it."
+        ]
+      }
+    },
+    {
+      "name": "ppt_table_cell_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical row. Omit to address every row of the table."
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical column. Omit to address every column of the table."
+          },
+          "expected_text": {
+            "type": "string",
+            "description": "The phrase asserted about the addressed cells."
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "contains",
+              "equals"
+            ],
+            "description": "Whether the cell must contain expected_text or say exactly that.",
+            "default": "contains"
+          }
+        },
+        "required": [
+          "expected_text"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:tbl the addressed slides draw, in document order, and within each the cells row and column address.",
+        "assertion": "One addressed cell contains expected_text, or says exactly that when relation is \"equals\".",
+        "edge_cases": [
+          "Text is compared with whitespace removed and letter case folded, because a phrase typed once is stored as however many runs PowerPoint chose.",
+          "A row or column beyond the table's size addresses no cell there, so a table too small to hold it never answers.",
+          "Omitting row or column widens the search to that whole dimension, and omitting both to every cell of the table.",
+          "A table hidden in the Selection Pane (p:cNvPr@hidden), or inside a hidden group, is not drawn, and neither is one lying wholly beyond the slide's edges: it is not on the slide.",
+          "A position swallowed by a merge reads the merged cell drawn over it, not the text the swallowed a:tc keeps.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it."
+        ]
+      }
+    },
+    {
+      "name": "ppt_table_merged_cell",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical row of the cell."
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based physical column of the cell."
+          },
+          "row_span": {
+            "type": "integer",
+            "description": "How many rows the cell must reach across.",
+            "default": 1
+          },
+          "column_span": {
+            "type": "integer",
+            "description": "How many columns the cell must reach across.",
+            "default": 1
+          }
+        },
+        "required": [
+          "row",
+          "column"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the cell at row and column of each table the addressed slides draw.",
+        "assertion": "That cell is not itself a continuation, its a:rowSpan equals row_span and its a:gridSpan equals column_span, and every cell it covers is marked as continued: hMerge in the anchor row, vMerge in the anchor column, and either elsewhere.",
+        "edge_cases": [
+          "The merged cell keeps the row and column it starts at; the cells it swallowed stay in the file marked as continued, and are not what this reads.",
+          "A cell stating no span reaches across one row and one column, which is the default and so describes an unmerged cell.",
+          "A span with no continuation marks on the cells it covers does not merge them, and fails.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it."
+        ]
+      }
+    },
+    {
+      "name": "ppt_table_contains_texts",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "expected_texts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The texts the table must hold, each somewhere in its cells, compared with whitespace removed and letter case folded."
+          }
+        },
+        "required": [
+          "expected_texts"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:tbl on the addressed slides and the text of each of its cells.",
+        "assertion": "One table has, for every entry of expected_texts, a cell containing it.",
+        "edge_cases": [
+          "The texts may be in any cells and in any order; ppt_table_row_text asserts a layout.",
+          "Texts spread over two tables do not count.",
+          "Text a cell swallowed by a merge (hMerge, vMerge) keeps is not drawn and does not count.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it."
+        ]
+      }
+    },
+    {
+      "name": "ppt_table_row_text",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "axis": {
+            "type": "string",
+            "enum": [
+              "row",
+              "column"
+            ],
+            "description": "Whether index names a row or a column.",
+            "default": "row"
+          },
+          "index": {
+            "type": "integer",
+            "description": "One-based position of the row or column."
+          },
+          "expected_texts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What its cells say, in order, compared with whitespace removed and letter case folded. A blank entry keeps its position: an empty cell for equals, any cell for contains."
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "contains"
+            ],
+            "description": "equals: the row or column has exactly these cells; contains: its first cells contain these texts in order.",
+            "default": "equals"
+          }
+        },
+        "required": [
+          "index",
+          "expected_texts"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:tbl on the addressed slides and the cells of the row, or of the column, at index.",
+        "assertion": "In one table the cells say expected_texts in order: every cell equal to its entry and no cell more for equals, or each of the first cells containing its entry for contains.",
+        "edge_cases": [
+          "A row or column past the table's edge does not exist and cannot match.",
+          "A blank entry is a cell position, never dropped: [\"项目\", \"\", \"备注\"] asks for 备注 in the third cell, and with equals for an empty second cell. Entries that are all blank give contains nothing to assert, and it fails.",
+          "A merged cell is one cell of the row or column, read once across the positions it covers; the cells it swallowed (hMerge, vMerge) draw nothing, whatever text their a:tc keeps.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it."
+        ]
+      }
+    },
+    {
+      "name": "ppt_table_column_sorted",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "type": "integer",
+            "description": "One-based slide position in presentation order. Omit to ask about every slide."
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "One-based position of the column."
+          },
+          "order": {
+            "type": "string",
+            "enum": [
+              "ascending",
+              "descending"
+            ],
+            "description": "Which way the column must be sorted.",
+            "default": "ascending"
+          },
+          "header_rows": {
+            "type": "integer",
+            "description": "How many rows at the top are headers and not sorted, counted as physical rows: a header cell merged down two rows is two header rows.",
+            "default": 1
+          },
+          "value_type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number"
+            ],
+            "description": "Whether the cells sort as text or as the numbers they state.",
+            "default": "text"
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every a:tbl on the addressed slides and the cells of column below header_rows.",
+        "assertion": "In one table those cells, at least two of them, are all non-empty and in order: as text in one of the orders Excel and LibreOffice collate it in, or as numbers.",
+        "edge_cases": [
+          "Text sorts as Excel and LibreOffice collate it, the orders the Word table and worksheet sort rules accept: case, accents and width do not count, so \"Émile\" sorts among the E names, and spaces, punctuation and symbols sort before digits, digits before letters. Chinese sorts by pinyin, before Latin letters as LibreOffice's Chinese locale puts it or after them as Excel's does, or by radical and stroke count, as LibreOffice's other locales do. Character-code order is not itself an order; for most Chinese characters it agrees with radical and stroke count.",
+          "Words may be ordered letter by letter, spaces ignored (Newark before New York), or word by word (New York before Newark).",
+          "A number may carry a sign, thousands separators and a fraction, currency symbols (any Unicode Sc character) before or after it, and a unit after it: a percent sign, letters or CJK characters (¥1,200, 1200元, 3.5kg, 12元/件). Other text before the digits, or a unit holding digits or punctuation, is no number and fails.",
+          "Numbers sort by value only within one unit: a column whose cells state different units (1kg and 500g, ¥45 and 45元) has no one numeric order and fails.",
+          "Equal neighbours count as sorted either way.",
+          "A cell merged down the column is read once, and the text the cells it swallowed keep is not read.", "Where the seed's slides now at the addressed positions drew a table, slides drawing more tables leave which table the task means unsettled, and the rule fails both ways: a copy of the table the submission adds - sorted, retyped or resized, shrunk behind another shape or parked off the slide - does not stand in for the one the task is about. A table of the seed's moved, edited or restyled is still the one table, and a table added to slides whose seed drew none is read as it is.", "A table is drawn from its grid: one whose columns (the sum of its a:gridCol widths) lie wholly beyond the slide's edges is not on the slide, however far its frame's a:ext reaches onto it.", "Sorting by a column moves whole rows: where the seed's slides now at the addressed positions drew a table, the sorted table's rows below header_rows have to be the rows one of the seed's tables held there, each with all its cells, as many times each. The column put in order on its own while the rest of each row stays where it was, or the rows out of order deleted, fails."
+        ]
+      },
+      "variants": [
+        { "name": "text_ascending", "params": {"value_type": "text", "order": "ascending"} },
+        { "name": "text_descending", "params": {"value_type": "text", "order": "descending"} },
+        { "name": "number_ascending", "params": {"value_type": "number", "order": "ascending"} },
+        { "name": "number_descending", "params": {"value_type": "number", "order": "descending"} }
+      ]
+    }
+  ]
+}

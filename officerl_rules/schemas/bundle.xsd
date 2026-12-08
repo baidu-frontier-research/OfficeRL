@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  One schema set over every namespace ooxml_schema.py validates, so a part is checked against the
+  global declaration of its root element whichever application wrote it, and a graphicData can
+  resolve the picture, chart, diagram, locked canvas and Word shape it holds. The iso29500-4
+  files are the ISO/IEC 29500-4 (Transitional) schemas as published; microsoft/ holds what the
+  standard leaves out.
+-->
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+  targetNamespace="urn:officerl:ooxml-schema-bundle">
+  <xsd:import namespace="http://schemas.openxmlformats.org/wordprocessingml/2006/main" schemaLocation="iso29500-4/wml.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/presentationml/2006/main" schemaLocation="iso29500-4/pml.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/spreadsheetml/2006/main" schemaLocation="iso29500-4/sml.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/drawingml/2006/main" schemaLocation="iso29500-4/dml-main.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/drawingml/2006/chart" schemaLocation="iso29500-4/dml-chart.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/drawingml/2006/chartDrawing" schemaLocation="iso29500-4/dml-chartDrawing.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/drawingml/2006/diagram" schemaLocation="iso29500-4/dml-diagram.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/drawingml/2006/lockedCanvas" schemaLocation="iso29500-4/dml-lockedCanvas.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/drawingml/2006/picture" schemaLocation="iso29500-4/dml-picture.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" schemaLocation="iso29500-4/dml-spreadsheetDrawing.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" schemaLocation="iso29500-4/dml-wordprocessingDrawing.xsd"/>
+  <xsd:import namespace="urn:schemas-microsoft-com:vml" schemaLocation="iso29500-4/vml-main.xsd"/>
+  <xsd:import namespace="urn:schemas-microsoft-com:office:office" schemaLocation="iso29500-4/vml-officeDrawing.xsd"/>
+  <xsd:import namespace="urn:schemas-microsoft-com:office:word" schemaLocation="iso29500-4/vml-wordprocessingDrawing.xsd"/>
+  <xsd:import namespace="urn:schemas-microsoft-com:office:excel" schemaLocation="iso29500-4/vml-spreadsheetDrawing.xsd"/>
+  <xsd:import namespace="urn:schemas-microsoft-com:office:powerpoint" schemaLocation="iso29500-4/vml-presentationDrawing.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/officeDocument/2006/characteristics" schemaLocation="iso29500-4/shared-additionalCharacteristics.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/officeDocument/2006/bibliography" schemaLocation="iso29500-4/shared-bibliography.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/officeDocument/2006/sharedTypes" schemaLocation="iso29500-4/shared-commonSimpleTypes.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/officeDocument/2006/customXml" schemaLocation="iso29500-4/shared-customXmlDataProperties.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/schemaLibrary/2006/main" schemaLocation="iso29500-4/shared-customXmlSchemaProperties.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" schemaLocation="iso29500-4/shared-documentPropertiesCustom.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" schemaLocation="iso29500-4/shared-documentPropertiesExtended.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes" schemaLocation="iso29500-4/shared-documentPropertiesVariantTypes.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/officeDocument/2006/math" schemaLocation="iso29500-4/shared-math.xsd"/>
+  <xsd:import namespace="http://schemas.openxmlformats.org/officeDocument/2006/relationships" schemaLocation="iso29500-4/shared-relationshipReference.xsd"/>
+  <xsd:import namespace="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" schemaLocation="microsoft/wps.xsd"/>
+</xsd:schema>

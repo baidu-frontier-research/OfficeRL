@@ -1,0 +1,599 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_cell_formula_present",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_present": {
+            "type": "boolean",
+            "description": "Whether the cells compute their values with formulas. False asks for what Paste Values leaves: every cell the task's starting file computes still holds the value its formula gave there, and none computes it.",
+            "default": true
+          }
+        },
+        "required": ["addresses"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the formula of every cell addresses names, on each worksheet sheet names. With expected_present false it reads the file the submission started from (the seed) as well, and keeps only the worksheets on which the seed computes every listed cell with a formula that reads input.",
+        "assertion": "With expected_present true every listed cell has to hold a formula that reads input on one selected worksheet. With expected_present false at least one worksheet has to be kept, and on every kept worksheet every listed cell has to exist, carry no formula element, lie inside no multi-cell array formula's ref, and store the non-empty value the seed's formula had cached there: two numbers are one value when they agree to a relative 1e-9, any other text has to be the same text.",
+        "edge_cases": [
+          "A rule naming no cell fails, because it then asserts nothing.",
+          "A cell holding nothing was cleared rather than converted to its value, so it satisfies neither form; neither does a worksheet the workbook lacks.",
+          "For the negation a cell overwritten with a value other than the one its formula gave, text included, was not pasted over, and a worksheet on which the seed computes no such cells does not answer for the one it does, so a new sheet holding constants in those cells passes nothing.",
+          "Without the seed, or when the seed holds no cached result for a listed cell, the negation fails: nothing tells which value pasting would have left.",
+          "A cached result exists only once an application has computed the formula, so the rule is judged on a copy LibreOffice has recalculated, and a seed it is proved on is resaved through LibreOffice.",
+          "For the negation any formula element makes a cell computed, whatever it states: the follower of a shared formula and a data table's dataTable entry are formulas too.",
+          "A formula reads input when it reads a cell, a range, a defined name or a table, or calls a function reading the workbook, the clock or the environment: one called with no argument (TODAY(), ROW()) other than TRUE(), FALSE(), PI() and NA(), a random number (RAND, RANDBETWEEN, RANDARRAY), or INDIRECT, CELL and INFO. A call of HYPERLINK that is the whole formula counts whatever its arguments: =HYPERLINK(\"#Summary!A1\",\"Back\") makes a link no typed value makes, and both applications show it as a formula. Wrapped in another call it only hands that call its value, so =SUM(HYPERLINK(\"\",1000)) is the total 1000 typed in. A formula computing only from the constants typed into it -- =1234+0, =SUM(1234), =(1234)*1, =ROUND(1234,0), =SUM(2.1E+2), =1+2, =600, =\"abc\" -- shows a value typed in behind an =, which a change to the data never moves: it does not answer the assertion, and a seed cell holding one is not computed. The exponent of a number (the E of 2.1E+2) and the letters of an error literal are not names.",
+          "A formula that is only one constant -- TRUE(), FALSE() or an error literal (#N/A, #DIV/0! ...), which is how LibreOffice stores a typed logical or error value, or a number, a percentage, a string literal or TRUE/FALSE -- behind any unary signs and parentheses (=600, =-(3.5), =\"abc\") is the constant a user typed or pasted, so for the negation such a cell holds that typed value; any other formula, arithmetic on constants (=1234+0) or a call (=SUM(1234)) included, still makes the cell computed rather than pasted over.",
+          "A formula element with no text of its own reads as no formula, unless it shares one, which is resolved.",
+          "A cell inside a multi-cell array formula's ref computes with that formula, though the formula is stored on the top-left cell only."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_formula_contains",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_texts": {
+            "type": "string",
+            "description": "The text the formula is written with, offering alternative spellings separated by \"|\", such as the name of the function the task asks for."
+          }
+        },
+        "required": ["addresses", "expected_texts"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the formula of every cell addresses names, on each worksheet sheet names.",
+        "assertion": "Every listed cell has to hold a formula, and one of the expected texts has to appear in all of them, compared with whitespace removed and case ignored.",
+        "edge_cases": [
+          "One alternative has to be in every cell's formula, so naming two functions is not satisfied by using each of them in a different cell.",
+          "A cell with no formula fails the rule even when another cell's formula matches.",
+          "A \"contains\" expectation matches a whole-token fragment: it may cross whitespace but may not end inside a longer ASCII word, number or cell address, so \"A1\" is not in \"A10\" and \"80\" is not in \"800\". A generated fragment should be a whole word, number or reference.",
+          "A cell inside a multi-cell array formula's ref computes with that formula, though the formula is stored on the top-left cell only.",
+          "Text inside a formula's string literals is not searched, unless the expected text itself contains a quotation mark.",
+          "A TRUE() or FALSE() call, how LibreOffice writes a typed TRUE or FALSE, reads as TRUE or FALSE in the formula and in the expected text alike."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_number_format",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."
+          },
+          "addresses": {
+            "type": "string",
+            "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."
+          },
+          "expected_formats": {
+            "type": "array",
+            "description": "The number-format codes asked for, offered as alternatives, such as \"0.00\" or \"\\\"¥\\\"#,##0.00\".",
+            "items": {
+              "type": "string"
+            }
+          },
+          "format_comparison": {
+            "type": "string",
+            "description": "How each cell's format code has to relate to the codes asked for.",
+            "enum": ["equals", "contains", "not_contains"],
+            "default": "equals"
+          }
+        },
+        "required": ["addresses", "expected_formats"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the number format each cell addresses names is given, resolving the style it inherits, on each worksheet sheet names.",
+        "assertion": "Every listed cell's format code has to relate to one of the expected codes as format_comparison says, comparing both with quoting that changes nothing undone.",
+        "edge_cases": [
+          "Quoting or escaping a character that prints as itself anyway (a space, $ - + / ( ) : ! ^ & ' ~ { } < > = and any non-ASCII character) changes nothing, but a space prints wherever it is written, so yyyy mm dd is not yyyymmdd and 0 % is not 0%; and a quoted code character prints instead of acting: 0\"%\" is not 0%. The _ and * controls that reserve or repeat a character are kept, so \"0_\" is not \"0.00\".",
+          "A cell with no format code satisfies not_contains and nothing else.", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.",
+          "A bracketed colour, condition, elapsed time ([h], [mm], [ss]) or [DBNumN] is compared without regard to case, as is the locale number of a currency or locale tag. A currency part ([$¥-804], [$USD]) is compared as the literal symbol it prints, that symbol keeping its case, so [$¥-804]#,##0.00, \"¥\"#,##0.00 and \\¥#,##0.00 are one format.",
+          "The date and time letters y m d h s, the weekday codes aaa and aaaa, the era letters g and e in a section with no digit placeholder, and the word General are compared without regard to case, since Excel and LibreOffice read them in either case; every other character keeps its case, so 0.00E+00 is not 0.00e+00 and a quoted \"abc\" is not \"ABC\", and AM/PM and A/P markers are compared as written. A bare AM/PM, A/P or 上午/下午 is the 12-hour marker, while the same characters quoted or escaped print as text and leave the hour counting to 24, so yyyy\"年\"m\"月\"d\"日\" 上午/下午h:mm is not the yyyy\\年m\\月d\"日 上午\"/\"下午\"h:mm LibreOffice saves.",
+          "In a date, time or text section -- one with no digit placeholder or General, or with a date or time code -- a bare comma or full stop equals a quoted or escaped one, so dd.mm.yyyy, hh:mm is the dd\\.mm\\.yyyy\", \"hh:mm LibreOffice saves. In a section showing digits a quoted or escaped full stop prints a dot and is not the decimal point: 0\\.00 shows 1234.5 as 12.35, so it is not 0.00.",
+          "A locale number carrying a numeral shape, which LibreOffice writes for a [DBNumN] style where the two show a value alike, is compared as that style and locale: before a date [$-1E000804], [$-1F000804] and [$-20000804] are [DBNum1], [DBNum2] and [DBNum3][$-804] (21-23 likewise for Traditional Chinese, 1B-1D for Japanese, 24-26 for Korean), and the full-width shape (20, 23, 1D) is [DBNum3] in a number or time too. Before a number or a time [DBNum1] and [DBNum2] spell the units (一千二百三十四) the numeral shape leaves out (一二三四), so there they differ.",
+          "A colour and a condition opening a section are compared in either order, so [Blue][>=1000]#,##0 is the [>=1000][BLUE]#,##0 LibreOffice saves.",
+          "Whitespace in an expected code is part of it, a trailing one included: \"#,##0.00_ \" keeps the space its _ reserves the width of, and \"0.00 \", printing a space after the number, is not \"0.00\".",
+          "not_contains is a negation: with sheet omitted or naming several worksheets it has to hold on every selected worksheet holding one of the listed cells, and one such worksheet has to exist, so a second worksheet left as it was does not answer for the one the task changed. The listed cells also have to hold what they held in the seed: a cell cleared, or a row deleted so that the row below moves up into its place, takes the format with it rather than changing it, and answers no negation.",
+          "A cell a merge covers is drawn as the merge's top-left cell and is read as that cell.",
+          "LibreOffice has no 上午/下午 marker (it writes AM/PM, shown as 上午/下午 under a Chinese locale), saves a code beginning with 上午/下午 or carrying [$-x-sysdate]/[$-x-systime] as General, and drops a [ColorN] palette colour, so generation asks for AM/PM, [$-F800]/[$-F400] or a named colour instead."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_formula_kind",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_kind": {"type": "string", "enum": ["normal", "array"], "description": "How the cell computes. An ordinary formula filled across a range is stored as a shared formula, which a user cannot tell from typing it into each cell, so it is \"normal\" too."}
+        },
+        "required": ["addresses", "expected_kind"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the formula element of every cell in addresses, on each worksheet sheet names.",
+        "assertion": "Every cell's formula has to be of the stated kind.",
+        "edge_cases": [
+          "An ordinary formula states no type at all, which is what \"normal\" asks for.",
+          "Every cell of a multi-cell array formula's range answers \"array\", though the formula is stored on its top-left cell only.",
+          "A cell holding no formula matches no kind, including \"normal\".",
+          "Whether a cell computes at all is asked with excel_cell_formula_present, and what it computes with excel_cell_formula_contains.",
+          "A shared formula, as Excel stores one filled across a range, reads as \"normal\"."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_formula_function",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_function": {"type": "string", "description": "The function the formula calls, or several alternatives separated by \"|\"."},
+          "expected_present": {"type": "boolean", "description": "Whether the function is called. Defaults to true; false asks for a formula that calls none of the named functions."}
+        },
+        "required": ["addresses", "expected_function"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the formula text of every cell in addresses, on each worksheet sheet names; a shared formula is resolved to the text its master holds.",
+        "assertion": "One of the named functions has to be called in every listed cell, at any nesting depth.",
+        "edge_cases": [
+          "The name is matched as a whole call, so SUMIF is not answered by SUMIFS and a name inside a text literal does not count.",
+          "One alternative is chosen for the whole selection, so a task naming two functions is not satisfied by using each of them in a different cell.",
+          "A name Excel stores with a version prefix, such as _xlfn.IFS or _xlfn._xlws.SORT, is compared without it, when the prefix is the one Excel stores (see below).",
+          "A function Excel added after the file format's first edition -- IFS, IFNA, SWITCH, XLOOKUP, XMATCH, TEXTJOIN, CONCAT, MAXIFS, MINIFS, UNIQUE, SEQUENCE, LET, RANK.EQ, STDEV.S, VAR.S, AGGREGATE, ENCODEURL, BAHTTEXT and the rest of Excel's _xlfn list -- is stored with the prefix _xlfn., and FILTER and SORT with _xlfn._xlws.; a function of the first edition carries none. A call counts only under exactly the chain Excel stores: written without it, as openpyxl stores =XLOOKUP(...) typed into a cell, or with another one -- _xlfn.FILTER, _xlws.SORT, _xlfn.VLOOKUP, _xlfn._xlws.XLOOKUP -- the name is one Excel and LibreOffice do not know and the cell shows #NAME?, so it is no call of that function. NETWORKDAYS.INTL, WORKDAY.INTL and ISO.CEILING belong to the first edition and are read without a prefix. A function LibreOffice computes #NAME? for under the spelling Excel stores -- the LAMBDA family (LAMBDA, MAP, REDUCE, SCAN, BYROW, BYCOL, MAKEARRAY, ISOMITTED), REGEXTEST, REGEXEXTRACT, REGEXREPLACE, GROUPBY, PIVOTBY, the CUBE functions, ECMA.CEILING, the _xlfn.-stored IM functions such as IMTAN and IMSINH, and the like -- is no call of the function under any spelling, since the task is recalculated and proved in LibreOffice. expected_present=false still reads every such name as the function, so the formula answers neither.",
+          "expected_present=false requires that none of the named functions appears, at any depth.",
+          "A cell holding no formula fails, which is how a partly filled column is told from a filled one.",
+          "A call counts only when it reads input, as excel_cell_formula_present reads it: SUM(210), SUM(2.1E+2) or ROUND(3.14159,2) is a value typed in behind the call, not one computed with it, and the exponent of a number is not a name. A call of HYPERLINK counts whatever its arguments, since the link it makes is no typed value, while SUM(HYPERLINK(\"\",1000)) is a total typed in.",
+          "Which function produces the result rather than merely appearing is asked with excel_cell_formula_outer_function.",
+          "A cell inside a multi-cell array formula's ref computes with that formula, though the formula is stored on the top-left cell only.",
+          "expected_present false is a negation: with sheet omitted or naming several worksheets it has to hold on every selected worksheet on which a listed cell holds a formula, and one such worksheet has to exist, so a second worksheet left as it was does not answer for the one the task changed."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_formula_outer_function",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_function": {"type": "string", "description": "The function wrapped around the whole formula, or several alternatives separated by \"|\"."}
+        },
+        "required": ["addresses", "expected_function"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the formula text of every cell in addresses, on each worksheet sheet names; a shared formula is resolved to the text its master holds.",
+        "assertion": "The formula has to be one call to one of the named functions, wrapped around everything else.",
+        "edge_cases": [
+          "IFERROR(VLOOKUP(...),\"\") answers IFERROR and not VLOOKUP.",
+          "A formula that is not one call -- SUM(A1:A3)/2, SUM(A1)+SUM(B1), -SUM(A1:A3) -- has no outer function and answers nothing.",
+          "A formula that does not read input, as excel_cell_formula_present reads it -- SUM(210), SUM(2.1E+2), ROUND(3.14159E0,2) -- answers nothing either; HYPERLINK(\"#Summary!A1\",\"Back\") reads input as that rule reads it, since the link it makes is no typed value.",
+          "An outer function written without the version prefix Excel stores it with (=XLOOKUP(...) for _xlfn.XLOOKUP), or with another prefix chain (_xlfn.FILTER for _xlfn._xlws.FILTER, _xlfn.VLOOKUP), is an unknown name showing #NAME?, as excel_cell_formula_function reads it, and answers nothing; so does a function LibreOffice cannot compute, such as LAMBDA or REGEXTEST.",
+          "Merely calling the function somewhere is asked with excel_cell_formula_function.",
+          "One alternative is chosen for the whole selection.",
+          "A cell inside a multi-cell array formula's ref computes with that formula, though the formula is stored on the top-left cell only."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_formula_nests",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "outer_function": {"type": "string", "description": "The function whose arguments hold the other call."},
+          "inner_function": {"type": "string", "description": "The function called inside those arguments."}
+        },
+        "required": ["addresses", "outer_function", "inner_function"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the formula text of every cell in addresses, on each worksheet sheet names; a shared formula is resolved to the text its master holds.",
+        "assertion": "Some call of outer_function has to contain some call of inner_function inside its own parentheses.",
+        "edge_cases": [
+          "The two calls are compared by where they sit in the text, so a formula calling both side by side -- SUM(A1:A3)+SUM(B1:B3) -- does not satisfy a rule naming SUM twice.",
+          "The order matters: IFERROR around VLOOKUP does not satisfy VLOOKUP around IFERROR.",
+          "The two names may be the same, which is how a nested IF is asked for.",
+          "A function written without the version prefix Excel stores it with (=IFERROR(XLOOKUP(...),0) for _xlfn.XLOOKUP), or with another prefix chain (_xlfn.FILTER for _xlfn._xlws.FILTER, _xlfn.VLOOKUP), is an unknown name showing #NAME?, as excel_cell_formula_function reads it, and no call of that function; so is a function LibreOffice cannot compute, such as LAMBDA or REGEXTEST.",
+          "A rule naming only one of the two functions asserts nothing and fails.",
+          "A cell inside a multi-cell array formula's ref computes with that formula, though the formula is stored on the top-left cell only."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_formula_reference",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_reference": {"type": "string", "description": "The cell or range the formula reads, or several alternatives separated by \"|\"."},
+          "expected_sheet": {"type": "string", "description": "The worksheet the reference has to be qualified with. Omit to accept a reference to the formula's own sheet."}
+        },
+        "required": ["addresses", "expected_reference"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the formula text of every cell in addresses, on each worksheet sheet names; a shared formula is resolved to the text its master holds.",
+        "assertion": "One of the named references has to appear in every listed formula.",
+        "edge_cases": [
+          "References are compared with their $ signs, sheet quoting and letter case ignored, so this asks what the formula reads and not how it is anchored. An expected reference naming no sheet is compared with the range alone.",
+          "A whole-column (B:B, $F:$G, Sheet2!A:A) or whole-row (2:2) reference is one reference, compared as it is written: B:B is not B1:B100.",
+          "Naming expected_sheet requires the reference to carry that worksheet, which is how a cross-sheet formula is asked for; an unqualified reference reads the formula's own sheet and does not satisfy it.",
+          "A reference inside a text literal is not read, and a function name that looks like one -- LOG10 -- is not read either.",
+          "A structured reference reads the range it names through the workbook's table definitions: Sales[Amount] and Sales[[#Data],[Amount]] are that column's data cells, Sales alone the table's data, Sales[#All], [#Headers] and [#Totals] those rows, [[A]:[B]] a span of columns, and [@Amount] (stored Sales[[#This Row],[Amount]]) the column's cell on the formula's row; a reference naming no table reads the table holding the formula. The range carries the table's sheet when that is not the formula's own. A column is named by its tableColumn@name and, where its header cell shows another text, by that text too: renaming the header cell, as openpyxl does, leaves the record as it was, and LibreOffice computes the column under both names. A bracketed part written starting with # is a special item; a header starting with # is written escaped, Sales['# Units], and names that column. An unknown table, column or row reads no cells. A table is named by its displayName, the name Excel's Table Name box shows; its internal name attribute is no name a formula reads (LibreOffice computes #VALUE! for it), so a table renamed in displayName alone leaves a formula spelling the old name reading no cells.",
+          "A defined name standing for one range reads that range through the workbook's definedName entries: BaseRate defined as 'Package Rates'!$B$5 reads B5 on Package Rates, so =BaseRate*F8 answers expected_reference B5 with expected_sheet Package Rates. A sheet-level name (localSheetId) of the formula's own worksheet is read before a workbook-level one of the same name, and Sheet!Name reads that sheet's own. The range carries its sheet when that is not the formula's own. A name standing for a constant, a formula or several areas reads no cells.",
+          "How the reference is anchored is asked with excel_cell_formula_reference_anchoring.",
+          "A cell inside a multi-cell array formula's ref computes with that formula, though the formula is stored on the top-left cell only."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_formula_reference_anchoring",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "reference": {"type": "string", "description": "The cell or range whose anchoring is asked about, in whichever spelling."},
+          "expected_anchoring": {"type": "string", "enum": ["absolute", "relative", "mixed_column", "mixed_row"], "description": "How that reference is anchored: what the F4 key cycles through."}
+        },
+        "required": ["addresses", "reference", "expected_anchoring"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the formula text of every cell in addresses, on each worksheet sheet names; a shared formula is resolved to the text its master holds.",
+        "assertion": "The named reference has to occur in every listed formula anchored the stated way.",
+        "edge_cases": [
+          "absolute is $A$2, relative is A2, mixed_column is $A2 -- the column held -- and mixed_row is A$2.",
+          "A whole-column or whole-row reference states one part at each end: $F:$G and $2:$2 are absolute, F:G and 2:2 relative, and $F:G none of the four.",
+          "The reference is found by what it reads, so the task names it in whichever spelling.",
+          "A range whose two ends are anchored differently, such as $A$2:B9, answers none of the four.",
+          "An anchoring the rule cannot read fails the rule and its negation rather than falling through to false.",
+          "This is what a lookup table needs to survive being filled down; whether the column was actually filled is asked with excel_cell_formula_filled.",
+          "A cell inside a multi-cell array formula's ref computes with that formula, though the formula is stored on the top-left cell only."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_formula_uses_defined_name",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_name": {"type": "string", "description": "The defined name the formula computes through."}
+        },
+        "required": ["addresses", "expected_name"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the formula text of every cell in addresses, on each worksheet sheet names; a shared formula is resolved to the text its master holds. The workbook's defined names are read from xl/workbook.xml.",
+        "assertion": "The workbook has to define the name where the formula reads it and every listed formula has to use it.",
+        "edge_cases": [
+          "A formula reading a name nothing defines is a #NAME? error, not a task done, so the definition is asserted as well.",
+          "The name is matched among the names the formula reads, outside the text literals: an identifier followed by ! is a sheet prefix and one followed by [ a table, and quoted sheet names and bracketed structured-reference parts are skipped, so Prices!A2:B20, 'Tax Rate'!B2 or Sales[Prices] does not use a name spelt Prices. A name after a sheet prefix, Calc!Prices, is that sheet's name and counts.",
+          "A name followed by an opening parenthesis is a function call, not a use of the name.",
+          "A name defined for one worksheet (localSheetId, counting the workbook's sheets from zero) is read only by formulas on that worksheet, or after that sheet's prefix (Rates!TaxRate): on any other worksheet Excel and LibreOffice compute #NAME? for it, so it does not answer there. A workbook-level name is read on every worksheet when it is written bare; a name written after a sheet prefix is that sheet's own name only, so Rates!TaxRate needs a TaxRate defined for Rates, LibreOffice computing #NAME? for it when only the workbook defines one. A localSheetId indexing no sheet defines nothing.",
+          "What the name is defined as is asked with excel_defined_name.",
+          "A cell inside a multi-cell array formula's ref computes with that formula, though the formula is stored on the top-left cell only."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_formula_argument",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "function": {"type": "string", "description": "The function whose argument is asked about."},
+          "argument_index": {"type": "number", "description": "Which argument, counted from one."},
+          "expected_texts": {"type": "string", "description": "What that argument has to say, or several alternatives separated by \"|\"."}
+        },
+        "required": ["addresses", "function", "argument_index", "expected_texts"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the formula text of every cell in addresses, on each worksheet sheet names; a shared formula is resolved to the text its master holds.",
+        "assertion": "Some call of the named function has to give the stated argument one of the expected texts.",
+        "edge_cases": [
+          "Asking for FALSE as VLOOKUP's fourth argument is how a task requires an exact-match lookup, and asking for its third is how a task fixes the column returned.",
+          "The argument is compared whole, with whitespace removed and case ignored, so FALSE and false are one answer but NOT(FALSE) is not FALSE; numbers are compared numerically, so 3 matches 3.0 and not 13.",
+          "An argument the function reads as a logical or as a number converts a constant written there, so it is compared as the value read: at VLOOKUP and HLOOKUP's range_lookup, RANK's order, TEXTJOIN's ignore_empty, UNIQUE's by_col and exactly_once, SORT's by_col, DAYS360's method, INDIRECT's a1 and ADDRESS's a1, 0 is FALSE and any other number TRUE; at MATCH's match_type, XMATCH's and XLOOKUP's match_mode and search_mode, SORT's sort_index and sort_order, ADDRESS's abs_num and WEEKDAY's and WEEKNUM's return_type, FALSE is 0 and TRUE is 1. Anywhere else FALSE and 0 are different answers, and a task accepting either states both.",
+          "One of those flag or mode arguments left out of the call is the default the function then applies, as Excel and LibreOffice compute it: VLOOKUP's and HLOOKUP's range_lookup TRUE, MATCH's match_type 1, XMATCH's and XLOOKUP's match_mode 0 and search_mode 1, RANK's order 0, SORT's sort_index 1, sort_order 1 and by_col FALSE, UNIQUE's by_col and exactly_once FALSE, DAYS360's method FALSE, INDIRECT's a1 TRUE, ADDRESS's abs_num 1 and a1 TRUE, and WEEKDAY's and WEEKNUM's return_type 1. So XLOOKUP(\"b\",A2:A4,B2:B4) answers match_mode 0, and VLOOKUP(D2,A2:B9,2) answers range_lookup TRUE and not FALSE.",
+          "One of those flag or mode arguments written empty between its commas reads as 0 -- VLOOKUP(D2,A2:B9,2,) is an exact match, MATCH(D2,A2:A9,) answers match_type 0 and WEEKDAY(B2,) is the #VALUE! a return_type of 0 gives -- except SORT's sort_index and sort_order, ADDRESS's abs_num and a1 and WEEKNUM's return_type, which LibreOffice computes as their default when written empty, as if left out: SORT(A2:A9,,-1) sorts by the first column and ADDRESS(2,3,,,\"S\") is S!$C$2.",
+          "An argument that is one reference, compared with an expected text that is one reference, is compared by the range it names: $ signs, sheet quoting and case do not matter, so $F$2:$G$10 is F2:G10 and 'Price List'!$A$2:$C$20 is 'Price List'!A2:C20, while F2:G11 is another range. An expected reference naming no sheet is compared with the argument's range alone. How the argument is anchored is asked with excel_cell_formula_reference_anchoring.",
+          "A comma inside a text literal does not split the arguments.",
+          "An index of zero, a negative one, or one past the call's arguments matches nothing, unless it is one of the flag or mode arguments left out, which is its default.",
+          "A cell inside a multi-cell array formula's ref computes with that formula, though the formula is stored on the top-left cell only.",
+          "A bare TRUE()/FALSE() argument is the same answer as TRUE/FALSE.",
+          "A function written without the version prefix Excel stores it with (XLOOKUP(...) for _xlfn.XLOOKUP), or with another prefix chain (_xlfn.FILTER for _xlfn._xlws.FILTER, _xlfn.VLOOKUP), is an unknown name showing #NAME?, as excel_cell_formula_function reads it, and no call of that function; so is a function LibreOffice cannot compute, such as LAMBDA or REGEXTEST.",
+          "A structured reference or a defined name standing for one range, in the argument or in an expected text, is the range it names, resolved as excel_cell_formula_reference resolves it, so Sales[Amount] answers the B2:B6 holding that column's data and SUM(Fees), with Fees defined as 'Package Rates'!$C$2:$C$9, answers 'Package Rates'!C2:C9."
+        ]
+      }
+    },
+    {
+      "name": "excel_cell_formula_filled",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."}
+        },
+        "required": ["addresses"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the formula element of every cell in addresses, on each worksheet sheet names, taking the first listed cell as the one the fill started from.",
+        "assertion": "Every cell after the first has to hold the first cell's formula with its relative references moved by its own offset and its anchored ones left alone.",
+        "edge_cases": [
+          "This is the fill handle: it is what makes a lookup column right in every row rather than only in the row it was typed in.",
+          "Excel stores a filled range two ways. It may write each cell's own text, which is compared here after shifting; or it may write the formula once and mark the rest t=\"shared\" with the same si, in which case sharing one master is itself the answer.",
+          "A cell sharing a different master is a different fill and fails.",
+          "A range of fewer than two cells asserts nothing and fails.",
+          "Whether the formula is the right one in the first place is asked with excel_cell_formula_function and its siblings.",
+          "A cell inside a multi-cell array formula's ref computes with that formula, though the formula is stored on the top-left cell only."
+        ]
+      }
+    },
+    {
+      "name": "excel_number_format_decimals",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_decimals": {"type": "integer", "description": "How many decimal places the cells show, counting from zero."},
+          "section": {"type": "string", "enum": ["positive", "negative", "zero", "text"], "description": "Which section of the format code is asked about. Defaults to \"positive\"; a code of one section answers for every value."}
+        },
+        "required": ["addresses", "expected_decimals"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves every cell in addresses to its effective format code through its style's numFmtId, on each worksheet sheet names, then reads the stated section of that code. With sheet omitted, one worksheet on which every cell satisfies the rule is enough.",
+        "assertion": "The placeholders after the section's decimal point have to number exactly that many.",
+        "edge_cases": [
+          "This is the \"decimal places\" spinner in the Format Cells dialog.",
+          "A scientific format's exponent is its own run of placeholders and is not counted: 0.00E+00 shows two decimals.",
+          "A decimal point that is quoted or escaped is a literal character and does not start the decimals.",
+          "The whole code is compared by excel_cell_number_format; this asks one property of it, so a task requiring two decimals is answered by 0.00 and by #,##0.00 alike.",
+          "A code of one section formats every value with it, so asking about the negatives of \"0.00\" is answered by \"0.00\".",
+          "A section the code never wrote is unstated: \"0.00;-0.00\" says nothing about zero, and a rule asking about zero there fails rather than falling back to the positives.",
+          "A cell whose style or format id is not declared shows no code and answers nothing; a format stating no numFmtId is General.", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.",
+          "General and text sections show no fixed number of decimals and answer no count, zero included.",
+          "A cell a merge covers is drawn as the merge's top-left cell and is read as that cell."
+        ]
+      }
+    },
+    {
+      "name": "excel_number_format_integer_digits",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_digits": {"type": "integer", "description": "How many integer digits the format pads out to."},
+          "section": {"type": "string", "enum": ["positive", "negative", "zero", "text"], "description": "Which section of the format code is asked about. Defaults to \"positive\"; a code of one section answers for every value."}
+        },
+        "required": ["addresses", "expected_digits"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves every cell in addresses to its effective format code through its style's numFmtId, on each worksheet sheet names, then reads the stated section of that code. With sheet omitted, one worksheet on which every cell satisfies the rule is enough.",
+        "assertion": "The forced placeholders before the section's decimal point have to number exactly that many.",
+        "edge_cases": [
+          "0000 shows 7 as 0007 and #### shows it as 7, so this is what a task asking for a fixed-width id number asks for.",
+          "Only the forced placeholder 0 counts; # and ? pad nothing.",
+          "The whole code is compared by excel_cell_number_format; this asks one property of it, so a task requiring two decimals is answered by 0.00 and by #,##0.00 alike.",
+          "A code of one section formats every value with it, so asking about the negatives of \"0.00\" is answered by \"0.00\".",
+          "A section the code never wrote is unstated: \"0.00;-0.00\" says nothing about zero, and a rule asking about zero there fails rather than falling back to the positives.",
+          "A cell whose style or format id is not declared shows no code and answers nothing; a format stating no numFmtId is General.", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.",
+          "A cell a merge covers is drawn as the merge's top-left cell and is read as that cell."
+        ]
+      }
+    },
+    {
+      "name": "excel_number_format_thousands",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_present": {"type": "boolean", "description": "Whether thousands are separated. Defaults to true."},
+          "section": {"type": "string", "enum": ["positive", "negative", "zero", "text"], "description": "Which section of the format code is asked about. Defaults to \"positive\"; a code of one section answers for every value."}
+        },
+        "required": ["addresses"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves every cell in addresses to its effective format code through its style's numFmtId, on each worksheet sheet names, then reads the stated section of that code. With sheet omitted, one worksheet on which every cell satisfies the rule is enough.",
+        "assertion": "The section has to carry, or not carry, a comma standing between two digit placeholders.",
+        "edge_cases": [
+          "This is the \"use 1000 separator\" checkbox.",
+          "The same comma scales the value by a thousand when it trails the digits instead of standing between them, so 0.0, shows thousands rather than separating them and does not satisfy the rule.",
+          "A comma inside a literal is printed rather than read.",
+          "The whole code is compared by excel_cell_number_format; this asks one property of it, so a task requiring two decimals is answered by 0.00 and by #,##0.00 alike.",
+          "A code of one section formats every value with it, so asking about the negatives of \"0.00\" is answered by \"0.00\".",
+          "A section the code never wrote is unstated: \"0.00;-0.00\" says nothing about zero, and a rule asking about zero there fails rather than falling back to the positives.",
+          "A cell whose style or format id is not declared shows no code and answers nothing; a format stating no numFmtId is General.", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.",
+          "expected_present false is a negation: with sheet omitted or naming several worksheets it has to hold on every selected worksheet whose listed cells' formats can be read, and one such worksheet has to exist, so a second worksheet left as it was does not answer for the one the task changed. Given the file the submission started from (the seed), each such worksheet also has to keep every listed cell holding the value it held there: rows deleted so that unformatted rows move up into their place take the separator away with the values rather than taking it off them.",
+          "A cell a merge covers is drawn as the merge's top-left cell and is read as that cell."
+        ]
+      }
+    },
+    {
+      "name": "excel_number_format_kind",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_kind": {"type": "string", "enum": ["general", "number", "percent", "currency", "date", "time", "text"], "description": "The family the format belongs to: the list down the left of the Format Cells dialog."},
+          "section": {"type": "string", "enum": ["positive", "negative", "zero", "text"], "description": "Which section of the format code is asked about. Defaults to \"positive\"; a code of one section answers for every value."}
+        },
+        "required": ["addresses", "expected_kind"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves every cell in addresses to its effective format code through its style's numFmtId, on each worksheet sheet names, then reads the stated section of that code. With sheet omitted, one worksheet on which every cell satisfies the rule is enough.",
+        "assertion": "The section's skeleton, once its literals and colours are removed, has to name that family.",
+        "edge_cases": [
+          "A literal suffix does not move a code out of its family: 0.00\"万元\" is a number format that prints a suffix, which is how a task can ask for a custom format and still say what it is built on.",
+          "\"currency\" covers the accounting format too: the two differ only by the padding that lines their symbols up, which is not reliable enough to tell apart.",
+          "A percent is tested before a plain number, and a date before both, because each is the more specific reading of the same characters.", "A time shows hours, minutes or seconds and no year, month or day: h:mm AM/PM, 上午/下午h\"时\"mm\"分\" and the elapsed-time [h]:mm are times, since the half-day marker prints beside a time without making it a date.",
+          "The whole code is compared by excel_cell_number_format; this asks one property of it, so a task requiring two decimals is answered by 0.00 and by #,##0.00 alike.",
+          "A code of one section formats every value with it, so asking about the negatives of \"0.00\" is answered by \"0.00\".",
+          "A section the code never wrote is unstated: \"0.00;-0.00\" says nothing about zero, and a rule asking about zero there fails rather than falling back to the positives.",
+          "A cell whose style or format id is not declared shows no code and answers nothing; a format stating no numFmtId is General.", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.",
+          "A currency symbol counts whether it is written as a [$symbol-locale] block, bare, escaped or as a quoted literal, so the quoted symbol of Excel's Currency and Accounting formats makes the code a currency one.",
+          "A cell a merge covers is drawn as the merge's top-left cell and is read as that cell."
+        ]
+      }
+    },
+    {
+      "name": "excel_number_format_literal",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_texts": {"type": "string", "description": "The text the format prints beside the value, or several alternatives separated by \"|\"."},
+          "section": {"type": "string", "enum": ["positive", "negative", "zero", "text"], "description": "Which section of the format code is asked about. Defaults to \"positive\"; a code of one section answers for every value."}
+        },
+        "required": ["addresses", "expected_texts"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves every cell in addresses to its effective format code through its style's numFmtId, on each worksheet sheet names, then reads the stated section of that code. With sheet omitted, one worksheet on which every cell satisfies the rule is enough.",
+        "assertion": "The section's literal text has to match one of the expected texts.",
+        "edge_cases": [
+          "A custom format ending \"万元\" shows the unit without it becoming part of the value, which is the point of asking for a custom format rather than typing the unit in.",
+          "Excel stores the same suffix quoted or escaped one character at a time, and both are read to the same text. A character that prints unquoted is literal text too: any character beyond ASCII, as in 0.00元 (which LibreOffice saves as 0.00\\元), the ASCII characters space $ - + / ( ) : ! ^ & ' ~ { } < > =, and, in a date or time section, a comma or a full stop separating fields. A currency part prints the symbol it names, so [$USD] #,##0.00 shows USD 1,234.50 and has the literal USD. Bare ASCII letters are not literal text: LibreOffice reads #,##0 kg as no format at all, so a unit in letters has to be quoted.",
+          "The literals of one section are joined in the order they appear, so yyyy\"年\"m\"月\"d\"日\" reads as 年月日.",
+          "Text is compared with whitespace removed and case ignored.",
+          "The whole code is compared by excel_cell_number_format; this asks one property of it, so a task requiring two decimals is answered by 0.00 and by #,##0.00 alike.",
+          "A code of one section formats every value with it, so asking about the negatives of \"0.00\" is answered by \"0.00\".",
+          "A section the code never wrote is unstated: \"0.00;-0.00\" says nothing about zero, and a rule asking about zero there fails rather than falling back to the positives.",
+          "A cell whose style or format id is not declared shows no code and answers nothing; a format stating no numFmtId is General.", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.",
+          "A \"contains\" expectation matches a whole-token fragment: it may cross whitespace but may not end inside a longer ASCII word, number or cell address, so \"A1\" is not in \"A10\" and \"80\" is not in \"800\". A generated fragment should be a whole word, number or reference.",
+          "A cell a merge covers is drawn as the merge's top-left cell and is read as that cell."
+        ]
+      }
+    },
+    {
+      "name": "excel_number_format_color",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_color": {"type": "string", "enum": ["black", "blue", "green", "red"], "description": "The colour the section paints its value in."},
+          "section": {"type": "string", "enum": ["positive", "negative", "zero"], "description": "Which section of the format code is asked about. Defaults to \"positive\"; a code of one section answers for every value."}
+        },
+        "required": ["addresses", "expected_color"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves every cell in addresses to its effective format code through its style's numFmtId, on each worksheet sheet names, then reads the stated section of that code. With sheet omitted, one worksheet on which every cell satisfies the rule is enough.",
+        "assertion": "The section has to name that colour in its bracketed prefix.",
+        "edge_cases": [
+          "Asking for negatives in red is asking about the second section, so this rule is normally stated with section=\"negative\".",
+          "A Chinese build writes [红色] where an English one writes [Red]; both are read to the same answer.",
+          "[Color 3] picks out of the palette by index rather than by name and is left unanswered, because the index means a different colour in a different workbook.",
+          "The colour is part of the format rather than of the cell, so it survives the value changing sign -- which is what tells it apart from the font colour excel_cell_font_color reads.",
+          "The whole code is compared by excel_cell_number_format; this asks one property of it, so a task requiring two decimals is answered by 0.00 and by #,##0.00 alike.",
+          "A code of one section formats every value with it, so asking about the negatives of \"0.00\" is answered by \"0.00\".",
+          "A section the code never wrote is unstated: \"0.00;-0.00\" says nothing about zero, and a rule asking about zero there fails rather than falling back to the positives.",
+          "A cell whose style or format id is not declared shows no code and answers nothing; a format stating no numFmtId is General.", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.",
+          "A cell a merge covers is drawn as the merge's top-left cell and is read as that cell."
+        ]
+      }
+    },
+    {
+      "name": "excel_number_format_currency",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_symbols": {"type": "string", "description": "The currency symbol shown, or several alternatives separated by \"|\"."},
+          "section": {"type": "string", "enum": ["positive", "negative", "zero", "text"], "description": "Which section of the format code is asked about. Defaults to \"positive\"; a code of one section answers for every value."}
+        },
+        "required": ["addresses", "expected_symbols"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves every cell in addresses to its effective format code through its style's numFmtId, on each worksheet sheet names, then reads the stated section of that code. With sheet omitted, one worksheet on which every cell satisfies the rule is enough.",
+        "assertion": "The section has to carry one of the expected symbols.",
+        "edge_cases": [
+          "A symbol may be written as a [$symbol-locale] block, bare, escaped with a backslash, or as a quoted literal (\"¥\"), which is the form Excel's Currency and Accounting formats use; all four are read as the same symbol.", "Outside a [$...] block a currency symbol is any character Unicode classes as one (Sc), so ₺ ₹ ₫ ₱ are read as ¥ $ € £ are.", "The full-width ￥ ＄ ￡ ￠ ￦ a Chinese input method types and the half-width ¥ $ £ ¢ ₩ are one symbol each, whichever the format or the task writes.",
+          "A block naming no symbol, such as [$-409], records only the locale and carries none.",
+          "Whether the format is a currency one at all is asked with excel_number_format_kind.",
+          "The whole code is compared by excel_cell_number_format; this asks one property of it, so a task requiring two decimals is answered by 0.00 and by #,##0.00 alike.",
+          "A code of one section formats every value with it, so asking about the negatives of \"0.00\" is answered by \"0.00\".",
+          "A section the code never wrote is unstated: \"0.00;-0.00\" says nothing about zero, and a rule asking about zero there fails rather than falling back to the positives.",
+          "A cell whose style or format id is not declared shows no code and answers nothing; a format stating no numFmtId is General.", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.",
+          "A cell a merge covers is drawn as the merge's top-left cell and is read as that cell."
+        ]
+      }
+    },
+    {
+      "name": "excel_number_format_section_count",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet the rule reads, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "addresses": {"type": "string", "description": "The cells the rule visits, as A1 addresses or ranges separated by \"|\". Every one of them has to satisfy the rule. A part that is not one cell or a first:last range of cells -- one naming its sheet (Data!A2), or two cells written in one part (A2 A3, A2,A3) -- names no cell, and the rule then fails both ways."},
+          "expected_sections": {"type": "integer", "description": "How many sections the code states, from one to four."},
+          "match": {"type": "string", "enum": ["exactly", "at_least"], "description": "Whether the count has to be exact. Defaults to \"exactly\"."}
+        },
+        "required": ["addresses", "expected_sections"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Resolves every cell in addresses to its effective format code through its style's numFmtId, on each worksheet sheet names, then reads the stated section of that code. With sheet omitted, one worksheet on which every cell satisfies the rule is enough.",
+        "assertion": "The code has to state exactly, or at least, that many sections.",
+        "edge_cases": [
+          "A code says what it formats by how many parts it has: one formats every value, two split positives from negatives, three add zero, four add text.",
+          "A task asking for zeros to be shown as a dash is asking for at least three sections.",
+          "A \";\" inside a literal, an escape or a bracketed part does not start a new section.",
+          "This rule reads the whole code rather than one section, so it takes no section parameter.",
+          "The whole code is compared by excel_cell_number_format; this asks one property of it, so a task requiring two decimals is answered by 0.00 and by #,##0.00 alike.",
+          "A code of one section formats every value with it, so asking about the negatives of \"0.00\" is answered by \"0.00\".",
+          "A section the code never wrote is unstated: \"0.00;-0.00\" says nothing about zero, and a rule asking about zero there fails rather than falling back to the positives.",
+          "A cell whose style or format id is not declared shows no code and answers nothing; a format stating no numFmtId is General.", "A cell the worksheet does not write is drawn with its row's format when the row states customFormat, else its column's, else the first cellXfs format, and is read with that format; a written cell stating no s is drawn so by LibreOffice but with the first format by Excel, and where the two formats differ the rule has to hold under both; a worksheet the workbook lacks satisfies neither the rule nor its negation.",
+          "A cell a merge covers is drawn as the merge's top-left cell and is read as that cell."
+        ]
+      }
+    }
+  ]
+}

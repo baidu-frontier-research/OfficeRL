@@ -1,0 +1,280 @@
+{
+  "app": "Word",
+  "contracts": [
+    {
+      "name": "word_document_font",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_font": {
+            "type": "string",
+            "description": "Expected effective font family."
+          },
+          "font_kind": {
+            "type": "string",
+            "enum": [
+              "east_asia",
+              "ascii",
+              "hansi",
+              "cs"
+            ],
+            "description": "The OOXML font slot to ask about; a run is asked only when some character it shows is drawn from that slot. Omit to ask for the East Asian font of text showing East Asian characters, and for the face other text is shown in."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "except_headings"
+            ],
+            "default": "all",
+            "description": "Which body paragraphs are read: all, every one showing text; except_headings, those that are no heading -- no outline level from their style or their own properties, and not in the Title or Subtitle style."
+          }
+        },
+        "required": [
+          "expected_font"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every paragraph of the document's body flow that shows text -- paragraphs and table cells, in order, without headers, footers, footnotes, endnotes, comments or text boxes -- narrowed by scope, and in each the runs showing text (a run hidden by w:vanish, directly or through its styles, shows none).",
+        "assertion": "Every visible run of every paragraph read must use expected_font after inheritance, each paragraph asked as word_paragraph_font asks one: in font_kind or, with font_kind omitted, in the slot the paragraph's own text picks.",
+        "edge_cases": [
+          "A body with no paragraph showing text, or with none left once scope leaves out the headings, fails both ways.",
+          "Headers, footers, notes and text boxes hold stories of their own and are not read: \"the whole document\" here is its body text, and a task asks for the rest by the rules about them.",
+          "The edit has to reach every paragraph scope reads: one paragraph left as it was, a table cell included, fails.",
+          "A stated slot is asked only of runs showing a character drawn from it; with no slot stated, text showing East Asian characters is asked for its East Asian font (中文字体) and other text for every slot it is drawn from (Basic Latin is ascii, CJK ideographs, kana, Hangul, CJK punctuation and full-width forms are eastAsia, Hebrew/Arabic/Thai are cs, other letters hAnsi, and a punctuation mark or symbol shared between scripts (a curly quote, a dash) hAnsi, or eastAsia under w:hint eastAsia; such a shared character counts only in text with nothing else, so COACH’S NOTE is asked for its letters' font); a font in a slot none of the characters use shows nothing, and a selection with no such run fails.",
+          "A slot no run property, style or w:docDefaults names shows the application default: Times New Roman for ascii, hAnsi and cs, 宋体 (SimSun) for eastAsia; a theme font applies only where a w:rFonts theme attribute refers to it."
+        ]
+      }
+    },
+    {
+      "name": "word_document_font_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_size": {
+            "type": "number",
+            "description": "Expected effective font size in points: 12 for 12 磅 (小四), 10.5 for 五号."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "except_headings"
+            ],
+            "default": "all",
+            "description": "Which body paragraphs are read: all, every one showing text; except_headings, those that are no heading -- no outline level from their style or their own properties, and not in the Title or Subtitle style."
+          }
+        },
+        "required": [
+          "expected_size"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every paragraph of the document's body flow that shows text -- paragraphs and table cells, in order, without headers, footers, footnotes, endnotes, comments or text boxes -- narrowed by scope, and in each the runs showing text (a run hidden by w:vanish, directly or through its styles, shows none).",
+        "assertion": "Every visible run of every paragraph read must show expected_size points after inheritance (direct formatting, then the character and paragraph style chains, then the document defaults; unstated is 10 points), within 0.05 points.",
+        "edge_cases": [
+          "A body with no paragraph showing text, or with none left once scope leaves out the headings, fails both ways.",
+          "Headers, footers, notes and text boxes hold stories of their own and are not read: \"the whole document\" here is its body text, and a task asks for the rest by the rules about them.",
+          "The edit has to reach every paragraph scope reads: one paragraph left as it was, a table cell included, fails."
+        ]
+      }
+    },
+    {
+      "name": "word_document_text_format",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "bold",
+              "italic",
+              "underline",
+              "strikethrough",
+              "all_caps",
+              "highlight"
+            ],
+            "description": "Formatting property to inspect; highlight is any text highlight, so removing all highlighting is highlight with expected_state false."
+          },
+          "expected_state": {
+            "type": "boolean",
+            "default": true,
+            "description": "Required effective property state."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "except_headings"
+            ],
+            "default": "all",
+            "description": "Which body paragraphs are read: all, every one showing text; except_headings, those that are no heading -- no outline level from their style or their own properties, and not in the Title or Subtitle style."
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every paragraph of the document's body flow that shows text -- paragraphs and table cells, in order, without headers, footers, footnotes, endnotes, comments or text boxes -- narrowed by scope, and in each the runs showing text (a run hidden by w:vanish, directly or through its styles, shows none).",
+        "assertion": "Every visible run of every paragraph read must have format in expected_state after inheritance: bold, italic, underline, strikethrough and all caps read as word_text_format reads them, and highlight is on when the run resolves a highlight other than none as word_text_highlight_color resolves it.",
+        "edge_cases": [
+          "A body with no paragraph showing text, or with none left once scope leaves out the headings, fails both ways.",
+          "Headers, footers, notes and text boxes hold stories of their own and are not read: \"the whole document\" here is its body text, and a task asks for the rest by the rules about them.",
+          "The edit has to reach every paragraph scope reads: one paragraph left as it was, a table cell included, fails.",
+          "Bold and italic honor OOXML toggle inheritance: a run's own w:b or w:i decides; otherwise a paragraph style and a character style that both turn it on cancel out.",
+          "In a table, a table style turning bold or italic on (a bold header row) turns it on for text that no paragraph or character style states it for; where the document default turns it on or a paragraph or character style states it, Word, which by ECMA-376 inverts it once more for the table style, and LibreOffice, which keeps those styles' value, can show it differently, and the run fails expected_state true and false alike. A text box anchored in a cell holds a story of its own, which the table style does not reach.",
+          "LibreOffice saves its highlighting as run shading, clear with the colour as fill; shading painting exactly one of the 16 highlight palette colours is that highlight and is not none, which word_text_shading reads as the same clear shading.",
+          "Shading in any other colour is not a Word highlight value: such text has the highlight none.",
+          "A run whose state cannot be told -- an underline value outside ST_Underline, a w:highlight naming no palette colour -- fails both ways."
+        ]
+      }
+    },
+    {
+      "name": "word_document_alignment",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_alignment": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right",
+              "both",
+              "justify",
+              "distribute"
+            ],
+            "description": "Expected alignment; both and justify both mean 两端对齐."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "except_headings"
+            ],
+            "default": "all",
+            "description": "Which body paragraphs are read: all, every one showing text; except_headings, those that are no heading -- no outline level from their style or their own properties, and not in the Title or Subtitle style."
+          }
+        },
+        "required": [
+          "expected_alignment"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every paragraph of the document's body flow that shows text -- paragraphs and table cells, in order, without headers, footers, footnotes, endnotes, comments or text boxes -- narrowed by scope, and in each the runs showing text (a run hidden by w:vanish, directly or through its styles, shows none).",
+        "assertion": "Every paragraph read must show expected_alignment, resolved as word_paragraph_alignment resolves one paragraph's (direct formatting, then the style chain, then document defaults, with the numbering level's w:pPr right after direct formatting when the paragraph's own w:numPr names the list and right after the style chain when the list comes from the style; unstated is left), with start read as left and end as right.",
+        "edge_cases": [
+          "A body with no paragraph showing text, or with none left once scope leaves out the headings, fails both ways.",
+          "Headers, footers, notes and text boxes hold stories of their own and are not read: \"the whole document\" here is its body text, and a task asks for the rest by the rules about them.",
+          "The edit has to reach every paragraph scope reads: one paragraph left as it was, a table cell included, fails.",
+          "Direct paragraph formatting wins over the applied style, a style wins over the styles it is based on, and the document defaults come last.",
+          "A paragraph with no alignment anywhere is left-aligned, or right-aligned when it is right-to-left.",
+          "A right-to-left paragraph leads from the right and its w:jc left and right name the leading and trailing edges, which is how LibreOffice shows them."
+        ]
+      }
+    },
+    {
+      "name": "word_document_line_spacing",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected": {
+            "type": "number",
+            "description": "Expected line spacing in unit: 1.5 for 1.5 倍行距, 20 for 固定值 20 磅."
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "multiple",
+              "points"
+            ],
+            "description": "multiple for proportional spacing (单倍/1.5 倍/多倍行距), points for 固定值 or 最小值."
+          },
+          "line_rule": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "exact",
+              "at_least"
+            ],
+            "description": "Additionally requires this w:lineRule: exact for 固定值, at_least for 最小值, auto for proportional spacing."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "except_headings"
+            ],
+            "default": "all",
+            "description": "Which body paragraphs are read: all, every one showing text; except_headings, those that are no heading -- no outline level from their style or their own properties, and not in the Title or Subtitle style."
+          }
+        },
+        "required": [
+          "expected",
+          "unit"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every paragraph of the document's body flow that shows text -- paragraphs and table cells, in order, without headers, footers, footnotes, endnotes, comments or text boxes -- narrowed by scope, and in each the runs showing text (a run hidden by w:vanish, directly or through its styles, shows none).",
+        "assertion": "Every paragraph read must have the line spacing expected in unit after inheritance, as word_paragraph_line_spacing reads one paragraph's: unit multiple requires the rule auto and compares w:line / 240 (unstated w:line is 1.0) within 0.01; unit points requires exact or atLeast and compares w:line / 20 within 0.05 pt; line_rule, when given, must equal the effective rule.",
+        "edge_cases": [
+          "A body with no paragraph showing text, or with none left once scope leaves out the headings, fails both ways.",
+          "Headers, footers, notes and text boxes hold stories of their own and are not read: \"the whole document\" here is its body text, and a task asks for the rest by the rules about them.",
+          "The edit has to reach every paragraph scope reads: one paragraph left as it was, a table cell included, fails.",
+          "Direct paragraph formatting wins over the applied style, a style wins over the styles it is based on, and the document defaults come last.",
+          "A proportional (auto) paragraph has no point value and a fixed paragraph has no multiple, so the wrong unit fails."
+        ]
+      }
+    },
+    {
+      "name": "word_document_text_case",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "expected_case": {
+            "type": "string",
+            "enum": [
+              "upper",
+              "lower",
+              "title"
+            ],
+            "description": "upper for every letter a capital (全部大写), lower for none (全部小写), title for every word starting with a capital and going on in lower case (每个单词首字母大写)."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "except_headings"
+            ],
+            "default": "all",
+            "description": "Which body paragraphs are read: all, every one showing text; except_headings, those that are no heading -- no outline level from their style or their own properties, and not in the Title or Subtitle style."
+          }
+        },
+        "required": [
+          "expected_case"
+        ],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads every paragraph of the document's body flow that shows text -- paragraphs and table cells, in order, without headers, footers, footnotes, endnotes, comments or text boxes -- narrowed by scope, and in each the runs showing text (a run hidden by w:vanish, directly or through its styles, shows none).",
+        "assertion": "Every paragraph read must show its text in expected_case, letters read as they are drawn, and say what the seed's paragraphs read the same way said, letter case and runs of whitespace aside; the seed's text must not already be in that case.",
+        "edge_cases": [
+          "A body with no paragraph showing text, or with none left once scope leaves out the headings, fails both ways.",
+          "Headers, footers, notes and text boxes hold stories of their own and are not read: \"the whole document\" here is its body text, and a task asks for the rest by the rules about them.",
+          "The edit has to reach every paragraph scope reads: one paragraph left as it was, a table cell included, fails.",
+          "The seed is the file the task started from, which the scorer is given with the submission; without it the rule fails, since only it tells a case change from rewritten text.",
+          "All caps (w:caps) draws every letter as a capital, so it answers upper as typed capitals do, and fails lower and title; small caps draw lower-case letters as small capitals, which are neither case, so a run in small caps showing a lower-case letter fails every case.",
+          "A word, for title, is a run of letters and digits, joined across an apostrophe and split by anything else: America's is one word and its s stays lower case, while Well-Known is two words, each capitalised. A word starting with a digit only has its other letters asked to be lower case.",
+          "Changing the words, splitting or joining paragraphs, or dropping one fails: the paragraphs have to be the seed's, in its order, letter case aside.",
+          "Characters without case, such as Chinese, digits and punctuation, satisfy every case."
+        ]
+      }
+    }
+  ]
+}

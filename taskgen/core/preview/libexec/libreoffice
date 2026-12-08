@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+
+# Agent-facing Office rendering always crosses the task-level Python broker.
+if [ "$#" -ne 8 ] \
+    || [ "$1" != "--headless" ] \
+    || [ "$2" != "--norestore" ] \
+    || [ "$3" != "--nofirststartwizard" ] \
+    || [ "$4" != "--convert-to" ] \
+    || [ "$5" != "pdf" ] \
+    || [ "$6" != "--outdir" ] \
+    || [ "$7" != "." ]; then
+    echo "taskgen: only the fixed headless Office-to-PDF command is allowed" >&2
+    exit 2
+fi
+
+office_name=$8
+broker_dir=${TASKGEN_LIBREOFFICE_BROKER_DIR:-}
+
+case "$office_name" in
+    ''|*/*) echo "taskgen: input must use a logical Office file name" >&2; exit 2 ;;
+    *.docx|*.xlsx|*.pptx) ;;
+    *) echo "taskgen: input must use a logical Office file name" >&2; exit 2 ;;
+esac
+case "$broker_dir" in
+    /*) ;;
+    *) echo "taskgen: LibreOffice broker is unavailable" >&2; exit 127 ;;
+esac
+
+wrapper_path=$(/usr/bin/realpath -e -- "$0") || exit 2
+broker_client="${wrapper_path%/*}/libreoffice-broker-client"
+if [ ! -x "$broker_client" ]; then
+    echo "taskgen: LibreOffice broker client is unavailable" >&2
+    exit 127
+fi
+exec "$broker_client" "$broker_dir" libreoffice "$office_name"

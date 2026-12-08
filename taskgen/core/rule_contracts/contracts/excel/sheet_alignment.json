@@ -1,0 +1,22 @@
+{
+  "app": "Excel",
+  "contracts": [
+    {
+      "name": "excel_sheet_styled_cells_alignment",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "sheet": {"type": "string", "description": "The worksheet whose formatted cells are read, offering alternative spellings separated by \"|\". Omit to ask about every worksheet in the workbook."},
+          "expected_alignment": {"type": "string", "enum": ["general", "left", "center", "right", "fill", "justify", "distributed"], "description": "The horizontal alignment every formatted cell has to carry, in any casing."}
+        },
+        "required": ["expected_alignment"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads the cells the worksheet writes on sheet, and keeps those whose cell format draws them differently from the first cellXfs format, the workbook default: a different number format, font, fill or border, or an alignment or protection setting other than its default. The formats are compared by what they state, not by index.",
+        "assertion": "At least one formatted cell must exist and every formatted cell must use expected_alignment. With sheet omitted, one worksheet satisfying this is enough, but general is judged on every worksheet that has a formatted cell, and there has to be one.",
+        "edge_cases": ["Cells left at the default format are outside this whole-sheet formatting assertion.", "A cell counts by what its format draws, not by stating s: LibreOffice writes s on every cell it saves, and writes s=\"0\" on a cell left at the default.", "A cell the worksheet does not write is not read, even inside a formatted row or column.", "A cell a merge covers is not drawn and does not count, though LibreOffice writes the pieces of the merged cell's border into it.", "Excel's centring across a selection (centerContinuous) is not asked about: LibreOffice has no such alignment and saves it as plain centring."]
+      }
+    }
+  ]
+}

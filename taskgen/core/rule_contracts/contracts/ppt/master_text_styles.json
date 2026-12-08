@@ -1,0 +1,153 @@
+{
+  "app": "PPT",
+  "contracts": [
+    {
+      "name": "ppt_master_text_style_level_font",
+      "libreoffice_unstorable_values": {"font_script": ["east_asian"]},
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "master_index": {"type": "integer", "description": "One-based position of the master among the presentation's masters, in p:sldMasterIdLst order."},
+          "text_style_area": {"type": "string", "enum": ["title", "body"], "description": "Master text-style family."},
+          "paragraph_level": {"type": "integer", "enum": [1, 2, 3, 4, 5], "description": "One-based paragraph level from 1 through 5, the levels the master view shows.", "default": 1},
+          "font_script": {"type": "string", "enum": ["latin", "east_asian"], "description": "Script-specific typeface to inspect."},
+          "expected_font": {"type": "string", "description": "Required typeface name."}
+        },
+        "required": ["master_index", "text_style_area", "font_script", "expected_font"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads, for the level, the master's title or body placeholder's own a:lstStyle lvlNpPr, then the p:txStyles titleStyle or bodyStyle lvlNpPr of the master_index-th master p:sldMasterIdLst lists, the nearest stating it deciding. The face is the nearest a:defRPr's for the requested script.",
+        "assertion": "The requested script states expected_font.",
+        "edge_cases": ["A Latin font cannot satisfy an east_asian request, or vice versa.", "LibreOffice's Slide Master view puts an Asian font into the master's text styles, which its .pptx export does not write (it writes a:ea only for formatting set on the text itself), so east_asian is withdrawn from tasks built in LibreOffice.", "LibreOffice states a master's text styles on each layout's placeholders and none on the master, the master's value on the layouts that inherited it and the layout's own override on the others: a master stating the level in neither place answers with the level each layout laying out the primary full-size title or body placeholder states, ignoring the half- and quarter-size placeholders, any layout not stating the level, any layout whose namesake (same cSld name) in the seed the task started from lays out no title (title area) or body (body area) placeholder at all -- LibreOffice gives every layout both, formatted partly by itself (without the master's bullets) -- and any layout whose namesake in the seed states that level on its own title or body placeholder (a built-in Section Header's larger title, a caption layout's smaller, unbulleted text). Without the seed, or when the seed overrode it on every such layout, every layout not ignored for the first reasons counts. LibreOffice imports each layout as a master page of its own and its Slide Master view edits the one the slides on screen use, so of the layouts counted, those the presentation's slides are laid out on are read when there are any, and all of them otherwise; the rule holds only when it holds on every layout read.", "A paragraph_level that is not an integer from 1 to 5 fails both ways.", "A theme font reference (+mj-lt, +mn-ea, ...) is compared as the typeface the master's theme names for it."]
+      }
+    },
+    {
+      "name": "ppt_master_text_style_level_font_size",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "master_index": {"type": "integer", "description": "One-based position of the master among the presentation's masters, in p:sldMasterIdLst order."},
+          "text_style_area": {"type": "string", "enum": ["title", "body"], "description": "Master text-style family."},
+          "paragraph_level": {"type": "integer", "enum": [1, 2, 3, 4, 5], "description": "One-based paragraph level from 1 through 5, the levels the master view shows.", "default": 1},
+          "expected_size_points": {"type": "number", "description": "Required font size in points."}
+        },
+        "required": ["master_index", "text_style_area", "expected_size_points"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads, for the level, the master's title or body placeholder's own a:lstStyle lvlNpPr, then the p:txStyles titleStyle or bodyStyle lvlNpPr of the master_index-th master p:sldMasterIdLst lists, the nearest stating it deciding. The size is the nearest a:defRPr@sz.",
+        "assertion": "The stored hundredths of a point equal expected_size_points.",
+        "edge_cases": ["A size from another style or level cannot satisfy the rule.", "LibreOffice states a master's text styles on each layout's placeholders and none on the master, the master's value on the layouts that inherited it and the layout's own override on the others: a master stating the level in neither place answers with the level each layout laying out the primary full-size title or body placeholder states, ignoring the half- and quarter-size placeholders, any layout not stating the level, any layout whose namesake (same cSld name) in the seed the task started from lays out no title (title area) or body (body area) placeholder at all -- LibreOffice gives every layout both, formatted partly by itself (without the master's bullets) -- and any layout whose namesake in the seed states that level on its own title or body placeholder (a built-in Section Header's larger title, a caption layout's smaller, unbulleted text). Without the seed, or when the seed overrode it on every such layout, every layout not ignored for the first reasons counts. LibreOffice imports each layout as a master page of its own and its Slide Master view edits the one the slides on screen use, so of the layouts counted, those the presentation's slides are laid out on are read when there are any, and all of them otherwise; the rule holds only when it holds on every layout read.", "A paragraph_level that is not an integer from 1 to 5 fails both ways."]
+      }
+    },
+    {
+      "name": "ppt_master_text_style_level_alignment",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "master_index": {"type": "integer", "description": "One-based position of the master among the presentation's masters, in p:sldMasterIdLst order."},
+          "text_style_area": {"type": "string", "enum": ["title", "body"], "description": "Master text-style family."},
+          "paragraph_level": {"type": "integer", "enum": [1, 2, 3, 4, 5], "description": "One-based paragraph level from 1 through 5, the levels the master view shows.", "default": 1},
+          "expected_alignment": {"type": "string", "enum": ["left", "center", "right", "justify"], "description": "Required paragraph alignment."}
+        },
+        "required": ["master_index", "text_style_area", "expected_alignment"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads, for the level, the master's title or body placeholder's own a:lstStyle lvlNpPr, then the p:txStyles titleStyle or bodyStyle lvlNpPr of the master_index-th master p:sldMasterIdLst lists, the nearest stating it deciding. The alignment is the nearest lvlNpPr@algn.",
+        "assertion": "The OOXML alignment maps to expected_alignment.",
+        "edge_cases": ["An omitted alignment does not guess a default.", "LibreOffice states a master's text styles on each layout's placeholders and none on the master, the master's value on the layouts that inherited it and the layout's own override on the others: a master stating the level in neither place answers with the level each layout laying out the primary full-size title or body placeholder states, ignoring the half- and quarter-size placeholders, any layout not stating the level, any layout whose namesake (same cSld name) in the seed the task started from lays out no title (title area) or body (body area) placeholder at all -- LibreOffice gives every layout both, formatted partly by itself (without the master's bullets) -- and any layout whose namesake in the seed states that level on its own title or body placeholder (a built-in Section Header's larger title, a caption layout's smaller, unbulleted text). Without the seed, or when the seed overrode it on every such layout, every layout not ignored for the first reasons counts. LibreOffice imports each layout as a master page of its own and its Slide Master view edits the one the slides on screen use, so of the layouts counted, those the presentation's slides are laid out on are read when there are any, and all of them otherwise; the rule holds only when it holds on every layout read.", "A paragraph_level that is not an integer from 1 to 5 fails both ways."]
+      }
+    },
+    {
+      "name": "ppt_master_text_style_level_bullet",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "master_index": {"type": "integer", "description": "One-based position of the master among the presentation's masters, in p:sldMasterIdLst order."},
+          "text_style_area": {"type": "string", "enum": ["title", "body"], "description": "Master text-style family."},
+          "paragraph_level": {"type": "integer", "enum": [1, 2, 3, 4, 5], "description": "One-based paragraph level from 1 through 5, the levels the master view shows.", "default": 1},
+          "expected_present": {"type": "boolean", "description": "Whether a bullet declaration must be present.", "default": true},
+          "bullet_kind": {"type": "string", "enum": ["any", "character", "picture", "numbered"], "description": "Optional bullet family.", "default": "any"}
+        },
+        "required": ["master_index", "text_style_area"],
+        "additionalProperties": false
+      },
+      "semantics": {
+        "selector": "Reads, for the level, the master's title or body placeholder's own a:lstStyle lvlNpPr, then the p:txStyles titleStyle or bodyStyle lvlNpPr of the master_index-th master p:sldMasterIdLst lists, the nearest stating it deciding. The bullet is the nearest lvlNpPr's buNone, buChar, buBlip or buAutoNum.",
+        "assertion": "Bullet presence and optional bullet_kind agree with the request.",
+        "edge_cases": ["buFont, buClr and buSzPct do not declare a bullet, and buNone declares none, so a placeholder's buNone takes away the text style's bullet; a level nothing gives a bullet has none. The media filename of a picture bullet is not part of this rule.", "LibreOffice states a master's text styles on each layout's placeholders and none on the master, the master's value on the layouts that inherited it and the layout's own override on the others: a master stating the level in neither place answers with the level each layout laying out the primary full-size title or body placeholder states, ignoring the half- and quarter-size placeholders, any layout not stating the level, any layout whose namesake (same cSld name) in the seed the task started from lays out no title (title area) or body (body area) placeholder at all -- LibreOffice gives every layout both, formatted partly by itself (without the master's bullets) -- and any layout whose namesake in the seed states that level on its own title or body placeholder (a built-in Section Header's larger title, a caption layout's smaller, unbulleted text). Without the seed, or when the seed overrode it on every such layout, every layout not ignored for the first reasons counts. LibreOffice imports each layout as a master page of its own and its Slide Master view edits the one the slides on screen use, so of the layouts counted, those the presentation's slides are laid out on are read when there are any, and all of them otherwise; the rule holds only when it holds on every layout read.", "A paragraph_level that is not an integer from 1 to 5 fails both ways."]
+      }
+    },
+    {
+      "name": "ppt_master_text_style_level_format",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "master_index": {
+            "type": "integer",
+            "description": "One-based position of the master among the presentation's masters, in p:sldMasterIdLst order."
+          },
+          "text_style_area": {
+            "type": "string",
+            "enum": [
+              "title",
+              "body"
+            ],
+            "description": "Master text-style family."
+          },
+          "paragraph_level": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "default": 1,
+            "description": "One-based paragraph level from 1 through 5, the levels the master view shows."
+          },
+          "expected_color": {
+            "type": "string",
+            "description": "The colour the level's text must be set in, as a hex value, a colour name or a theme colour name."
+          },
+          "expected_bold": {
+            "type": "boolean",
+            "description": "Whether the level's text must be bold; false asks that it is not."
+          }
+        },
+        "required": [
+          "master_index",
+          "text_style_area"
+        ],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "expected_color"
+            ]
+          },
+          {
+            "required": [
+              "expected_bold"
+            ]
+          }
+        ]
+      },
+      "semantics": {
+        "selector": "Reads, for the level, the a:defRPr of the master's title or body placeholder's own list style, then of p:txStyles/p:titleStyle or p:bodyStyle in the master_index-th master p:sldMasterIdLst lists.",
+        "assertion": "The nearest a:defRPr stating a fill states an a:solidFill rendering as expected_color, and the nearest stating b is bold as expected_bold says, for each one stated.",
+        "edge_cases": [
+          "A theme colour name in expected_color (accent1, \"Text 1\") also matches the colour that slot renders as, since LibreOffice writes a theme swatch back as its hex.",
+          "A level nothing states bold is not bold.",
+          "LibreOffice states a master's text styles on each layout's placeholders and none on the master, the master's value on the layouts that inherited it and the layout's own override on the others: a master stating the level in neither place answers with the level each layout laying out the primary full-size title or body placeholder states, ignoring the half- and quarter-size placeholders, any layout not stating the level, any layout whose namesake (same cSld name) in the seed the task started from lays out no title (title area) or body (body area) placeholder at all -- LibreOffice gives every layout both, formatted partly by itself (without the master's bullets) -- and any layout whose namesake in the seed states that level on its own title or body placeholder (a built-in Section Header's larger title, a caption layout's smaller, unbulleted text). Without the seed, or when the seed overrode it on every such layout, every layout not ignored for the first reasons counts. LibreOffice imports each layout as a master page of its own and its Slide Master view edits the one the slides on screen use, so of the layouts counted, those the presentation's slides are laid out on are read when there are any, and all of them otherwise; the rule holds only when it holds on every layout read.",
+          "A paragraph_level that is not an integer from 1 to 5 fails both ways.",
+          "A level nothing gives a colour takes the application's text colour and matches no colour.",
+          "A theme colour is resolved through the master's colour map and theme, lumMod and lumOff applied; an unmodified scheme slot also answers to its name."
+        ]
+      }
+    }
+  ]
+}
