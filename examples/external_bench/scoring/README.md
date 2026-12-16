@@ -16,16 +16,17 @@ Rules every driver follows:
   that wrote no output scores 0 and is counted, never dropped.
 - Anything that rewrites a file (recalculation, conversion) runs on a copy, so a run can be
   re-scored later against a newer scorer or another LibreOffice.
-- LibreOffice work runs in the rollout image with `--network none`, and its version is recorded
-  in `score/summary.json` next to the scorer's commit. WordEval is the exception: its evaluator
-  reads every prediction through desktop Word over COM, so the evaluation itself runs on a Windows
-  machine, between this driver's `export` and `summarize`; `summary.json` records the Word build
-  each slot's report names.
+- SpreadsheetBench runs LibreOffice recalculation in the rollout image with `--network none`,
+  recording its version in `score/summary.json` next to the scorer's commit. PPT-Eval's default
+  `libreoffice+poppler` mode invokes host `soffice` and `pdftoppm` directly (each `soffice` call on
+  an isolated profile) and records `conversion_mode`. WordEval's evaluator reads every prediction
+  through desktop Word over COM, so the evaluation itself runs on a Windows machine, between this
+  driver's `export` and `summarize`; `summary.json` records the Word build each slot's report names.
 
 | benchmark | driver | official code used |
 |---|---|---|
 | SpreadsheetBench Verified | `spreadsheetbench/score.sh <run dir>` | `evaluation/open_spreadsheet.py`, `evaluation/evaluation.py:compare_workbooks` |
-| PPT-Eval | `ppteval/score.sh <run dir>` (after `ppteval/setup.sh login` and `hydrate`) | `python -m ppteval.run_benchmark --verify-only`, `--conversion-mode online` (or local LibreOffice rendering) |
+| PPT-Eval | `ppteval/score.sh <run dir>` (after `ppteval/setup.sh login` and `hydrate`) | `python -m ppteval.run_benchmark --verify-only`, `--conversion-mode libreoffice+poppler` (default; or `online` for PowerPoint Online) |
 | WordEval | `wordeval/score.sh export <run dir>`, `wordeval/evaluate.ps1` on Windows with Word, `wordeval/score.sh summarize <run dir>` | `scripts/evaluate_wordeval.py --release-manifest version.json` (method `word_object`) |
 | OmegaUse-OfficeVal | `officeval/score.sh <run dir>` | `core.document_validator.validate_documents`, `core.worker.run_verifier` (COM off), the `verifiers/` |
 
@@ -70,10 +71,12 @@ conda run -n bench-officeval pip install -r examples/external_bench/scoring/offi
 
 - `bench-ssb`: what the official `evaluation.py` imports (openpyxl, numpy, tqdm), plus docker on
   the host.
-- `bench-ppteval`: PPT-Eval's own `uv.lock`, exported to `ppteval/requirements.lock.txt`. The
-  package is not installed into it; `score.sh` runs from the checkout, so the checkout's code is
-  what grades. After moving the submodule to a newer commit, export again (uv only does the export; install
-  it with `pip install uv` wherever convenient) and reinstall:
+- `bench-ppteval`: PPT-Eval's own `uv.lock`, exported to `ppteval/requirements.lock.txt`, plus host
+  LibreOffice (`soffice`) and Poppler (`pdftoppm`) for default `libreoffice+poppler` scoring (and
+  Playwright Chromium for `setup.sh hydrate` or `--conversion-mode online`). The package is not
+  installed into it; `score.sh` runs from the checkout, so the checkout's code is what grades.
+  After moving the submodule to a newer commit, export again (uv only does the export; install it
+  with `pip install uv` wherever convenient) and reinstall:
 
   ```bash
   cd third_party/ppteval

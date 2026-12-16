@@ -58,13 +58,16 @@ pass. Report which figure you quote.
 
 ## PPT-Eval
 
-Scoring renders slides through PowerPoint Online and grades with a judge model, so it needs a
-Microsoft account with OneDrive and an Anthropic key. One-time setup:
+Scoring renders slides locally with LibreOffice and Poppler (`--conversion-mode libreoffice+poppler`
+by default: `soffice` to PDF, then `pdftoppm` to images, without OneDrive) and grades them with a
+judge model, so scoring needs host `soffice`/`pdftoppm` and an Anthropic key (`ANTHROPIC_API_KEY`).
+One-time input hydration still uses PowerPoint Online, so initial setup also needs a Microsoft
+account with OneDrive (`CLIENT_ID`):
 
 ```bash
 cd examples/external_bench/scoring/ppteval
 conda activate bench-ppteval
-cp secrets.env.example secrets.env   # CLIENT_ID (Entra app, see the checkout's SETUP.md), ANTHROPIC_API_KEY
+cp secrets.env.example secrets.env   # CLIENT_ID (for hydration / online mode, see checkout's SETUP.md), ANTHROPIC_API_KEY
 ./setup.sh login                     # device-code login: open the printed URL, enter the code
 ./setup.sh hydrate                   # writes the PowerPoint-Online copies of the 12 decks into the checkout
 ./setup.sh check
@@ -77,20 +80,24 @@ Then, per checkpoint:
 #    (only after hydration: the pool references the hydrated decks and records their digests)
 # 2. roll out
 examples/external_bench/eval_bench.sh ppteval <checkpoint> actor_rollout_ref.rollout.val_kwargs.n=1
-# 3. score
+# 3. score (renders locally via libreoffice+poppler by default;
+#    pass --conversion-mode online to render through PowerPoint Online instead)
 conda activate bench-ppteval
 examples/external_bench/scoring/ppteval/score.sh .runtime/external_bench/ppteval/<run>
 ```
 
 The episode sees the workspace PPT-Eval's own CLI agents see (`TASK.md`, `OUTPUT_INSTRUCTIONS.md`,
 `inputs/`, `output/` under `/workspace`) and the same one-line prompt. Read `score/summary.json`:
-PPT-Eval's own `avg_score` / `success_rate` per rollout slot, their mean over slots, and `ungraded`,
-the tasks that scored 0 because grading itself failed. Renders are kept by deck digest in
+PPT-Eval's own `avg_score` / `success_rate` per rollout slot, their mean over slots, `conversion_mode`,
+and `ungraded`, the tasks that scored 0 because grading itself failed. By default, `score.sh` renders
+decks locally with `--conversion-mode libreoffice+poppler` (each `soffice` call uses an isolated
+profile so concurrent workers do not collide) without contacting OneDrive. Passing
+`--conversion-mode online` instead renders through PowerPoint Online (matching how the hydrated
+originals' slide images were rendered) and caches exported zips by deck digest in
 `.runtime/external_bench/ppteval/.render_cache/`, shared by all runs, so a deck already rendered
 (an unchanged input, a retried or regraded task) is not sent to PowerPoint Online again.
-Re-hydrating changes the decks, so build the
-pool again afterwards; the task and the scorer both refuse an episode whose deck digest no longer
-matches.
+Re-hydrating changes the decks, so build the pool again afterwards; the task and the scorer both
+refuse an episode whose deck digest no longer matches.
 
 ## OmegaUse-OfficeVal
 
