@@ -1,5 +1,6 @@
 # OfficeRL: Training Office-Editing Agents via Verified Task Synthesis
 
+[![arXiv: 2612.13448](https://img.shields.io/badge/arXiv-2612.13448-b31b1b.svg?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2612.13448)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
 [![Model: OfficeRL-9B](https://img.shields.io/badge/Model-OfficeRL--9B-yellow.svg?logo=huggingface)](https://huggingface.co/baidu-frontier-research/OfficeRL-9B)
 [![Dataset: OfficeRL-500](https://img.shields.io/badge/Dataset-OfficeRL--500-yellow.svg?logo=huggingface)](https://huggingface.co/datasets/baidu-frontier-research/OfficeRL-500)
