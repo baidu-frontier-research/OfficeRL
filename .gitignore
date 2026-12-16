@@ -149,3 +149,5 @@ swanlog/
 torchinductor_*/
 # PPT-Eval scorer credentials; scoring/ppteval/secrets.env.example is the tracked template.
 examples/external_bench/scoring/ppteval/secrets.env
+# OfficeVal dockurr/windows (winvm) local settings; scoring/officeval/winvm.env.example is the tracked template.
+examples/external_bench/scoring/officeval/winvm.env

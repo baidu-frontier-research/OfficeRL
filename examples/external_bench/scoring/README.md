@@ -19,16 +19,21 @@ Rules every driver follows:
 - SpreadsheetBench runs LibreOffice recalculation in the rollout image with `--network none`,
   recording its version in `score/summary.json` next to the scorer's commit. PPT-Eval's default
   `libreoffice+poppler` mode invokes host `soffice` and `pdftoppm` directly (each `soffice` call on
-  an isolated profile) and records `conversion_mode`. WordEval's evaluator reads every prediction
-  through desktop Word over COM, so the evaluation itself runs on a Windows machine, between this
-  driver's `export` and `summarize`; `summary.json` records the Word build each slot's report names.
+  an isolated profile) and records `conversion_mode`. OmegaUse-OfficeVal runs its non-COM verifiers
+  on Linux and dispatches its COM-required verifiers (`core.config.COM_REQUIRED_VERIFIER_IDS`) to a
+  local `dockurr/windows` (`winvm`) container over SSH + shared SMB folder (`\\host.lan\Data`) +
+  `schtasks /it` (interactive desktop session), recording `com_mode` and `com_scored_ids` in
+  `score/summary.json`; pass `--skip-com` to run Linux-only without `winvm`. WordEval's evaluator
+  reads every prediction through desktop Word over COM, so the evaluation itself runs on a Windows
+  machine, between this driver's `export` and `summarize`; `summary.json` records the Word build
+  each slot's report names.
 
 | benchmark | driver | official code used |
 |---|---|---|
 | SpreadsheetBench Verified | `spreadsheetbench/score.sh <run dir>` | `evaluation/open_spreadsheet.py`, `evaluation/evaluation.py:compare_workbooks` |
 | PPT-Eval | `ppteval/score.sh <run dir>` (after `ppteval/setup.sh login` and `hydrate`) | `python -m ppteval.run_benchmark --verify-only`, `--conversion-mode libreoffice+poppler` (default; or `online` for PowerPoint Online) |
 | WordEval | `wordeval/score.sh export <run dir>`, `wordeval/evaluate.ps1` on Windows with Word, `wordeval/score.sh summarize <run dir>` | `scripts/evaluate_wordeval.py --release-manifest version.json` (method `word_object`) |
-| OmegaUse-OfficeVal | `officeval/score.sh <run dir>` | `core.document_validator.validate_documents`, `core.worker.run_verifier` (COM off), the `verifiers/` |
+| OmegaUse-OfficeVal | `officeval/score.sh <run dir>` (with `winvm.env` or `--winvm-*`; `--skip-com` for Linux-only) | `core.document_validator.validate_documents`, `core.worker.run_verifier` (COM off on Linux, COM on in `dockurr/windows`), the `verifiers/` |
 
 ## Data
 
@@ -87,6 +92,12 @@ conda run -n bench-officeval pip install -r examples/external_bench/scoring/offi
 - `bench-officeval`: the checkout's `pyproject.toml` dependencies at its own specifiers, without
   `pywin32`. The package is not installed; `score.py` imports `core` from the checkout. A few
   verifiers use `ffmpeg`/`ffprobe` or `tesseract` when they are on `PATH` and do without otherwise;
-  `score/summary.json` records which were found.
+  `score/summary.json` records which were found. For full 100-task scoring (including COM-required
+  verifiers), run a local `dockurr/windows` (`winvm`) container with desktop Microsoft Office,
+  OpenSSH server, autologon interactive desktop session, and Windows Python with the checkout's
+  dependencies including `pywin32`, configured via `officeval/winvm.env` (see
+  `officeval/winvm.env.example`) or `--winvm-*` flags. Pass `--rescore-com` to re-run only the COM
+  verifiers against an existing `score/` (e.g. after rearming an expired O365 Grace license via
+  `OSPP.VBS /rearm`), or `--skip-com` to explicitly run Linux-only.
 - WordEval has none on this side: `score.sh` needs only `python3`. The Windows machine needs
   Python 3.10+ with the checkout's `requirements.txt` (pywin32, psutil) and desktop Word.

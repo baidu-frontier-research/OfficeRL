@@ -101,12 +101,24 @@ refuse an episode whose deck digest no longer matches.
 
 ## OmegaUse-OfficeVal
 
+Non-COM verifiers run in parallel on Linux; the COM-required verifiers
+(`core.config.COM_REQUIRED_VERIFIER_IDS`, 9 tasks at the pinned submodule revision) run sequentially
+inside a local `dockurr/windows` (`winvm`) container with desktop Microsoft Office installed,
+dispatched over SSH via `schtasks /it` into the container's autologon interactive desktop session.
+This matches the paper's full 100-task scoring protocol.
+
 ```bash
+# once: configure your local dockurr/windows (winvm) shared folder and SSH settings
+cp examples/external_bench/scoring/officeval/winvm.env.example \
+   examples/external_bench/scoring/officeval/winvm.env
+# edit winvm.env with OFFICEVAL_WINVM_SHARED and OFFICEVAL_WINVM_SSH_KEY
+
 # 1. bench_pools.ipynb, OfficeVal section  ->  data/external_bench_officeval.parquet
 #    (fetches the pinned dataset once into `HF_HUB_CACHE`, which the pool references)
 # 2. roll out
 examples/external_bench/eval_bench.sh officeval <checkpoint> actor_rollout_ref.rollout.val_kwargs.n=1
-# 3. score
+# 3. score (all 100 tasks: Linux non-COM + winvm COM; use --rescore-com to re-run COM only,
+#    or --skip-com to explicitly skip COM verifiers on Linux without winvm)
 conda activate bench-officeval
 examples/external_bench/scoring/officeval/score.sh .runtime/external_bench/officeval/<run>
 ```
@@ -116,10 +128,11 @@ otherwise empty `/workspace` and the runner's prompt around the Chinese instruct
 deliverables have no fixed names, so what is read back is every Office file under `/workspace` that
 the agent created or touched, with the time it last wrote it. Read `score/summary.json`: the
 official completion rate per rollout slot and across slots, also by operation intent and domain,
-and `dim1_pass`, the share that passed the usability gate. `scorable` leaves out the verifiers that
-need Office COM on Windows and are skipped here (listed under `skipped`); `all` counts them as 0.
-`sanity` is what the untouched inputs score when submitted as deliverables, the floor an agent that
-re-saves its inputs unchanged reaches; read the completion against it.
+`dim1_pass` (the share that passed the usability gate), `com_mode`, and `com_scored_ids`. With
+default `winvm` scoring, `skipped` is empty and `scorable` equals `all` (all 100 tasks); when run
+with `--skip-com`, the COM-required tasks are listed under `skipped`, excluded from `scorable`, and
+counted as 0 in `all`. `sanity` is what the untouched inputs score when submitted as deliverables,
+the floor an agent that re-saves its inputs unchanged reaches; read the completion against it.
 
 ## WordEval
 
